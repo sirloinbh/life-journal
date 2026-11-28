@@ -121,12 +121,7 @@ function Page({
           </p>
         )}
       </header>
-      {children ?? (
-        <EmptyState
-          title="No features yet"
-          description="Features are registered as GitHub issue cards and added one at a time."
-        />
-      )}
+      {children ?? <EmptyState title="No features yet" />}
     </section>
   );
 }
@@ -174,11 +169,7 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
               <Route
                 path={`${pages.bucketList}/:category?`}
                 element={
-                  <Page
-                    title="Bucket list"
-                    description="Collect what you want to do by category and mark what you finish as done"
-                    health={health}
-                  >
+                  <Page title="Bucket list" health={health}>
                     <BucketList path={pages.bucketList} />
                   </Page>
                 }
@@ -186,11 +177,7 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
               <Route
                 path={pages.table}
                 element={
-                  <Page
-                    title="Table view"
-                    description="See every item in a table and search, filter, and sort it"
-                    health={health}
-                  >
+                  <Page title="Table view" health={health}>
                     <ItemsTable bucketListPath={pages.bucketList} />
                   </Page>
                 }
@@ -198,11 +185,7 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
               <Route
                 path={`${pages.calendar}/:month?`}
                 element={
-                  <Page
-                    title="Calendar"
-                    description="See what is planned and what was done on each day of a month"
-                    health={health}
-                  >
+                  <Page title="Calendar" health={health}>
                     <Calendar path={pages.calendar} bucketListPath={pages.bucketList} />
                   </Page>
                 }
@@ -210,11 +193,7 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
               <Route
                 path={`${pages.journal}/:date?`}
                 element={
-                  <Page
-                    title="Day log"
-                    description="Write one entry a day and read the days before"
-                    health={health}
-                  >
+                  <Page title="Day log" health={health}>
                     <Journal path={pages.journal} bucketListPath={pages.bucketList} />
                   </Page>
                 }
@@ -244,11 +223,7 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
               <Route
                 path={pages.essays}
                 element={
-                  <Page
-                    title="Essays"
-                    description="Write longer pieces in Markdown; drafts save themselves"
-                    health={health}
-                  >
+                  <Page title="Essays" health={health}>
                     <EssayList path={pages.essays} />
                   </Page>
                 }
@@ -256,11 +231,7 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
               <Route
                 path={pages.documents}
                 element={
-                  <Page
-                    title="Documents"
-                    description="Pages imported from Notion, with the tree they have in Notion"
-                    health={health}
-                  >
+                  <Page title="Documents" health={health}>
                     <DocumentList path={pages.documents} settingsPath={pages.settings} />
                   </Page>
                 }
@@ -268,11 +239,7 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
               <Route
                 path={`${pages.documents}/:id`}
                 element={
-                  <Page
-                    title="Document"
-                    description="Read an imported Notion page or copy it into an essay"
-                    health={health}
-                  >
+                  <Page title="Document" health={health}>
                     <DocumentView path={pages.documents} essaysPath={pages.essays} />
                   </Page>
                 }
@@ -280,11 +247,7 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
               <Route
                 path={`${pages.essays}/:id`}
                 element={
-                  <Page
-                    title="Essay"
-                    description="Write and edit one essay; changes save themselves a few seconds after you stop typing"
-                    health={health}
-                  >
+                  <Page title="Essay" health={health}>
                     <EssayEditor path={pages.essays} />
                   </Page>
                 }
@@ -292,11 +255,7 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
               <Route
                 path={`${pages.stats}/:year?`}
                 element={
-                  <Page
-                    title="Statistics"
-                    description="See what you completed in a year: by month and category, spending, ratings, and favorites"
-                    health={health}
-                  >
+                  <Page title="Statistics" health={health}>
                     <Stats path={pages.stats} bucketListPath={pages.bucketList} />
                   </Page>
                 }
@@ -304,11 +263,7 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
               <Route
                 path={`${pages.terms}/:domain?`}
                 element={
-                  <Page
-                    title="Study terms"
-                    description="See terms and meanings by category and mark the ones you have learned"
-                    health={health}
-                  >
+                  <Page title="Study terms" health={health}>
                     <TermsStudy path={pages.terms} />
                   </Page>
                 }
@@ -316,11 +271,7 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
               <Route
                 path={pages.settings}
                 element={
-                  <Page
-                    title="Settings"
-                    description="App environment and data management"
-                    health={health}
-                  >
+                  <Page title="Settings" health={health}>
                     <DataBackup />
                     <NotionImport documentsPath={pages.documents} />
                   </Page>

@@ -211,10 +211,6 @@ export function ItemLogs({ item }: { item: Item }) {
   return (
     <div className="flex flex-col gap-4">
       <Notice notice={notice} className="wrap-anywhere" />
-      <p className="text-body-sm text-muted-foreground">
-        The item keeps its own completed date, rating, and review as the first time; each{' '}
-        {words.one} here is one more.
-      </p>
       {logs === undefined ? (
         query.isError ? (
           <LoadFailed
