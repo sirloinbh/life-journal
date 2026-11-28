@@ -313,10 +313,6 @@ function RatingForm({
   return (
     <form noValidate className="flex flex-col gap-4" onSubmit={(event) => void submit(event)}>
       <ScoreField id={`${id}-rating`} label="Overall rating" name="rating" value={item.rating} />
-      <p className="text-body-sm text-muted-foreground">
-        Sub-ratings are optional. The average is shown for reference only; you set the overall
-        rating yourself.
-      </p>
       {category.criteria.map(({ key, label }) => (
         <ScoreField
           key={key}
@@ -644,9 +640,7 @@ function CategoryItems({
   return (
     <>
       <div className="flex items-center justify-between gap-4">
-        <p className="text-body-sm text-muted-foreground">
-          {category.description} · {itemCount(shown.length)}
-        </p>
+        <p className="text-body-sm text-muted-foreground">{itemCount(shown.length)}</p>
         <Button ref={addButton} onClick={(event) => openForm({ kind: 'new' }, event)}>
           Add item
         </Button>

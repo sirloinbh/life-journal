@@ -173,11 +173,7 @@ export function DocumentView({ path, essaysPath }: { path: string; essaysPath: s
         </div>
       ) : null}
       <Notice notice={notice} />
-      {doc.kind === 'database' ? (
-        <p className="text-muted-foreground">
-          This is a Notion database; its pages are listed under it.
-        </p>
-      ) : doc.body.trim() ? (
+      {doc.kind === 'database' ? null : doc.body.trim() ? (
         <Markdown text={doc.body} />
       ) : (
         <p className="text-muted-foreground">This page has no text.</p>

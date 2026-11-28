@@ -679,12 +679,12 @@ for (const hash of ['#item-99', '#%E0%A4%A', '#item-1%']) {
 test('the count reads 1 item, and more than one as items', async () => {
   const api = fakeApi([{ title: '데미안' }]);
   openAt('/bucket-list/reading');
-  expect(await screen.findByText(/· 1 item$/)).toBeInTheDocument();
+  expect(await screen.findByText('1 item')).toBeInTheDocument();
   const dialog = await openDialog('Add item');
   type(dialog, 'Title', '수레바퀴');
   fireEvent.click(dialog.getByRole('button', { name: 'Save' }));
   await dialogClosed();
-  expect(await screen.findByText(/· 2 items$/)).toBeInTheDocument();
+  expect(await screen.findByText('2 items')).toBeInTheDocument();
   expect(api.items).toHaveLength(2);
 });
 
@@ -717,7 +717,7 @@ test('the bucket list asks for every page until the last one (#144)', async () =
   openAt('/bucket-list/reading');
   expect(await screen.findByText('세 번째')).toBeInTheDocument();
   expect(screen.getByText('첫 번째')).toBeInTheDocument();
-  expect(screen.getByText(/· 3 items$/)).toBeInTheDocument();
+  expect(screen.getByText('3 items')).toBeInTheDocument();
   expect(asked).toEqual(['/api/items?limit=500', '/api/items?limit=500&offset=2']);
 });
 

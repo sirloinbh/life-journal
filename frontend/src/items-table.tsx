@@ -278,11 +278,6 @@ export function ItemsTable({ bucketListPath }: { bucketListPath: string }) {
           onChange={(value) => setFilter('companion', value === ANY ? '' : value)}
         />
       </div>
-      <p className="text-caption text-muted-foreground">
-        The period matches the completed date, or the planned date if there is none. Tag and
-        companion are picked from the names already used. Text and dates apply when you press Enter
-        or leave the field.
-      </p>
       <div className="flex min-h-9 items-center justify-between gap-4">
         <p role="status" className="text-body-sm text-muted-foreground">
           {loading
