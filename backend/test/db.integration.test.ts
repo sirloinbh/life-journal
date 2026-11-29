@@ -41,6 +41,7 @@ test('the items migration can be applied again without errors', { skip: !url }, 
     '007_coffee_category.sql',
     '009_items_check_names.sql',
     '010_item_tags_companions.sql',
+    '019_restaurant_shopping_categories.sql',
   ]) {
     const sql = await readFile(
       new URL(`../../database/migrations/${file}`, import.meta.url),
@@ -85,7 +86,7 @@ test(
 );
 
 test(
-  'the coffee migration applies twice to a table that already has rows',
+  'the coffee and restaurant migrations apply twice to a table that already has rows',
   { skip: !url },
   async (t) => {
     // One client for the whole test: pool.query drops its connection after an error, and with it
@@ -125,6 +126,14 @@ test(
     await client.query(await migration('007_coffee_category.sql'));
     await client.query("INSERT INTO items (category, title) VALUES ('coffee', '케냐')");
     await assert.rejects(
+      client.query("INSERT INTO items (category, title) VALUES ('restaurant', '한식당')"),
+    );
+    await client.query(await migration('019_restaurant_shopping_categories.sql'));
+    await client.query(await migration('019_restaurant_shopping_categories.sql'));
+    await client.query(
+      "INSERT INTO items (category, title) VALUES ('restaurant', '한식당'), ('shopping', '키보드')",
+    );
+    await assert.rejects(
       client.query("INSERT INTO items (category, title) VALUES ('music', '재즈')"),
     );
     const { rows } = await client.query('SELECT category, title FROM items ORDER BY id');
@@ -132,6 +141,8 @@ test(
       { category: 'reading', title: '데미안' },
       { category: 'drink', title: '샤블리' },
       { category: 'coffee', title: '케냐' },
+      { category: 'restaurant', title: '한식당' },
+      { category: 'shopping', title: '키보드' },
     ]);
   },
 );
@@ -218,6 +229,23 @@ test('items of all six categories are stored and read back', { skip: !url }, asy
       details: { roastery: '동네 로스터리', origin: '에티오피아', brewMethod: '핸드드립' },
       rating: 4.5,
       subRatings: { aroma: 5, acidity: 4.5, sweetness: 4, body: 3, finish: 4 },
+    },
+    {
+      category: 'restaurant',
+      title: '을지로 노가리집',
+      status: 'done',
+      completedDate: TODAY,
+      details: { area: '을지로', cuisine: '한식' },
+      link: 'https://naver.me/abc123',
+      rating: 4,
+      subRatings: { taste: 4.5, service: 3.5, atmosphere: 4, value: 4 },
+    },
+    {
+      category: 'shopping',
+      title: '무선 키보드',
+      costKrw: 89000,
+      details: { shop: '쿠팡', brand: '로지텍' },
+      link: 'https://www.coupang.com/vp/products/1',
     },
   ];
   await withApi(

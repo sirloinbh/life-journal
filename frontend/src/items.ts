@@ -49,6 +49,8 @@ export type Category = {
   subtypes: { value: string; label: string }[];
   fields: { key: string; label: string; numeric?: boolean }[];
   criteria: { key: string; label: string }[];
+  /** What the item's link is called, such as `Naver Map link`. */
+  linkLabel: string;
 };
 
 const krw = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'KRW' });
@@ -68,6 +70,7 @@ export const categories: Category[] = CATEGORIES.map((rule) => ({
   subtypes: [...rule.subtypes],
   fields: rule.fields.map(({ key, label, type }) => ({ key, label, numeric: type === 'year' })),
   criteria: [...rule.criteria],
+  linkLabel: 'linkLabel' in rule ? rule.linkLabel : 'Link',
 }));
 
 // Only plain integers such as 15000 or 15,000 become numbers. Anything else, such as 15.000 or 1e3,

@@ -2427,7 +2427,9 @@
                 "stage",
                 "drink",
                 "travel",
-                "coffee"
+                "coffee",
+                "restaurant",
+                "shopping"
               ]
             }
           },
@@ -3812,7 +3814,9 @@
               "stage",
               "drink",
               "travel",
-              "coffee"
+              "coffee",
+              "restaurant",
+              "shopping"
             ]
           },
           "subtype": {
@@ -3983,7 +3987,9 @@
               "stage",
               "drink",
               "travel",
-              "coffee"
+              "coffee",
+              "restaurant",
+              "shopping"
             ]
           },
           "subtype": {
@@ -4163,7 +4169,9 @@
                         "stage",
                         "drink",
                         "travel",
-                        "coffee"
+                        "coffee",
+                        "restaurant",
+                        "shopping"
                       ]
                     },
                     "subtype": {
