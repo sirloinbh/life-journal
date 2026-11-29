@@ -123,7 +123,7 @@ const FILLED_DOMAINS = {
     kept: ['movie-mise-en-scene', 'movie-montage'],
   },
   opera: {
-    count: 50,
+    count: 150,
     ranges: {
       Voices: 'opera-soprano',
       Forms: 'opera-overture',
