@@ -22,16 +22,29 @@ File name: `life-journal-YYYY-MM-DD.json` (the service date, Asia/Seoul).
     "essays": [{ "id": 1, "title": "On wine", "written_date": "2026-11-20", "...": "..." }],
     "notion_pages": [{ "id": 1, "notion_id": "1111...", "parent_notion_id": null, "...": "..." }],
     "audit_log": [{ "id": 1, "at": "2026-11-25T14:59:59.000009Z", "...": "..." }]
+  },
+  "level": {
+    "version": 1,
+    "tables": {
+      "goal_settings": [{ "id": 1, "lv0_start": "2020-01-01", "...": "..." }],
+      "goal_metrics": [{ "id": 1, "key": "lift", "...": "..." }],
+      "level_plans": [],
+      "level_results": [],
+      "plan_revisions": [],
+      "sub_goals": [],
+      "goal_links": []
+    }
   }
 }
 ```
 
-| Field        | Meaning                                                                                                   |
-| ------------ | --------------------------------------------------------------------------------------------------------- |
-| `format`     | Always `life-journal-export`. A file without it is not an export of this app.                             |
-| `version`    | The format version, an integer. It goes up when a change would make an older restore read the file wrong. |
-| `exportedAt` | When the file was made, ISO 8601 in Asia/Seoul with its offset (`+09:00`).                                |
-| `tables`     | One array of rows per table, in restore order: a table comes after the tables it refers to.               |
+| Field        | Meaning                                                                                                                      |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `format`     | Always `life-journal-export`. A file without it is not an export of this app.                                                |
+| `version`    | The format version, an integer. It goes up when a change would make an older restore read the file wrong.                    |
+| `exportedAt` | When the file was made, ISO 8601 in Asia/Seoul with its offset (`+09:00`).                                                   |
+| `tables`     | One array of rows per table, in restore order: a table comes after the tables it refers to.                                  |
+| `level`      | The Level menu data (see below). Optional: a file without it restores everything else and leaves the Level tables unchanged. |
 
 All tables are read in one `REPEATABLE READ` snapshot, so the tables of a file agree with each other.
 
@@ -46,6 +59,12 @@ The file holds personal data (reviews, quotes, log notes, the names in `companio
 - `jsonb` columns are JSON values as stored (objects for `details` and `sub_ratings`; any JSON value or `null` for `before` and `after` of `audit_log`).
 - `text[]` columns (`tags`, `companions`) are JSON arrays of strings; an empty list is `[]`.
 - Rows are sorted by primary key.
+
+### The `level` section
+
+The Level menu data (project-standards#1283, `backend/src/standard/level.ts`) sits beside `tables`, not inside it, because it has its own version: `{ "version": 1, "tables": { ... } }` with the seven Level tables `goal_settings`, `goal_metrics`, `level_plans`, `level_results`, `plan_revisions`, `sub_goals`, and `goal_links`, each an array of rows as the table holds them (`to_jsonb`, ids included, ordered by `id`), so plans, results, and sub-goals keep pointing at their metric. It is read in the same snapshot as `tables`. The file `format` and `version` do not change, because the section is optional and older files still load.
+
+Restore replaces the Level tables with the section in the same transaction as the other tables, and moves the id counters past the restored ids. A section that is not valid (another `version`, a missing table) refuses the whole file before anything changes. Postgres checks every value again, and a row it refuses rolls the whole restore back.
 
 ### Tables in version 1
 

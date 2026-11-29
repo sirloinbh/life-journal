@@ -5,6 +5,7 @@ import type { Pool } from 'pg';
 
 import { createApp } from '../src/app.js';
 import { EXPORT_TABLES, seoulTime, toCsv } from '../src/export.js';
+import { LEVEL_TABLES } from '../src/standard/level.js';
 import { parseCsv } from './csv.js';
 import { withApi } from './standard/api.js';
 
@@ -45,7 +46,8 @@ function fakePool(rows: Record<string, Record<string, unknown>[]>) {
   const client = {
     query: async (sql: string) => {
       const table = Object.entries(EXPORT_TABLES).find(([, { sql: text }]) => text === sql);
-      asked.push(table ? `read ${table[0]}` : sql);
+      const level = /FROM (\w+) t ORDER BY id/.exec(sql);
+      asked.push(table ? `read ${table[0]}` : level ? `read level ${level[1]}` : sql);
       if (table) return { rows: rows[table[0]] };
       return { rows: [] };
     },
@@ -175,6 +177,11 @@ test('GET /api/export answers a dated JSON download of every table from one snap
       essays: [essay],
       audit_log: [audit],
     });
+    // The Level data (project-standards#1283) is its own section; the fake database has no rows in it.
+    assert.deepEqual(data.level, {
+      version: 1,
+      tables: Object.fromEntries(LEVEL_TABLES.map((table) => [table, []])),
+    });
   });
   assert.deepEqual(asked, [
     'BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY',
@@ -186,6 +193,7 @@ test('GET /api/export answers a dated JSON download of every table from one snap
     'read notion_pages',
     'read essays',
     'read audit_log',
+    ...LEVEL_TABLES.map((table) => `read level ${table}`),
     'COMMIT',
     'release',
   ]);
