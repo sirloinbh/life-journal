@@ -105,40 +105,35 @@ export const OPERA_TERMS: readonly Readonly<StudyTerm>[] = [
     domain: 'opera',
     range: 'Voices',
     term: 'Heldentenor',
-    meaning:
-      'A heroic tenor with a large, strong voice for Wagner\'s hero roles such as Siegfried.',
+    meaning: "A heroic tenor with a large, strong voice for Wagner's hero roles such as Siegfried.",
   },
   {
     id: 'opera-basso-profundo',
     domain: 'opera',
     range: 'Voices',
     term: 'Basso Profundo',
-    meaning:
-      'The deepest and most resonant bass voice, singing very low notes with weight.',
+    meaning: 'The deepest and most resonant bass voice, singing very low notes with weight.',
   },
   {
     id: 'opera-basso-buffo',
     domain: 'opera',
     range: 'Voices',
     term: 'Basso Buffo',
-    meaning:
-      'A bass who sings comic roles with quick patter and a lively stage manner.',
+    meaning: 'A bass who sings comic roles with quick patter and a lively stage manner.',
   },
   {
     id: 'opera-basso-cantante',
     domain: 'opera',
     range: 'Voices',
     term: 'Basso Cantante',
-    meaning:
-      'A bass with a smooth, singing line, used for noble or fatherly roles.',
+    meaning: 'A bass with a smooth, singing line, used for noble or fatherly roles.',
   },
   {
     id: 'opera-bass-baritone',
     domain: 'opera',
     range: 'Voices',
     term: 'Bass-Baritone',
-    meaning:
-      'A voice between bass and baritone that handles both low and middle-high parts.',
+    meaning: 'A voice between bass and baritone that handles both low and middle-high parts.',
   },
   {
     id: 'opera-verdi-baritone',
@@ -146,39 +141,35 @@ export const OPERA_TERMS: readonly Readonly<StudyTerm>[] = [
     range: 'Voices',
     term: 'Verdi Baritone',
     meaning:
-      'A baritone with a warm, strong upper range for Verdi\'s dramatic father and villain roles.',
+      "A baritone with a warm, strong upper range for Verdi's dramatic father and villain roles.",
   },
   {
     id: 'opera-leggero',
     domain: 'opera',
     range: 'Voices',
     term: 'Leggero',
-    meaning:
-      'A light, agile voice type that sings fast, delicate passages with ease.',
+    meaning: 'A light, agile voice type that sings fast, delicate passages with ease.',
   },
   {
     id: 'opera-soubrette',
     domain: 'opera',
     range: 'Voices',
     term: 'Soubrette',
-    meaning:
-      'A light soprano who sings lively, charming young maids and comic parts.',
+    meaning: 'A light soprano who sings lively, charming young maids and comic parts.',
   },
   {
     id: 'opera-dramatic-coloratura',
     domain: 'opera',
     range: 'Voices',
     term: 'Dramatic Coloratura',
-    meaning:
-      'A soprano who joins powerful volume with the agility of a coloratura.',
+    meaning: 'A soprano who joins powerful volume with the agility of a coloratura.',
   },
   {
     id: 'opera-lyric-coloratura',
     domain: 'opera',
     range: 'Voices',
     term: 'Lyric Coloratura',
-    meaning:
-      'A light, flexible soprano who sings high, ornamented lines smoothly.',
+    meaning: 'A light, flexible soprano who sings high, ornamented lines smoothly.',
   },
   {
     id: 'opera-fach',
@@ -186,39 +177,35 @@ export const OPERA_TERMS: readonly Readonly<StudyTerm>[] = [
     range: 'Voices',
     term: 'Fach',
     meaning:
-      'The German word for a singer\'s voice category, set by range, weight, and color, which guides role choice.',
+      "The German word for a singer's voice category, set by range, weight, and color, which guides role choice.",
   },
   {
     id: 'opera-passaggio',
     domain: 'opera',
     range: 'Voices',
     term: 'Passaggio',
-    meaning:
-      'The transition area where the voice changes from one register to the next.',
+    meaning: 'The transition area where the voice changes from one register to the next.',
   },
   {
     id: 'opera-head-voice',
     domain: 'opera',
     range: 'Voices',
     term: 'Head Voice',
-    meaning:
-      'The higher register, felt resonating in the head, used for upper notes.',
+    meaning: 'The higher register, felt resonating in the head, used for upper notes.',
   },
   {
     id: 'opera-chest-voice',
     domain: 'opera',
     range: 'Voices',
     term: 'Chest Voice',
-    meaning:
-      'The lower register, felt resonating in the chest, with a fuller, heavier sound.',
+    meaning: 'The lower register, felt resonating in the chest, with a fuller, heavier sound.',
   },
   {
     id: 'opera-falsetto',
     domain: 'opera',
     range: 'Voices',
     term: 'Falsetto',
-    meaning:
-      'A light, high way of singing above the normal range, mostly used by men.',
+    meaning: 'A light, high way of singing above the normal range, mostly used by men.',
   },
   {
     id: 'opera-vibrato',
@@ -233,16 +220,14 @@ export const OPERA_TERMS: readonly Readonly<StudyTerm>[] = [
     domain: 'opera',
     range: 'Voices',
     term: 'Messa di Voce',
-    meaning:
-      'A vocal technique of swelling a held note from soft to loud and back to soft.',
+    meaning: 'A vocal technique of swelling a held note from soft to loud and back to soft.',
   },
   {
     id: 'opera-appoggio',
     domain: 'opera',
     range: 'Voices',
     term: 'Appoggio',
-    meaning:
-      'The Italian technique of breath support that keeps the sound steady and free.',
+    meaning: 'The Italian technique of breath support that keeps the sound steady and free.',
   },
   {
     id: 'opera-tessitura',
@@ -257,32 +242,28 @@ export const OPERA_TERMS: readonly Readonly<StudyTerm>[] = [
     domain: 'opera',
     range: 'Voices',
     term: 'Squillo',
-    meaning:
-      'The ringing brightness in a voice that lets it cut through the orchestra.',
+    meaning: 'The ringing brightness in a voice that lets it cut through the orchestra.',
   },
   {
     id: 'opera-sopranist',
     domain: 'opera',
     range: 'Voices',
     term: 'Sopranist',
-    meaning:
-      'A male singer who can sing in the soprano range, higher than a countertenor.',
+    meaning: 'A male singer who can sing in the soprano range, higher than a countertenor.',
   },
   {
     id: 'opera-haute-contre',
     domain: 'opera',
     range: 'Voices',
     term: 'Haute-Contre',
-    meaning:
-      'A high French tenor voice of the Baroque, used in Rameau\'s operas.',
+    meaning: "A high French tenor voice of the Baroque, used in Rameau's operas.",
   },
   {
     id: 'opera-comprimario',
     domain: 'opera',
     range: 'Voices',
     term: 'Comprimario',
-    meaning:
-      'A singer of small supporting roles, such as a servant or messenger.',
+    meaning: 'A singer of small supporting roles, such as a servant or messenger.',
   },
   {
     id: 'opera-chorus-voice',
@@ -397,16 +378,14 @@ export const OPERA_TERMS: readonly Readonly<StudyTerm>[] = [
     domain: 'opera',
     range: 'Forms',
     term: 'Scena',
-    meaning:
-      'A dramatic scene mixing recitative, arioso, and aria, building to a climax.',
+    meaning: 'A dramatic scene mixing recitative, arioso, and aria, building to a climax.',
   },
   {
     id: 'opera-cavatina',
     domain: 'opera',
     range: 'Forms',
     term: 'Cavatina',
-    meaning:
-      'A short, simple solo song, often a character\'s first entrance.',
+    meaning: "A short, simple solo song, often a character's first entrance.",
   },
   {
     id: 'opera-arioso',
@@ -421,32 +400,28 @@ export const OPERA_TERMS: readonly Readonly<StudyTerm>[] = [
     domain: 'opera',
     range: 'Forms',
     term: 'Romanza',
-    meaning:
-      'A tender, simple song of sentiment, often a love song.',
+    meaning: 'A tender, simple song of sentiment, often a love song.',
   },
   {
     id: 'opera-cantabile',
     domain: 'opera',
     range: 'Forms',
     term: 'Cantabile',
-    meaning:
-      'A smooth, singing slow section, such as the first part of a two-part aria.',
+    meaning: 'A smooth, singing slow section, such as the first part of a two-part aria.',
   },
   {
     id: 'opera-strophic-aria',
     domain: 'opera',
     range: 'Forms',
     term: 'Strophic Aria',
-    meaning:
-      'An aria that repeats the same music for each verse of text.',
+    meaning: 'An aria that repeats the same music for each verse of text.',
   },
   {
     id: 'opera-rondo-aria',
     domain: 'opera',
     range: 'Forms',
     term: 'Rondo Aria',
-    meaning:
-      'A slow-to-fast aria in two parts, popular in the 18th and early 19th centuries.',
+    meaning: 'A slow-to-fast aria in two parts, popular in the 18th and early 19th centuries.',
   },
   {
     id: 'opera-mad-scene',
@@ -461,40 +436,35 @@ export const OPERA_TERMS: readonly Readonly<StudyTerm>[] = [
     domain: 'opera',
     range: 'Forms',
     term: 'Love Duet',
-    meaning:
-      'A duet in which two lovers declare their feelings, often a high point of the work.',
+    meaning: 'A duet in which two lovers declare their feelings, often a high point of the work.',
   },
   {
     id: 'opera-trio',
     domain: 'opera',
     range: 'Forms',
     term: 'Trio',
-    meaning:
-      'A piece for three solo voices.',
+    meaning: 'A piece for three solo voices.',
   },
   {
     id: 'opera-quartet',
     domain: 'opera',
     range: 'Forms',
     term: 'Quartet',
-    meaning:
-      'A piece for four solo voices, such as the quartet in Verdi\'s Rigoletto.',
+    meaning: "A piece for four solo voices, such as the quartet in Verdi's Rigoletto.",
   },
   {
     id: 'opera-quintet',
     domain: 'opera',
     range: 'Forms',
     term: 'Quintet',
-    meaning:
-      'A piece for five solo voices.',
+    meaning: 'A piece for five solo voices.',
   },
   {
     id: 'opera-sextet',
     domain: 'opera',
     range: 'Forms',
     term: 'Sextet',
-    meaning:
-      'A piece for six solo voices.',
+    meaning: 'A piece for six solo voices.',
   },
   {
     id: 'opera-finale',
@@ -509,8 +479,7 @@ export const OPERA_TERMS: readonly Readonly<StudyTerm>[] = [
     domain: 'opera',
     range: 'Forms',
     term: 'Stretta',
-    meaning:
-      'A fast, exciting closing section that speeds up to end a scene or an act.',
+    meaning: 'A fast, exciting closing section that speeds up to end a scene or an act.',
   },
   {
     id: 'opera-concertato',
@@ -533,32 +502,28 @@ export const OPERA_TERMS: readonly Readonly<StudyTerm>[] = [
     domain: 'opera',
     range: 'Forms',
     term: 'Through-Composed Opera',
-    meaning:
-      'An opera with continuous music, not divided into separate numbers.',
+    meaning: 'An opera with continuous music, not divided into separate numbers.',
   },
   {
     id: 'opera-secco-recitative',
     domain: 'opera',
     range: 'Forms',
     term: 'Secco Recitative',
-    meaning:
-      'Recitative accompanied only by a keyboard and cello, so it moves like quick speech.',
+    meaning: 'Recitative accompanied only by a keyboard and cello, so it moves like quick speech.',
   },
   {
     id: 'opera-accompanied-recitative',
     domain: 'opera',
     range: 'Forms',
     term: 'Accompanied Recitative',
-    meaning:
-      'Recitative backed by the orchestra, used for moments of high drama.',
+    meaning: 'Recitative backed by the orchestra, used for moments of high drama.',
   },
   {
     id: 'opera-sinfonia',
     domain: 'opera',
     range: 'Forms',
     term: 'Sinfonia',
-    meaning:
-      'An orchestral piece at the start of an opera or between scenes.',
+    meaning: 'An orchestral piece at the start of an opera or between scenes.',
   },
   {
     id: 'opera-cadenza',
@@ -573,24 +538,21 @@ export const OPERA_TERMS: readonly Readonly<StudyTerm>[] = [
     domain: 'opera',
     range: 'Forms',
     term: 'Ballet Interlude',
-    meaning:
-      'A dance section placed inside an opera, especially expected in French grand opera.',
+    meaning: 'A dance section placed inside an opera, especially expected in French grand opera.',
   },
   {
     id: 'opera-entr-acte',
     domain: 'opera',
     range: 'Forms',
-    term: 'Entr\'acte',
-    meaning:
-      'Music played between acts while the scene changes.',
+    term: "Entr'acte",
+    meaning: 'Music played between acts while the scene changes.',
   },
   {
     id: 'opera-tempo-di-mezzo',
     domain: 'opera',
     range: 'Forms',
     term: 'Tempo di Mezzo',
-    meaning:
-      'The middle section of an aria form that links the slow part to the fast ending.',
+    meaning: 'The middle section of an aria form that links the slow part to the fast ending.',
   },
   // Opera — Stage and performance
   {
@@ -689,80 +651,70 @@ export const OPERA_TERMS: readonly Readonly<StudyTerm>[] = [
     domain: 'opera',
     range: 'Stage and performance',
     term: 'Librettist',
-    meaning:
-      'The writer of the libretto, the text that the composer sets to music.',
+    meaning: 'The writer of the libretto, the text that the composer sets to music.',
   },
   {
     id: 'opera-stage-director',
     domain: 'opera',
     range: 'Stage and performance',
     term: 'Stage Director',
-    meaning:
-      'The person who shapes the staging, acting, and movement of the singers.',
+    meaning: 'The person who shapes the staging, acting, and movement of the singers.',
   },
   {
     id: 'opera-set-designer',
     domain: 'opera',
     range: 'Stage and performance',
     term: 'Set Designer',
-    meaning:
-      'The designer who creates the scenery and the look of the stage.',
+    meaning: 'The designer who creates the scenery and the look of the stage.',
   },
   {
     id: 'opera-costume-designer',
     domain: 'opera',
     range: 'Stage and performance',
     term: 'Costume Designer',
-    meaning:
-      'The designer who plans and makes the costumes.',
+    meaning: 'The designer who plans and makes the costumes.',
   },
   {
     id: 'opera-choreographer',
     domain: 'opera',
     range: 'Stage and performance',
     term: 'Choreographer',
-    meaning:
-      'The person who creates the dance and movement in a production.',
+    meaning: 'The person who creates the dance and movement in a production.',
   },
   {
     id: 'opera-chorus-master',
     domain: 'opera',
     range: 'Stage and performance',
     term: 'Chorus Master',
-    meaning:
-      'The person who trains the chorus and prepares it for performance.',
+    meaning: 'The person who trains the chorus and prepares it for performance.',
   },
   {
     id: 'opera-repetiteur',
     domain: 'opera',
     range: 'Stage and performance',
     term: 'Repetiteur',
-    meaning:
-      'A pianist and coach who rehearses singers and teaches them their roles.',
+    meaning: 'A pianist and coach who rehearses singers and teaches them their roles.',
   },
   {
     id: 'opera-stage-manager',
     domain: 'opera',
     range: 'Stage and performance',
     term: 'Stage Manager',
-    meaning:
-      'The person who runs the performance backstage and calls the cues.',
+    meaning: 'The person who runs the performance backstage and calls the cues.',
   },
   {
     id: 'opera-supernumerary',
     domain: 'opera',
     range: 'Stage and performance',
     term: 'Supernumerary',
-    meaning:
-      'A non-singing extra who appears on stage, such as a soldier or villager.',
+    meaning: 'A non-singing extra who appears on stage, such as a soldier or villager.',
   },
   {
     id: 'opera-dress-rehearsal',
     domain: 'opera',
     range: 'Stage and performance',
     term: 'Dress Rehearsal',
-    meaning:
-      'The final full rehearsal in costume and with the set, before opening.',
+    meaning: 'The final full rehearsal in costume and with the set, before opening.',
   },
   {
     id: 'opera-sitzprobe',
@@ -777,112 +729,98 @@ export const OPERA_TERMS: readonly Readonly<StudyTerm>[] = [
     domain: 'opera',
     range: 'Stage and performance',
     term: 'Piano Rehearsal',
-    meaning:
-      'A rehearsal in which a pianist stands in for the orchestra.',
+    meaning: 'A rehearsal in which a pianist stands in for the orchestra.',
   },
   {
     id: 'opera-premiere',
     domain: 'opera',
     range: 'Stage and performance',
     term: 'Premiere',
-    meaning:
-      'The first performance of a work or of a new production.',
+    meaning: 'The first performance of a work or of a new production.',
   },
   {
     id: 'opera-curtain-call',
     domain: 'opera',
     range: 'Stage and performance',
     term: 'Curtain Call',
-    meaning:
-      'The bows taken by the cast at the end of a performance.',
+    meaning: 'The bows taken by the cast at the end of a performance.',
   },
   {
     id: 'opera-encore',
     domain: 'opera',
     range: 'Stage and performance',
     term: 'Encore',
-    meaning:
-      'A repeat of a piece, called for by the audience applause.',
+    meaning: 'A repeat of a piece, called for by the audience applause.',
   },
   {
     id: 'opera-standing-ovation',
     domain: 'opera',
     range: 'Stage and performance',
     term: 'Standing Ovation',
-    meaning:
-      'Applause given by an audience standing up to honor a performance.',
+    meaning: 'Applause given by an audience standing up to honor a performance.',
   },
   {
     id: 'opera-box-seat',
     domain: 'opera',
     range: 'Stage and performance',
     term: 'Box Seat',
-    meaning:
-      'A seat in a small private compartment at the side of the auditorium.',
+    meaning: 'A seat in a small private compartment at the side of the auditorium.',
   },
   {
     id: 'opera-stalls',
     domain: 'opera',
     range: 'Stage and performance',
     term: 'Stalls',
-    meaning:
-      'The seats on the ground floor close to the stage.',
+    meaning: 'The seats on the ground floor close to the stage.',
   },
   {
     id: 'opera-dress-circle',
     domain: 'opera',
     range: 'Stage and performance',
     term: 'Dress Circle',
-    meaning:
-      'The first balcony level above the stalls, often with good views.',
+    meaning: 'The first balcony level above the stalls, often with good views.',
   },
   {
     id: 'opera-gallery',
     domain: 'opera',
     range: 'Stage and performance',
     term: 'Gallery',
-    meaning:
-      'The highest and cheapest seats in the house, often called the gods.',
+    meaning: 'The highest and cheapest seats in the house, often called the gods.',
   },
   {
     id: 'opera-opera-festival',
     domain: 'opera',
     range: 'Stage and performance',
     term: 'Opera Festival',
-    meaning:
-      'A season of opera held at a set time and place, such as Glyndebourne or Bayreuth.',
+    meaning: 'A season of opera held at a set time and place, such as Glyndebourne or Bayreuth.',
   },
   {
     id: 'opera-season',
     domain: 'opera',
     range: 'Stage and performance',
     term: 'Season',
-    meaning:
-      'The set of productions an opera company presents over a year.',
+    meaning: 'The set of productions an opera company presents over a year.',
   },
   {
     id: 'opera-revival',
     domain: 'opera',
     range: 'Stage and performance',
     term: 'Revival',
-    meaning:
-      'A new run of an earlier production, often with a new cast.',
+    meaning: 'A new run of an earlier production, often with a new cast.',
   },
   {
     id: 'opera-understudy',
     domain: 'opera',
     range: 'Stage and performance',
     term: 'Understudy',
-    meaning:
-      'A performer who learns a role to take over if the main singer cannot perform.',
+    meaning: 'A performer who learns a role to take over if the main singer cannot perform.',
   },
   {
     id: 'opera-opera-glasses',
     domain: 'opera',
     range: 'Stage and performance',
     term: 'Opera Glasses',
-    meaning:
-      'Small binoculars used to see the singers and stage details.',
+    meaning: 'Small binoculars used to see the singers and stage details.',
   },
   // Opera — Genres and movements
   {
@@ -999,15 +937,14 @@ export const OPERA_TERMS: readonly Readonly<StudyTerm>[] = [
     range: 'Genres and movements',
     term: 'Dramma Giocoso',
     meaning:
-      'A \'jocular drama\' that mixes comic and serious characters, as in Mozart\'s Don Giovanni.',
+      "A 'jocular drama' that mixes comic and serious characters, as in Mozart's Don Giovanni.",
   },
   {
     id: 'opera-opera-comique',
     domain: 'opera',
     range: 'Genres and movements',
     term: 'Opera Comique',
-    meaning:
-      'A French opera with spoken dialogue, not always comic in tone.',
+    meaning: 'A French opera with spoken dialogue, not always comic in tone.',
   },
   {
     id: 'opera-tragedie-lyrique',
@@ -1022,8 +959,7 @@ export const OPERA_TERMS: readonly Readonly<StudyTerm>[] = [
     domain: 'opera',
     range: 'Genres and movements',
     term: 'Dramma per Musica',
-    meaning:
-      'The early Italian term for a drama set to music, used for Baroque operas.',
+    meaning: 'The early Italian term for a drama set to music, used for Baroque operas.',
   },
   {
     id: 'opera-masque',
@@ -1039,7 +975,7 @@ export const OPERA_TERMS: readonly Readonly<StudyTerm>[] = [
     range: 'Genres and movements',
     term: 'Ballad Opera',
     meaning:
-      'An English comic play with spoken dialogue and popular songs, such as The Beggar\'s Opera.',
+      "An English comic play with spoken dialogue and popular songs, such as The Beggar's Opera.",
   },
   {
     id: 'opera-rescue-opera',
@@ -1047,23 +983,21 @@ export const OPERA_TERMS: readonly Readonly<StudyTerm>[] = [
     range: 'Genres and movements',
     term: 'Rescue Opera',
     meaning:
-      'A late 18th-century genre in which the hero or heroine is saved from danger, as in Beethoven\'s Fidelio.',
+      "A late 18th-century genre in which the hero or heroine is saved from danger, as in Beethoven's Fidelio.",
   },
   {
     id: 'opera-romantic-opera',
     domain: 'opera',
     range: 'Genres and movements',
     term: 'Romantic Opera',
-    meaning:
-      'Opera of the 19th century that stresses emotion, nature, and the supernatural.',
+    meaning: 'Opera of the 19th century that stresses emotion, nature, and the supernatural.',
   },
   {
     id: 'opera-risorgimento-opera',
     domain: 'opera',
     range: 'Genres and movements',
     term: 'Risorgimento Opera',
-    meaning:
-      'Italian opera of the mid-19th century whose stories carried hopes of national unity.',
+    meaning: 'Italian opera of the mid-19th century whose stories carried hopes of national unity.',
   },
   {
     id: 'opera-wagnerian-opera',
@@ -1086,48 +1020,42 @@ export const OPERA_TERMS: readonly Readonly<StudyTerm>[] = [
     domain: 'opera',
     range: 'Genres and movements',
     term: 'Czech Opera',
-    meaning:
-      'National opera of Bohemia, by composers such as Smetana, Dvorak, and Janacek.',
+    meaning: 'National opera of Bohemia, by composers such as Smetana, Dvorak, and Janacek.',
   },
   {
     id: 'opera-genero-chico',
     domain: 'opera',
     range: 'Genres and movements',
     term: 'Genero Chico',
-    meaning:
-      'A short, light Spanish stage form of the late 19th century, related to zarzuela.',
+    meaning: 'A short, light Spanish stage form of the late 19th century, related to zarzuela.',
   },
   {
     id: 'opera-opera-bouffe',
     domain: 'opera',
     range: 'Genres and movements',
     term: 'Opera Bouffe',
-    meaning:
-      'A light, satirical French comic opera, made famous by Offenbach.',
+    meaning: 'A light, satirical French comic opera, made famous by Offenbach.',
   },
   {
     id: 'opera-opera-ballet',
     domain: 'opera',
     range: 'Genres and movements',
     term: 'Opera-Ballet',
-    meaning:
-      'A French Baroque form where dance and song matter more than a strong plot.',
+    meaning: 'A French Baroque form where dance and song matter more than a strong plot.',
   },
   {
     id: 'opera-pasticcio',
     domain: 'opera',
     range: 'Genres and movements',
     term: 'Pasticcio',
-    meaning:
-      'An opera assembled from the music of several composers.',
+    meaning: 'An opera assembled from the music of several composers.',
   },
   {
     id: 'opera-florentine-camerata',
     domain: 'opera',
     range: 'Genres and movements',
     term: 'Florentine Camerata',
-    meaning:
-      'A group of thinkers in Florence around 1600 whose ideas helped create opera.',
+    meaning: 'A group of thinkers in Florence around 1600 whose ideas helped create opera.',
   },
   {
     id: 'opera-monody',
@@ -1143,31 +1071,28 @@ export const OPERA_TERMS: readonly Readonly<StudyTerm>[] = [
     range: 'Genres and movements',
     term: 'Minimalist Opera',
     meaning:
-      'Opera built on repeated patterns and slow change, as in Philip Glass\'s Einstein on the Beach.',
+      "Opera built on repeated patterns and slow change, as in Philip Glass's Einstein on the Beach.",
   },
   {
     id: 'opera-contemporary-opera',
     domain: 'opera',
     range: 'Genres and movements',
     term: 'Contemporary Opera',
-    meaning:
-      'New opera of the present day, using modern music, themes, and staging.',
+    meaning: 'New opera of the present day, using modern music, themes, and staging.',
   },
   {
     id: 'opera-opera-film',
     domain: 'opera',
     range: 'Genres and movements',
     term: 'Opera Film',
-    meaning:
-      'A filmed opera made for the screen, often with real locations.',
+    meaning: 'A filmed opera made for the screen, often with real locations.',
   },
   {
     id: 'opera-rock-opera',
     domain: 'opera',
     range: 'Genres and movements',
     term: 'Rock Opera',
-    meaning:
-      'A stage work that tells a story through rock music, as in Tommy.',
+    meaning: 'A stage work that tells a story through rock music, as in Tommy.',
   },
   {
     id: 'opera-peking-opera',
@@ -1183,6 +1108,6 @@ export const OPERA_TERMS: readonly Readonly<StudyTerm>[] = [
     range: 'Genres and movements',
     term: 'Neoclassical Opera',
     meaning:
-      'Opera of the 20th century that returns to clear forms and the spirit of 18th-century music, as in Stravinsky\'s The Rake\'s Progress.',
+      "Opera of the 20th century that returns to clear forms and the spirit of 18th-century music, as in Stravinsky's The Rake's Progress.",
   },
 ];
