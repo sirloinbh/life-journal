@@ -93,7 +93,7 @@ const FILLED_DOMAINS = {
     kept: ['wine-tannin', 'wine-terroir'],
   },
   whisky: {
-    count: 50,
+    count: 150,
     ranges: {
       Types: 'whisky-bourbon',
       Regions: 'whisky-islay',
