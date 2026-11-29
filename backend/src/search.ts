@@ -5,8 +5,7 @@ import { z } from 'zod/v4';
 import { isStorable } from './validation.js';
 
 // #277: the top bar search over this app's records (project-standards docs/directory-rules.md, "Content search").
-// `GET /api/search?q=` answers { results } with at most 20 records, newest first: items, essays, day log entries
-// and imported documents. A record matches when every word of the query appears, ignoring case, in its text.
+// `GET /api/search?q=` answers { results } with at most 20 records, newest first: items and essays. A record matches when every word of the query appears, ignoring case, in its text.
 
 const MAX_RESULTS = 20;
 const MAX_QUERY_LENGTH = 100;
@@ -50,12 +49,7 @@ const BRANCHES = `
   SELECT updated_at, title, '/essays/' || id, id::text,
          left(${flat('body')}, ${MAX_SNIPPET_LENGTH}),
          concat_ws(' ', title, body, array_to_string(tags, ' '))
-    FROM essays
-  UNION ALL
-  SELECT notion_edited_at, title, '/documents/' || id, id::text,
-         left(${flat('body')}, ${MAX_SNIPPET_LENGTH}), concat_ws(' ', title, body)
-    FROM notion_pages
-   WHERE deleted_at IS NULL`;
+    FROM essays`;
 
 type Row = { title: string; path: string; snippet: string | null };
 

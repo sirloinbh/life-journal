@@ -14,8 +14,6 @@ export type ExportSummary = {
   learnedTerms: number;
   /** Change history rows (audit_log); files from before 2026-11-26 have none. */
   history: number;
-  /** Pages imported from Notion (#241); files from before it have none. */
-  notionPages: number;
   /** Essays (#253); files from before it have none. */
   essays: number;
   /** The parsed file, sent as it is. */
@@ -53,7 +51,6 @@ export function summarizeExport(text: string): ExportSummary {
     logs: Array.isArray(tables.item_logs) ? tables.item_logs.length : 0,
     learnedTerms: tables.learned_terms.length,
     history: Array.isArray(tables.audit_log) ? tables.audit_log.length : 0,
-    notionPages: Array.isArray(tables.notion_pages) ? tables.notion_pages.length : 0,
     essays: Array.isArray(tables.essays) ? tables.essays.length : 0,
     body,
   };
@@ -68,17 +65,15 @@ export function describeCounts({
   logs,
   learnedTerms,
   history = 0,
-  notionPages = 0,
   essays = 0,
 }: Pick<ExportSummary, 'items' | 'quotes' | 'logs' | 'learnedTerms'> &
-  Partial<Pick<ExportSummary, 'history' | 'notionPages' | 'essays'>>) {
+  Partial<Pick<ExportSummary, 'history' | 'essays'>>) {
   const parts = [
     count(items, 'item', 'items'),
     quotes > 0 && count(quotes, 'quote', 'quotes'),
     logs > 0 && count(logs, 'tasting or visit', 'tastings or visits'),
     essays > 0 && count(essays, 'essay', 'essays'),
     count(learnedTerms, 'learned term', 'learned terms'),
-    notionPages > 0 && count(notionPages, 'imported Notion page', 'imported Notion pages'),
     history > 0 && count(history, 'history entry', 'history entries'),
   ].filter((part): part is string => typeof part === 'string');
   return parts.length === 2

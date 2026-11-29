@@ -76,23 +76,6 @@ export const EXPORT_TABLES = {
     sql: `SELECT id, week_start, item_id, book_title, body, ${utc('created_at')}, ${utc('updated_at')}
           FROM book_reports ORDER BY id`,
   },
-  // Pages imported from Notion (#241); the tree is kept by Notion ids, so no table must come first.
-  notion_pages: {
-    columns: [
-      'id',
-      'notion_id',
-      'parent_notion_id',
-      'kind',
-      'title',
-      'body',
-      'path',
-      'notion_edited_at',
-      'imported_at',
-      'deleted_at',
-    ],
-    sql: `SELECT id, notion_id, parent_notion_id, kind, title, body, path, ${utc('notion_edited_at')},
-            ${utc('imported_at')}, ${utc('deleted_at')} FROM notion_pages ORDER BY id`,
-  },
   // Essays (#239, #253); tags is a text[] and comes out as a JSON array of strings.
   essays: {
     columns: ['id', 'title', 'body', 'written_date', 'status', 'tags', 'created_at', 'updated_at'],
