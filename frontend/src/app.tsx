@@ -1,5 +1,13 @@
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BookMarked, BookOpen, ChartLine, FileText, ListChecks, Table2 } from 'lucide-react';
+import {
+  BookMarked,
+  BookOpen,
+  ChartLine,
+  FileText,
+  ListChecks,
+  Milestone,
+  Table2,
+} from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router';
 
@@ -18,12 +26,16 @@ import { type Health, healthText } from './health';
 import { ItemsTable } from './items-table';
 import { Journal } from './journal';
 import { TwelveWeeks, Week } from './journal-weeks';
+import { LevelPage } from './level/level-page';
 import { CalendarIcon, DashboardIcon, EditIcon, SettingsIcon } from './lib/icons';
 import { createQueryClient } from './lib/query';
 import { searchContent } from './search-content';
 import { AccountActions, SignInGate } from './sign-in';
 import { Stats } from './stats';
 import { TermsStudy } from './terms-study';
+
+// #300: the Level menu's goal in plain words; the goal values themselves are entered on the page.
+const levelGoal = 'Experiences and culture';
 
 // Every page URL lives here (central docs/directory-rules.md).
 const pages = {
@@ -41,6 +53,8 @@ const pages = {
   bookReport: '/book-report',
   stats: '/stats',
   terms: '/terms',
+  // #300: the long-term goal as levels Lv0 to Lv11 (central module, project-standards#1268).
+  level: '/level',
   settings: '/settings',
 } as const;
 
@@ -57,6 +71,7 @@ const nav: NavItem[] = [
   { to: pages.stats, label: 'Statistics', icon: ChartLine },
   { to: pages.terms, label: 'Study terms', icon: BookOpen },
   { to: pages.overview, label: 'Dashboard', icon: DashboardIcon },
+  { to: pages.level, label: 'Level', icon: Milestone },
   { to: pages.settings, label: 'Settings', icon: SettingsIcon },
 ];
 
@@ -277,6 +292,7 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
                   </Page>
                 }
               />
+              <Route path={pages.level} element={<LevelPage goal={levelGoal} />} />
               <Route
                 path={pages.settings}
                 element={

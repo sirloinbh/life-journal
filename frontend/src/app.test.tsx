@@ -118,6 +118,7 @@ test('the app opens on the book report and the menu starts with it (#273)', asyn
     'Statistics',
     'Study terms',
     'Dashboard',
+    'Level',
     'Settings',
   ]);
 });
