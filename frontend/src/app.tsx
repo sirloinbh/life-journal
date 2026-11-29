@@ -1,9 +1,10 @@
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BookOpen, ChartLine, FileText, ListChecks, Table2 } from 'lucide-react';
+import { BookMarked, BookOpen, ChartLine, FileText, ListChecks, Table2 } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router';
 
 import { DataBackup } from './backup';
+import { BookReport } from './book-report';
 import { BucketList } from './bucket-list';
 import { Calendar } from './calendar';
 import { AppShell, type NavItem } from './components/layout/app-shell';
@@ -37,6 +38,7 @@ const pages = {
   table: '/table',
   calendar: '/calendar',
   journal: '/journal',
+  bookReport: '/book-report',
   stats: '/stats',
   terms: '/terms',
   settings: '/settings',
@@ -46,6 +48,7 @@ const pages = {
 // pages, Dashboard (with the Week and 12 weeks views), Settings. The day log is the start page: `/` opens it, and it lives at /journal/<date>.
 const nav: NavItem[] = [
   { to: pages.journal, label: 'Day log', icon: DayLogIcon },
+  { to: pages.bookReport, label: 'Book report', icon: BookMarked },
   { to: pages.essays, label: 'Essays', icon: EditIcon },
   { to: pages.documents, label: 'Documents', icon: FileText },
   { to: pages.bucketList, label: 'Bucket list', icon: ListChecks },
@@ -185,6 +188,14 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
                 element={
                   <Page title="Day log" health={health}>
                     <Journal path={pages.journal} bucketListPath={pages.bucketList} />
+                  </Page>
+                }
+              />
+              <Route
+                path={`${pages.bookReport}/:week?`}
+                element={
+                  <Page title="Book report" health={health}>
+                    <BookReport path={pages.bookReport} />
                   </Page>
                 }
               />

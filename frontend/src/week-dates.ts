@@ -10,3 +10,18 @@ export const isDate = (value: string) => {
   const day = utc(value);
   return !Number.isNaN(day.getTime()) && text(day) === value;
 };
+
+/** The Sunday that starts the week of a date (#272). */
+export const weekStartOf = (date: string) => {
+  const day = utc(date);
+  day.setUTCDate(day.getUTCDate() - day.getUTCDay());
+  return text(day);
+};
+
+/** The date `weeks` weeks after (or before, when negative) a date, or null when it falls outside the real calendar. */
+export const shiftWeeks = (date: string, weeks: number) => {
+  const day = utc(date);
+  day.setUTCDate(day.getUTCDate() + weeks * 7);
+  const shifted = text(day);
+  return isDate(shifted) ? shifted : null;
+};

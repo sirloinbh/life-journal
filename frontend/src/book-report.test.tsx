@@ -1,0 +1,179 @@
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { expect, test, vi } from 'vitest';
+
+import { json, openAt } from './test/app';
+
+type Report = {
+  weekStart: string;
+  itemId: number | null;
+  bookTitle: string;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+// 2026-11-10 is a Tuesday, so the current week starts on Sunday 2026-11-08.
+const TODAY = '2026-11-10';
+const THIS_WEEK = '2026-11-08';
+const LAST_WEEK = '2026-11-01';
+
+// An in-memory book report API. Its reports outlive a render, like the server's do across a reload.
+function fakeApi(initial: Record<string, string> = {}) {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-10T03:00:00Z'));
+  const reports = new Map<string, Report>(
+    Object.entries(initial).map(([week, body]) => [
+      week,
+      {
+        weekStart: week,
+        itemId: null,
+        bookTitle: 'Saved book',
+        body,
+        createdAt: `${week}T12:00:00Z`,
+        updatedAt: `${week}T12:00:00Z`,
+      },
+    ]),
+  );
+  const writes: { method: string; path: string; body?: unknown }[] = [];
+  const api = { reports, writes, failSave: null as string | null };
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((path: string, init: { method?: string; body?: string } = {}) => {
+      const method = init.method ?? 'GET';
+      if (path === '/api/health') return Promise.resolve(json({ today: TODAY }));
+      if (path.startsWith('/api/items?')) {
+        return Promise.resolve(
+          json({
+            items: [
+              { id: 3, title: 'Human Acts' },
+              { id: 5, title: 'The Vegetarian' },
+            ],
+            nextOffset: null,
+            total: 2,
+          }),
+        );
+      }
+      const week = /^\/api\/book-reports\/(\d{4}-\d{2}-\d{2})$/.exec(path)?.[1];
+      if (!week) return Promise.resolve(json({ error: 'API not found' }, 404));
+      const found = reports.get(week);
+      if (method === 'GET') {
+        return Promise.resolve(found ? json(found) : json({ error: 'Book report not found' }, 404));
+      }
+      const body = init.body
+        ? (JSON.parse(init.body) as { itemId: number | null; bookTitle: string; body: string })
+        : undefined;
+      writes.push({ method, path, body });
+      if (method === 'DELETE') {
+        if (!found) return Promise.resolve(json({ error: 'Book report not found' }, 404));
+        reports.delete(week);
+        return Promise.resolve(json(undefined, 204));
+      }
+      if (api.failSave) return Promise.resolve(json({ error: api.failSave }, 400));
+      const now = new Date().toISOString();
+      const report = {
+        weekStart: week,
+        itemId: body?.itemId ?? null,
+        bookTitle: (body?.bookTitle ?? '').trim(),
+        body: (body?.body ?? '').trim(),
+        createdAt: found?.createdAt ?? now,
+        updatedAt: now,
+      };
+      reports.set(week, report);
+      return Promise.resolve(json(report, found ? 200 : 201));
+    }),
+  );
+  return api;
+}
+
+const editor = () => screen.findByLabelText(/^Report for the week of /);
+
+test('the page opens on this week, and a bad or future week goes there', async () => {
+  fakeApi();
+  openAt('/book-report');
+  await waitFor(() => expect(window.location.pathname).toBe(`/book-report/${THIS_WEEK}`));
+  expect(await editor()).toHaveAccessibleName('Report for the week of Nov 8, 2026');
+  expect(screen.getByText('Week of Nov 8, 2026 to Nov 14, 2026')).toBeInTheDocument();
+  // No report yet, so nothing to delete; this week has no next week.
+  expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Next week' })).toBeNull();
+
+  for (const bad of ['2026-11-09', '2026-11-15', '2026-02-30', 'soon']) {
+    cleanup();
+    openAt(`/book-report/${bad}`);
+    await waitFor(() => expect(window.location.pathname).toBe(`/book-report/${THIS_WEEK}`));
+  }
+});
+
+test('writing a report keeps it after a reload, and the next week has its own', async () => {
+  const api = fakeApi();
+  openAt(`/book-report/${THIS_WEEK}`);
+  const field = await editor();
+  fireEvent.change(screen.getByLabelText('Book title'), { target: { value: '  채식주의자 ' } });
+  fireEvent.change(field, { target: { value: '  A quiet read.\nStrong ending.  ' } });
+  expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByText('Saved')).toBeInTheDocument();
+  expect(field).toHaveValue('A quiet read.\nStrong ending.');
+  expect(screen.queryByText('Unsaved changes')).toBeNull();
+  expect(api.writes).toEqual([
+    {
+      method: 'PUT',
+      path: `/api/book-reports/${THIS_WEEK}`,
+      body: { itemId: null, bookTitle: '  채식주의자 ', body: '  A quiet read.\nStrong ending.  ' },
+    },
+  ]);
+
+  cleanup();
+  openAt(`/book-report/${THIS_WEEK}`);
+  expect(await editor()).toHaveValue('A quiet read.\nStrong ending.');
+  expect(screen.getByLabelText('Book title')).toHaveValue('채식주의자');
+
+  // The previous week is empty and keeps its own text.
+  fireEvent.click(screen.getByRole('link', { name: 'Previous week' }));
+  await waitFor(() => expect(window.location.pathname).toBe(`/book-report/${LAST_WEEK}`));
+  await waitFor(async () => expect(await editor()).toHaveValue(''));
+  expect(screen.getByLabelText('Book title')).toHaveValue('');
+  expect(screen.getByRole('link', { name: 'Next week' })).toBeInTheDocument();
+});
+
+test('picking a reading item fills the title and sends the item', async () => {
+  const api = fakeApi();
+  openAt(`/book-report/${THIS_WEEK}`);
+  const field = await editor();
+  const picker = await screen.findByLabelText('Reading item (optional)');
+  await waitFor(() => expect(picker).toBeEnabled());
+  fireEvent.change(picker, { target: { value: '5' } });
+  expect(screen.getByLabelText('Book title')).toHaveValue('The Vegetarian');
+  fireEvent.change(field, { target: { value: 'Notes' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByText('Saved')).toBeInTheDocument();
+  expect(api.writes[0]?.body).toEqual({ itemId: 5, bookTitle: 'The Vegetarian', body: 'Notes' });
+  expect(picker).toHaveValue('5');
+});
+
+test('a refused save shows the server message and keeps the text', async () => {
+  const api = fakeApi();
+  api.failSave = 'Book title is required';
+  openAt(`/book-report/${THIS_WEEK}`);
+  const field = await editor();
+  fireEvent.change(field, { target: { value: 'Notes' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByText('Book title is required')).toBeInTheDocument();
+  expect(field).toHaveValue('Notes');
+  expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+});
+
+test('deleting a report asks first and clears the editor', async () => {
+  const api = fakeApi({ [THIS_WEEK]: 'Old report' });
+  openAt(`/book-report/${THIS_WEEK}`);
+  const field = await editor();
+  await waitFor(() => expect(field).toHaveValue('Old report'));
+  fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+  const dialog = within(await screen.findByRole('dialog'));
+  expect(dialog.getByText('Delete this report?')).toBeInTheDocument();
+  fireEvent.click(dialog.getByRole('button', { name: 'Delete' }));
+  expect(await screen.findByText('Deleted')).toBeInTheDocument();
+  expect(field).toHaveValue('');
+  expect(api.reports.size).toBe(0);
+  expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+});
