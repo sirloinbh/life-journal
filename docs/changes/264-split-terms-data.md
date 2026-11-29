@@ -18,4 +18,4 @@
 
 ## Verification
 
-- `npm run check` passes (format, lint, contract, typecheck, tests, skills, migrations, build). `backend/test/term-ids.txt` is unchanged and its test passes; `TERMS` has the same 300 ids in the same order.
+- `npm run check` and `npm run knip` pass (format, lint, contract, typecheck, tests, skills, migrations, build). `backend/test/term-ids.txt` is unchanged and its test passes; `TERMS` has the same 300 ids in the same order.

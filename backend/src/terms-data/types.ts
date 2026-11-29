@@ -9,7 +9,7 @@ export const TERM_DOMAINS = [
   { key: 'musical', label: 'Musicals' },
 ] as const;
 
-export type DomainKey = (typeof TERM_DOMAINS)[number]['key'];
+type DomainKey = (typeof TERM_DOMAINS)[number]['key'];
 
 export type StudyTerm = {
   // Never rename or remove an id: learned_terms rows refer to it (backend/test/term-ids.txt pins them).

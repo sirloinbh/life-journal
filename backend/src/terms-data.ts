@@ -1,4 +1,4 @@
-﻿// The terms to study, one data file per domain in backend/src/terms-data/ (#264). An id is kept once a
+// The terms to study, one data file per domain in backend/src/terms-data/ (#264). An id is kept once a
 // user may have marked it, because learned_terms refers to it. Meanings are written for this app; do
 // not copy them from an outside glossary. To add terms, edit only that domain's file.
 import { LITERATURE_TERMS } from './terms-data/literature.js';
