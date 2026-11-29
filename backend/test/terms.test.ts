@@ -83,7 +83,7 @@ test('a term name appears only once in its domain', () => {
 // that saved learned marks may point to.
 const FILLED_DOMAINS = {
   wine: {
-    count: 50,
+    count: 150,
     ranges: {
       Grapes: 'wine-cabernet-sauvignon',
       Regions: 'wine-bordeaux',
