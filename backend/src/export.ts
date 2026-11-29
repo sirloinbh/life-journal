@@ -80,6 +80,12 @@ export const EXPORT_TABLES = {
     sql: `SELECT entry_id, item_id, ${utc('linked_at')}
           FROM journal_entry_items ORDER BY entry_id, item_id`,
   },
+  // Weekly book reports (#272): the item link is optional and refers to items.id.
+  book_reports: {
+    columns: ['id', 'week_start', 'item_id', 'book_title', 'body', 'created_at', 'updated_at'],
+    sql: `SELECT id, week_start, item_id, book_title, body, ${utc('created_at')}, ${utc('updated_at')}
+          FROM book_reports ORDER BY id`,
+  },
   // Pages imported from Notion (#241); the tree is kept by Notion ids, so no table must come first.
   notion_pages: {
     columns: [

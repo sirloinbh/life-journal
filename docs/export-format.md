@@ -22,6 +22,7 @@ File name: `life-journal-YYYY-MM-DD.json` (the service date, Asia/Seoul).
       { "entry_id": 1, "item_id": 2, "linked_at": "2026-11-02T14:05:00.000003Z" }
     ],
     "learned_terms": [{ "term_id": "wine-tannin", "learned_at": "2026-11-20T00:00:00.000004Z" }],
+    "book_reports": [{ "id": 1, "week_start": "2026-11-22", "item_id": 1, "...": "..." }],
     "essays": [{ "id": 1, "title": "On wine", "written_date": "2026-11-20", "...": "..." }],
     "notion_pages": [{ "id": 1, "notion_id": "1111...", "parent_notion_id": null, "...": "..." }],
     "audit_log": [{ "id": 1, "at": "2026-11-25T14:59:59.000009Z", "...": "..." }]
@@ -62,6 +63,8 @@ The file holds personal data (reviews, quotes, log notes, the names in `companio
 
 `journal_entry_items` (ordered by `entry_id`, `item_id`, #211, #233): `entry_id`, `item_id`, `linked_at`. The items linked to an entry; `entry_id` refers to `journal_entries.id` and `item_id` to `items.id`. See `database/migrations/017_journal_entry_items.sql`.
 
+`book_reports` (ordered by `id`, #272): `id`, `week_start`, `item_id`, `book_title`, `body`, `created_at`, `updated_at`. One book report per week; `week_start` is the Sunday that starts the week and is unique, `item_id` optionally refers to a `reading` item in `items.id` (`null` when none, or after the item was deleted). See `database/migrations/020_book_reports.sql`.
+
 `notion_pages` (ordered by `id`, #241): `id`, `notion_id`, `parent_notion_id`, `kind`, `title`, `body`, `path`, `notion_edited_at`, `imported_at`, `deleted_at`. The pages and databases imported from Notion, with the tree kept by Notion ids (`parent_notion_id` is `null` for a top page); `deleted_at` is set for a page that is gone from Notion. See `database/migrations/018_notion_pages.sql`.
 
 `essays` (ordered by `id`, #239, #253): `id`, `title`, `body`, `written_date`, `status`, `tags`, `created_at`, `updated_at`. `status` is `draft` or `done`; `tags` is an array of strings. See `database/migrations/015_essays.sql`.
@@ -80,13 +83,13 @@ The file holds personal data (reviews, quotes, log notes, the names in `companio
 
 `POST /api/restore` (Settings › Restore records, #209) takes the JSON file as the request body, up to 100 MB (`backend/src/restore.ts`; every other route keeps the 256 kB limit).
 
-- The whole file is checked before anything changes: `format`, `version` 1, the tables, and every row's fields and types. `item_quotes`, `item_logs`, `audit_log`, `journal_entries`, `journal_entry_items`, `notion_pages`, and `essays` may be missing (files made before #217, #214, the 2026-11-26 owner decision on #208, #233, #241, and #253 have none; a missing table restores as empty); `items` and `learned_terms` may not. A quote or log must belong to an item in the file, of a category that takes it (quotes: `reading`; logs: `LOG_CATEGORIES`, now `drink` and `travel`), as the API requires. Two entries may not share a date, and a link needs its entry and its item in the file, with the item completed on the entry's date (the API's rule, #211). Unknown fields and tables are refused, not dropped, so a file from a newer app is never restored with data missing. Two rows with the same key are refused. The answer names the first problems by path, such as `tables.items.2.title: Title must not be empty`.
+- The whole file is checked before anything changes: `format`, `version` 1, the tables, and every row's fields and types. `item_quotes`, `item_logs`, `audit_log`, `journal_entries`, `journal_entry_items`, `notion_pages`, `essays`, and `book_reports` may be missing (files made before #217, #214, the 2026-11-26 owner decision on #208, #233, #241, #253, and #272 have none; a missing table restores as empty); `items` and `learned_terms` may not. A quote or log must belong to an item in the file, of a category that takes it (quotes: `reading`; logs: `LOG_CATEGORIES`, now `drink` and `travel`), as the API requires. Two entries may not share a date, and a link needs its entry and its item in the file, with the item completed on the entry's date (the API's rule, #211). Unknown fields and tables are refused, not dropped, so a file from a newer app is never restored with data missing. Two rows with the same key are refused. The answer names the first problems by path, such as `tables.items.2.title: Title must not be empty`.
 - Then, in one transaction: lock the tables (`items` first), delete every row (children first; the entries' links and the entries go before `items`, whose delete would cascade into the links), insert the file's rows with their own ids (`OVERRIDING SYSTEM VALUE`, parents first), and move the id sequences of `items`, `item_quotes`, `item_logs`, `journal_entries`, `notion_pages`, `essays`, and `audit_log` past their largest id, so a new row gets the next id. A row the database refuses (a CHECK) rolls everything back and answers 400 with the rule's name.
 - A restore replaces all data; it never merges (owner decision on #209). The screen shows the counts in the file and asks for confirmation first, and suggests downloading a fresh export before.
 
 ## Adding a column
 
-A new column of an exported table is added to its `columns` list and its `SELECT` in `EXPORT_TABLES` in the same PR, and to restore (the row schema and the column lists of the `INSERT` in `backend/src/restore.ts`). A column added after version 1 should be optional in the row schema, so older files still restore; `jsonb_to_recordset` gives `NULL` for a missing field, so the `INSERT` uses `COALESCE` to the column default where the column is `NOT NULL`. `backend/test/export.integration.test.ts` compares the exported columns of `items`, `item_quotes`, `item_logs`, `journal_entries`, `journal_entry_items`, `notion_pages`, `essays`, and `audit_log` with each table's columns, so a forgotten column fails the test.
+A new column of an exported table is added to its `columns` list and its `SELECT` in `EXPORT_TABLES` in the same PR, and to restore (the row schema and the column lists of the `INSERT` in `backend/src/restore.ts`). A column added after version 1 should be optional in the row schema, so older files still restore; `jsonb_to_recordset` gives `NULL` for a missing field, so the `INSERT` uses `COALESCE` to the column default where the column is `NOT NULL`. `backend/test/export.integration.test.ts` compares the exported columns of `items`, `item_quotes`, `item_logs`, `journal_entries`, `journal_entry_items`, `book_reports`, `notion_pages`, `essays`, and `audit_log` with each table's columns, so a forgotten column fails the test.
 
 ## Adding a table
 

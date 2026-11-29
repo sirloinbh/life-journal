@@ -1,6 +1,7 @@
 // The API's operation table. The document is built by the managed standard/openapi.ts from Zod schemas
 // (z.toJSONSchema). `npm run openapi -w backend` writes docs/openapi.json; a test fails when it is out of date or
 // when the table and the registered routes differ.
+import { reportInput, reportListQuery, reportWeek } from './book-reports.js';
 import { calendarQuery } from './calendar.js';
 import { essayInput, essayListQuery, essayPatch } from './essays.js';
 import { logFields, logPatch } from './item-logs.js';
@@ -36,6 +37,23 @@ export const operations: Record<string, Operation> = {
     summary:
       'List the tags and companions already used, the most used first (names that differ only in letter case count as one); answers { tags, companions }',
     status: [200, 401, 500, 503],
+  },
+  'GET /api/items/export.xlsx': {
+    summary:
+      'Download every item as an Excel file, one sheet per category plus a Notes sheet (docs/excel-format.md)',
+    status: [200, 401, 500, 503],
+    produces: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  },
+  'GET /api/items/template.xlsx': {
+    summary:
+      'Download an empty Excel template: header rows, one example row per category, drop-down lists, and a Notes sheet (docs/excel-format.md)',
+    status: [200, 401, 500, 503],
+    produces: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  },
+  'POST /api/items/import': {
+    summary:
+      'Import an Excel file sent as the raw request body (up to 5 MB). Every row is checked with the item rules first and the new rows are added in one transaction; a row with the same category and title as an existing item or an earlier row is skipped. Answers { added, skipped, byCategory }, or a 400 { error, errors: [{ sheet, row, message }] } and nothing is added',
+    status: [200, 400, 401, 413, 500, 503],
   },
   'GET /api/items/:id': { summary: 'Get one item', status: [200, 400, 401, 404, 500, 503] },
   'PATCH /api/items/:id': {
@@ -149,6 +167,29 @@ export const operations: Record<string, Operation> = {
     summary:
       'Copy an imported page into a new draft essay (title and text; 400 when the text is longer than an essay can be); answers { id }',
     status: [201, 400, 401, 404, 500, 503],
+  },
+  'GET /api/book-reports': {
+    summary:
+      'List weekly book reports, newest week first (optional from and to dates, both included; up to 500); answers { reports }',
+    query: reportListQuery,
+    status: [200, 400, 401, 500, 503],
+  },
+  'GET /api/book-reports/:week': {
+    summary: 'Get the book report of a week (the week starts on a Sunday)',
+    params: { week: reportWeek },
+    status: [200, 400, 401, 404, 500, 503],
+  },
+  'PUT /api/book-reports/:week': {
+    summary:
+      'Write the book report of a week (book title up to 200 characters, text up to 20,000 characters, optional reading item; not after the current week in Asia/Seoul); 201 when new, 200 when it replaced the report',
+    params: { week: reportWeek },
+    body: ['BookReportInput', reportInput],
+    status: [200, 201, 400, 401, 413, 500, 503],
+  },
+  'DELETE /api/book-reports/:week': {
+    summary: 'Delete the book report of a week',
+    params: { week: reportWeek },
+    status: [204, 400, 401, 404, 500, 503],
   },
   'GET /api/journal': {
     summary:

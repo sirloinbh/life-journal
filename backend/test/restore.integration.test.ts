@@ -21,6 +21,7 @@ test(
       'item_quotes',
       'item_logs',
       'journal_entries',
+      'book_reports',
       'audit_log',
       'notion_pages',
       'essays',
@@ -39,7 +40,7 @@ test(
       // rollback, so every statement here sees the same rows. Reads still go through.
       await client.query(
         `LOCK TABLE items, item_quotes, item_logs, learned_terms, audit_log, journal_entries,
-           journal_entry_items, notion_pages, essays IN EXCLUSIVE MODE`,
+           journal_entry_items, notion_pages, essays, book_reports IN EXCLUSIVE MODE`,
       );
       const { rows: seeded } = await client.query<{ id: number }>(
         `INSERT INTO items (category, subtype, title, status, cost_krw, planned_date, completed_date,
@@ -79,6 +80,12 @@ second line', 12, '메모', '2026-11-21 10:00:00.000007+09', now())`,
         [entries[0].id, seeded[2].id],
       );
       await client.query(
+        `INSERT INTO book_reports (week_start, item_id, book_title, body, created_at, updated_at)
+         VALUES ('2026-11-01', $1, '채식주의자', E'첫 줄\n둘째 줄', '2026-11-07 10:00:00.000007+09', now()),
+                ('2026-11-08', NULL, 'No item', 'Plain', now(), now())`,
+        [seeded[0].id],
+      );
+      await client.query(
         `INSERT INTO notion_pages (notion_id, parent_notion_id, kind, title, body, path, notion_edited_at)
          VALUES ('r1', NULL, 'page', 'Top', 'Body', 'Top', '2026-11-20 09:00:00+09'),
                 ('r2', 'r1', 'page', 'Child', 'More', 'Top / Child', '2026-11-21 09:00:00+09')`,
@@ -110,9 +117,11 @@ second line', 12, '메모', '2026-11-21 10:00:00.000007+09', now())`,
       assert.ok(before.tables.journal_entry_items.length >= 1);
       assert.ok(before.tables.notion_pages.length >= 2);
       assert.ok(before.tables.essays.length >= 1);
+      assert.ok(before.tables.book_reports.length >= 2);
 
       // An empty database, as after `docker compose down -v` and the migrations.
       await client.query('DELETE FROM learned_terms');
+      await client.query('DELETE FROM book_reports');
       await client.query('DELETE FROM journal_entries');
       await client.query('DELETE FROM items');
       await client.query('DELETE FROM audit_log');
@@ -129,6 +138,7 @@ second line', 12, '메모', '2026-11-21 10:00:00.000007+09', now())`,
         journal_entry_items: before.tables.journal_entry_items.length,
         notion_pages: before.tables.notion_pages.length,
         essays: before.tables.essays.length,
+        book_reports: before.tables.book_reports.length,
       });
       assert.deepEqual(await readExport(client, now), before);
 
@@ -181,6 +191,10 @@ second line', 12, '메모', '2026-11-21 10:00:00.000007+09', now())`,
         "INSERT INTO essays (title, written_date) VALUES ('After', '2026-11-27') RETURNING id",
       );
       assert.equal(essay[0].id, largest(file.tables.essays) + 1);
+      const { rows: report } = await client.query<{ id: number }>(
+        "INSERT INTO book_reports (week_start, book_title, body) VALUES ('2000-01-02', 'After', 'After the restore') RETURNING id",
+      );
+      assert.equal(report[0].id, largest(file.tables.book_reports) + 1);
       const { rows: entry } = await client.query<{ id: number }>(
         "INSERT INTO audit_log (actor_type, action, entity) VALUES ('user', 'create', 'items') RETURNING id",
       );
