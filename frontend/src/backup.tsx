@@ -1,10 +1,10 @@
-import { Download } from 'lucide-react';
 import { useState } from 'react';
 
 import { download } from './backup-download';
 import { Button } from './components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './components/ui/card';
 import { Notice } from './components/ui/notice';
+import { DownloadIcon } from './lib/icons';
 import { errorText, useNotice } from './lib/use-notice';
 import { RestoreRecords } from './restore';
 
@@ -66,7 +66,7 @@ export function DataBackup() {
                 aria-disabled={busy !== null || undefined}
                 onClick={() => void start(file)}
               >
-                <Download aria-hidden />
+                <DownloadIcon aria-hidden />
                 {file.label}
               </Button>
             ))}

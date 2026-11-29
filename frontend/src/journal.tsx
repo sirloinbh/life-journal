@@ -1,5 +1,4 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 
@@ -13,6 +12,7 @@ import { Textarea } from './components/ui/textarea';
 import { categories, itemAnchor } from './items';
 import { RequestError, requestJson } from './lib/api';
 import { formatDate, serviceToday } from './lib/format';
+import { NextIcon, PreviousIcon } from './lib/icons';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
 import { useNotice } from './lib/use-notice';
 import { LoadFailed } from './load-failed';
@@ -97,7 +97,7 @@ function DayNav({ date, today, path }: { date: string; today: string; path: stri
       {previous ? (
         <Button asChild variant="outline" size="sm">
           <Link to={`${path}/${previous}`}>
-            <ChevronLeft aria-hidden="true" />
+            <PreviousIcon aria-hidden="true" />
             Previous day
           </Link>
         </Button>
@@ -122,7 +122,7 @@ function DayNav({ date, today, path }: { date: string; today: string; path: stri
         <Button asChild variant="outline" size="sm">
           <Link to={`${path}/${next}`}>
             Next day
-            <ChevronRight aria-hidden="true" />
+            <NextIcon aria-hidden="true" />
           </Link>
         </Button>
       ) : null}

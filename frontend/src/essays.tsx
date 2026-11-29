@@ -1,5 +1,4 @@
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { XIcon } from 'lucide-react';
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 
@@ -23,6 +22,7 @@ import { Textarea } from './components/ui/textarea';
 import { addName, MAX_ITEM_NAME_LENGTH } from './items';
 import { RequestError, requestJson } from './lib/api';
 import { formatDate } from './lib/format';
+import { CloseIcon } from './lib/icons';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
 import { useNotice } from './lib/use-notice';
 import { LoadFailed } from './load-failed';
@@ -288,7 +288,7 @@ function TagsField({ names, onChange }: { names: string[]; onChange: (names: str
         <ul aria-label="Added tags" className="flex flex-wrap gap-2">
           {names.map((value) => (
             <li key={value}>
-              <Badge variant="secondary" className="gap-0.5 py-0 pr-0 text-body-sm">
+              <Badge variant="secondary" className="gap-1 py-0 pr-0 text-body-sm">
                 <span className="max-w-60 truncate">{value}</span>
                 <Button
                   type="button"
@@ -301,7 +301,7 @@ function TagsField({ names, onChange }: { names: string[]; onChange: (names: str
                     field.current?.focus();
                   }}
                 >
-                  <XIcon aria-hidden="true" />
+                  <CloseIcon aria-hidden="true" />
                 </Button>
               </Badge>
             </li>

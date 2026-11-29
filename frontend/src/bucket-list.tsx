@@ -29,6 +29,7 @@ import {
   SelectValue,
 } from './components/ui/select';
 import { Spinner } from './components/ui/spinner';
+import { Textarea } from './components/ui/textarea';
 import { ItemLogs } from './item-logs';
 import { ItemNamesField } from './item-names-field';
 import { allItemsKey, fetchAllItems, tablePagesKey } from './item-pages';
@@ -352,7 +353,7 @@ function ReviewForm({ item, pending, save }: { item: Item; pending: boolean; sav
     <form noValidate className="flex flex-col gap-4" onSubmit={(event) => void submit(event)}>
       <div className="flex flex-col gap-2">
         <Label htmlFor={id}>Review</Label>
-        <textarea
+        <Textarea
           id={id}
           name="review"
           rows={MAX_REVIEW_LINES}
@@ -362,7 +363,6 @@ function ReviewForm({ item, pending, save }: { item: Item; pending: boolean; sav
             clear();
           }}
           aria-describedby={`${id}-size`}
-          className="w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-body-sm dark:bg-input/30"
         />
         <p id={`${id}-size`} className="text-caption text-muted-foreground">
           {measured.lines}/{MAX_REVIEW_LINES} lines · {measured.length}/{MAX_REVIEW_LENGTH}{' '}

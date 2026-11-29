@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, CircleCheckBig, Wallet } from 'lucide-react';
+import { CircleCheckBig, Wallet } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 
@@ -7,6 +7,7 @@ import { Spinner } from './components/ui/spinner';
 import { StatCard } from './components/ui/stat-card';
 import { categories, formatKrw, itemAnchor } from './items';
 import { formatDate, serviceToday } from './lib/format';
+import { NextIcon, PreviousIcon } from './lib/icons';
 import { apiKey, useApiQuery } from './lib/query';
 import { LoadFailed } from './load-failed';
 import { useSettledError } from './settled-error';
@@ -71,7 +72,7 @@ function YearNav({ year, path }: { year: string; path: string }) {
       {previous ? (
         <Button asChild variant="outline" size="sm">
           <Link to={`${path}/${previous}`}>
-            <ChevronLeft aria-hidden="true" />
+            <PreviousIcon aria-hidden="true" />
             Previous year
           </Link>
         </Button>
@@ -85,7 +86,7 @@ function YearNav({ year, path }: { year: string; path: string }) {
         <Button asChild variant="outline" size="sm">
           <Link to={`${path}/${next}`}>
             Next year
-            <ChevronRight aria-hidden="true" />
+            <NextIcon aria-hidden="true" />
           </Link>
         </Button>
       ) : null}
@@ -97,7 +98,7 @@ function YearNav({ year, path }: { year: string; path: string }) {
 function MonthBars({ months }: { months: YearStats['months'] }) {
   const most = Math.max(1, ...months.map(({ total }) => total));
   return (
-    <ol aria-label="Completed items per month" className="flex max-w-2xl flex-col gap-1.5">
+    <ol aria-label="Completed items per month" className="flex max-w-2xl flex-col gap-2">
       {months.map(({ month, total }) => (
         <li key={month} className="grid grid-cols-[2.5rem_1fr_3rem] items-center gap-2">
           <span className="text-body-sm text-muted-foreground">{monthLabel(month)}</span>

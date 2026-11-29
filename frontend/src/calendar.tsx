@@ -1,4 +1,4 @@
-import { CalendarClock, ChevronLeft, ChevronRight, CircleCheck } from 'lucide-react';
+import { CalendarClock, CircleCheck } from 'lucide-react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 
 import { daysOf, isMonth, shiftMonth } from './calendar-month';
@@ -13,6 +13,7 @@ import {
 import { Spinner } from './components/ui/spinner';
 import { categories, type Item, itemAnchor } from './items';
 import { formatDate, serviceToday } from './lib/format';
+import { NextIcon, PreviousIcon } from './lib/icons';
 import { apiKey, useApiQuery } from './lib/query';
 import { cn } from './lib/utils';
 import { LoadFailed } from './load-failed';
@@ -91,7 +92,7 @@ function EntryMark({ kind }: { kind: Entry['kind'] }) {
   // The icon's shape tells the two apart on screen; the hidden word does for a screen reader.
   return (
     <>
-      <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+      <Icon aria-hidden="true" className="size-4 shrink-0" />
       <span className="sr-only">{label}: </span>
     </>
   );
@@ -103,7 +104,7 @@ function Legend() {
       {(['planned', 'done'] as const).map((kind) => {
         const { label, icon: Icon } = KINDS[kind];
         return (
-          <li key={kind} className="flex items-center gap-1.5">
+          <li key={kind} className="flex items-center gap-2">
             <Icon aria-hidden="true" className="size-4" />
             {label}
           </li>
@@ -141,7 +142,7 @@ function Day({
   );
   if (entries.length === 0) {
     // Nothing to open, so not a button: the keyboard only stops on days that have items.
-    return <div className="min-h-16 rounded-md border border-dashed p-1.5">{heading}</div>;
+    return <div className="min-h-16 rounded-md border border-dashed p-1">{heading}</div>;
   }
   const hidden = entries.length - SHOWN_IN_GRID;
   return (
@@ -150,11 +151,11 @@ function Day({
       onClick={() => open(date)}
       data-day={date}
       aria-label={`${formatDate(date)}${today ? ' (today)' : ''}: ${summary(entries)}`}
-      className="flex min-h-16 w-full flex-col items-stretch gap-1 rounded-md border bg-card p-1.5 text-left outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 max-md:min-h-11 max-md:p-3"
+      className="flex min-h-16 w-full flex-col items-stretch gap-1 rounded-md border bg-card p-1 text-left outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 max-md:min-h-11 max-md:p-3"
     >
       {heading}
       {/* Spans, not a list: a button may only hold phrasing content. */}
-      <span className="flex flex-col gap-0.5 text-caption md:[&>span:nth-child(n+4)]:hidden">
+      <span className="flex flex-col gap-1 text-caption md:[&>span:nth-child(n+4)]:hidden">
         {entries.map(({ kind, item }) => (
           <span key={`${kind}-${item.id}`} className="flex min-w-0 items-center gap-1">
             <EntryMark kind={kind} />
@@ -202,7 +203,7 @@ function DayDialog({
               const { label, icon: Icon } = KINDS[kind];
               return (
                 <li key={`${kind}-${item.id}`} className="flex items-start gap-2">
-                  <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                  <Icon aria-hidden="true" className="mt-1 size-4 shrink-0" />
                   <div className="flex min-w-0 flex-col">
                     <Link
                       to={`${bucketListPath}/${item.category}#${itemAnchor(item.id)}`}
@@ -234,7 +235,7 @@ function MonthNav({ month, path }: { month: string; path: string }) {
       {previous ? (
         <Button asChild variant="outline" size="sm">
           <Link to={`${path}/${previous}`}>
-            <ChevronLeft aria-hidden="true" />
+            <PreviousIcon aria-hidden="true" />
             Previous month
           </Link>
         </Button>
@@ -249,7 +250,7 @@ function MonthNav({ month, path }: { month: string; path: string }) {
         <Button asChild variant="outline" size="sm">
           <Link to={`${path}/${next}`}>
             Next month
-            <ChevronRight aria-hidden="true" />
+            <NextIcon aria-hidden="true" />
           </Link>
         </Button>
       ) : null}

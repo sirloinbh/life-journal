@@ -1,4 +1,3 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link, Navigate, useParams } from 'react-router';
 
 import { addDays, lastWeeks, weekDays, weekStart } from './components/period-nav/periods';
@@ -6,6 +5,7 @@ import { Button } from './components/ui/button';
 import { Spinner } from './components/ui/spinner';
 import { itemAnchor } from './items';
 import { formatDate, serviceToday } from './lib/format';
+import { NextIcon, PreviousIcon } from './lib/icons';
 import { apiKey, useApiQuery } from './lib/query';
 import { LoadFailed } from './load-failed';
 import { useSettledError } from './settled-error';
@@ -54,7 +54,7 @@ function WeekNav({ start, today, path }: { start: string; today: string; path: s
     <nav aria-label="Week" className="flex flex-wrap items-center gap-2">
       <Button asChild variant="outline" size="sm">
         <Link to={`${path}/${addDays(start, -7)}`}>
-          <ChevronLeft aria-hidden="true" />
+          <PreviousIcon aria-hidden="true" />
           Previous week
         </Link>
       </Button>
@@ -62,7 +62,7 @@ function WeekNav({ start, today, path }: { start: string; today: string; path: s
         <Button asChild variant="outline" size="sm">
           <Link to={`${path}/${addDays(start, 7)}`}>
             Next week
-            <ChevronRight aria-hidden="true" />
+            <NextIcon aria-hidden="true" />
           </Link>
         </Button>
       ) : null}
@@ -181,7 +181,7 @@ export function TwelveWeeks({ path, weekPath }: { path: string; weekPath: string
       <nav aria-label="12 weeks" className="flex flex-wrap items-center gap-2">
         <Button asChild variant="outline" size="sm">
           <Link to={`${path}/${addDays(first, -1)}`}>
-            <ChevronLeft aria-hidden="true" />
+            <PreviousIcon aria-hidden="true" />
             Previous 12 weeks
           </Link>
         </Button>
@@ -189,7 +189,7 @@ export function TwelveWeeks({ path, weekPath }: { path: string; weekPath: string
           <Button asChild variant="outline" size="sm">
             <Link to={`${path}/${addDays(lastStart, 84)}`}>
               Next 12 weeks
-              <ChevronRight aria-hidden="true" />
+              <NextIcon aria-hidden="true" />
             </Link>
           </Button>
         ) : null}

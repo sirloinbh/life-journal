@@ -1,5 +1,4 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { CloudDownload } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 
@@ -8,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './com
 import { Notice } from './components/ui/notice';
 import { Spinner } from './components/ui/spinner';
 import { documentsKey } from './documents-data';
+import { DownloadIcon } from './lib/icons';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
 import { useNotice } from './lib/use-notice';
 
@@ -94,7 +94,7 @@ export function NotionImport({ documentsPath }: { documentsPath: string }) {
               if (!running && !start.isPending && status?.configured) void run();
             }}
           >
-            {running ? <Spinner size="sm" label="Importing" /> : <CloudDownload aria-hidden />}
+            {running ? <Spinner size="sm" label="Importing" /> : <DownloadIcon aria-hidden />}
             {running ? 'Importing…' : 'Import from Notion'}
           </Button>
         </div>

@@ -1,4 +1,3 @@
-import { XIcon } from 'lucide-react';
 import type { KeyboardEvent } from 'react';
 import { useRef, useState } from 'react';
 
@@ -7,6 +6,7 @@ import { Button } from './components/ui/button';
 import { Combobox } from './components/ui/combobox';
 import { Label } from './components/ui/label';
 import { addName, MAX_ITEM_NAME_LENGTH } from './items';
+import { CloseIcon } from './lib/icons';
 
 /**
  * A list of free names on the item form (#215): tags or companions. Enter, a comma, or the Add button adds the typed
@@ -58,7 +58,7 @@ export function ItemNamesField({
         <ul aria-label={`Added ${name}`} className="flex flex-wrap gap-2">
           {names.map((value) => (
             <li key={value}>
-              <Badge variant="secondary" className="gap-0.5 py-0 pr-0 text-body-sm">
+              <Badge variant="secondary" className="gap-1 py-0 pr-0 text-body-sm">
                 <span className="max-w-60 truncate">{value}</span>
                 <Button
                   type="button"
@@ -72,7 +72,7 @@ export function ItemNamesField({
                     field.current?.focus();
                   }}
                 >
-                  <XIcon aria-hidden="true" />
+                  <CloseIcon aria-hidden="true" />
                 </Button>
               </Badge>
               <input type="hidden" name={name} value={value} />

@@ -1,9 +1,9 @@
-import { Check, X } from 'lucide-react';
 import { useId, useState } from 'react';
 
 import { Button } from './components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from './components/ui/card';
 import { EmptyState } from './components/ui/empty-state';
+import { CloseIcon, ConfirmIcon } from './lib/icons';
 import { cn } from './lib/utils';
 import { hideTerm, pickQuestion, type QuizQuestion, type QuizTerm } from './terms-study-pick';
 
@@ -92,9 +92,9 @@ export function TermsQuiz<Term extends QuizTerm & { meaning: string }>({
                 >
                   {shown &&
                     (isAnswer ? (
-                      <Check aria-hidden className="text-success" />
+                      <ConfirmIcon aria-hidden className="text-success" />
                     ) : (
-                      <X aria-hidden className="text-destructive" />
+                      <CloseIcon aria-hidden className="text-destructive" />
                     ))}
                   <span>{choice.term}</span>
                 </Button>
@@ -123,7 +123,7 @@ export function TermsQuiz<Term extends QuizTerm & { meaning: string }>({
           >
             {answer.learned ? (
               <>
-                <Check aria-hidden />
+                <ConfirmIcon aria-hidden />
                 {answer.term} is learned
               </>
             ) : (

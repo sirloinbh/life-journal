@@ -1,16 +1,5 @@
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  BookOpen,
-  CalendarDays,
-  ChartColumn,
-  FileText,
-  LayoutDashboard,
-  ListChecks,
-  NotebookPen,
-  PenLine,
-  Settings2,
-  Table2,
-} from 'lucide-react';
+import { BookOpen, ChartLine, FileText, ListChecks, Table2 } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router';
 
@@ -28,6 +17,7 @@ import { type Health, healthText } from './health';
 import { ItemsTable } from './items-table';
 import { Journal } from './journal';
 import { TwelveWeeks, Week } from './journal-weeks';
+import { CalendarIcon, DashboardIcon, DayLogIcon, EditIcon, SettingsIcon } from './lib/icons';
 import { createQueryClient } from './lib/query';
 import { searchContent } from './search-content';
 import { AccountActions, SignInGate } from './sign-in';
@@ -55,16 +45,16 @@ const pages = {
 // Main menu (LNB) items, in display order (central rule, #1128): the day log, the other
 // pages, Dashboard (with the Week and 12 weeks views), Settings. The day log is the start page: `/` opens it, and it lives at /journal/<date>.
 const nav: NavItem[] = [
-  { to: pages.journal, label: 'Day log', icon: NotebookPen },
-  { to: pages.essays, label: 'Essays', icon: PenLine },
+  { to: pages.journal, label: 'Day log', icon: DayLogIcon },
+  { to: pages.essays, label: 'Essays', icon: EditIcon },
   { to: pages.documents, label: 'Documents', icon: FileText },
   { to: pages.bucketList, label: 'Bucket list', icon: ListChecks },
   { to: pages.table, label: 'Table view', icon: Table2 },
-  { to: pages.calendar, label: 'Calendar', icon: CalendarDays },
-  { to: pages.stats, label: 'Statistics', icon: ChartColumn },
+  { to: pages.calendar, label: 'Calendar', icon: CalendarIcon },
+  { to: pages.stats, label: 'Statistics', icon: ChartLine },
   { to: pages.terms, label: 'Study terms', icon: BookOpen },
-  { to: pages.overview, label: 'Dashboard', icon: LayoutDashboard },
-  { to: pages.settings, label: 'Settings', icon: Settings2 },
+  { to: pages.overview, label: 'Dashboard', icon: DashboardIcon },
+  { to: pages.settings, label: 'Settings', icon: SettingsIcon },
 ];
 
 const healthFailure = (response: Response) =>
