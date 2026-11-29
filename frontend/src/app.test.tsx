@@ -120,6 +120,7 @@ test('the app opens on the day log and the menu follows the shared order (#235)'
     'Statistics',
     'Study terms',
     'Dashboard',
+    'Level',
     'Settings',
   ]);
 });
