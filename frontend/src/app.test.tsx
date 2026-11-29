@@ -111,7 +111,6 @@ test('the app opens on the book report and the menu starts with it (#273)', asyn
   expect(labels).toEqual([
     'Book report',
     'Essays',
-    'Documents',
     'Bucket list',
     'Table view',
     'Calendar',

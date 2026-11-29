@@ -22,7 +22,7 @@ test(
       // Other test files write these tables at the same time; the lock makes them wait until the
       // rollback, so every statement here sees the same rows. Reads still go through.
       await client.query(
-        `LOCK TABLE items, item_quotes, item_logs, learned_terms, audit_log, notion_pages, essays, book_reports IN EXCLUSIVE MODE`,
+        `LOCK TABLE items, item_quotes, item_logs, learned_terms, audit_log, essays, book_reports IN EXCLUSIVE MODE`,
       );
       const { rows: inserted } = await client.query<{ id: number }>(
         `INSERT INTO items (category, subtype, title, status, cost_krw, planned_date, completed_date,
@@ -73,14 +73,6 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
          VALUES ('와인, "글"', E'첫 줄\n둘째 줄', '2026-11-20', 'done', '{wine,글}',
            '2026-11-20 10:00:00.000007+09', '2026-11-21 10:00:00.5+09')`,
       );
-      await client.query(
-        `INSERT INTO notion_pages (notion_id, parent_notion_id, kind, title, body, path, notion_edited_at,
-           imported_at, deleted_at)
-         VALUES ('aaa', NULL, 'page', '여행, "Travel"', E'# 여행\n\n- 도쿄', '여행, "Travel"',
-           '2026-11-20 09:00:00.000001+09', '2026-11-27 10:00:00+09', NULL),
-           ('bbb', 'aaa', 'database', 'Reading', '', '여행, "Travel" / Reading',
-           '2026-11-21 09:00:00+09', '2026-11-27 10:00:00+09', '2026-11-27 11:00:00.5+09')`,
-      );
       const {
         rows: [audit],
       } = await client.query<{ id: number }>(
@@ -108,7 +100,6 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
         'item_logs',
         'learned_terms',
         'book_reports',
-        'notion_pages',
         'essays',
         'audit_log',
       ] as const) {
@@ -183,35 +174,6 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
         },
       );
       assert.deepEqual(
-        file.tables.notion_pages
-          .filter((row) => ['aaa', 'bbb'].includes(String(row.notion_id)))
-          .map(({ id: _id, ...row }) => row),
-        [
-          {
-            notion_id: 'aaa',
-            parent_notion_id: null,
-            kind: 'page',
-            title: '여행, "Travel"',
-            body: '# 여행\n\n- 도쿄',
-            path: '여행, "Travel"',
-            notion_edited_at: '2026-11-20T00:00:00.000001Z',
-            imported_at: '2026-11-27T01:00:00.000000Z',
-            deleted_at: null,
-          },
-          {
-            notion_id: 'bbb',
-            parent_notion_id: 'aaa',
-            kind: 'database',
-            title: 'Reading',
-            body: '',
-            path: '여행, "Travel" / Reading',
-            notion_edited_at: '2026-11-21T00:00:00.000000Z',
-            imported_at: '2026-11-27T01:00:00.000000Z',
-            deleted_at: '2026-11-27T02:00:00.500000Z',
-          },
-        ],
-      );
-      assert.deepEqual(
         file.tables.essays.find((row) => row.title === '와인, "글"'),
         {
           id: file.tables.essays.find((row) => row.title === '와인, "글"')!.id,
@@ -248,7 +210,6 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
         ['item_quotes', file.tables.item_quotes[0]],
         ['item_logs', file.tables.item_logs[0]],
         ['book_reports', file.tables.book_reports[0]],
-        ['notion_pages', file.tables.notion_pages[0]],
         ['essays', file.tables.essays[0]],
         ['audit_log', file.tables.audit_log[0]],
       ] as const) {

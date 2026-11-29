@@ -1,13 +1,5 @@
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  BookMarked,
-  BookOpen,
-  ChartLine,
-  FileText,
-  ListChecks,
-  Milestone,
-  Table2,
-} from 'lucide-react';
+import { BookMarked, BookOpen, ChartLine, ListChecks, Milestone, Table2 } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router';
 
@@ -19,8 +11,6 @@ import { AppShell, type NavItem } from './components/layout/app-shell';
 import { NavTabs } from './components/nav-tabs/nav-tabs';
 import { EmptyState } from './components/ui/empty-state';
 import { Toaster } from './components/ui/sonner';
-import { DocumentList, DocumentView } from './documents';
-import { NotionImport } from './documents-import';
 import { EssayEditor, EssayList } from './essays';
 import { type Health, healthText } from './health';
 import { ItemsTable } from './items-table';
@@ -44,7 +34,6 @@ const pages = {
   week: '/dashboard/week',
   weeks: '/dashboard/weeks',
   essays: '/essays',
-  documents: '/documents',
   bucketList: '/bucket-list',
   table: '/table',
   calendar: '/calendar',
@@ -62,7 +51,6 @@ const pages = {
 const nav: NavItem[] = [
   { to: pages.bookReport, label: 'Book report', icon: BookMarked },
   { to: pages.essays, label: 'Essays', icon: EditIcon },
-  { to: pages.documents, label: 'Documents', icon: FileText },
   { to: pages.bucketList, label: 'Bucket list', icon: ListChecks },
   { to: pages.table, label: 'Table view', icon: Table2 },
   { to: pages.calendar, label: 'Calendar', icon: CalendarIcon },
@@ -235,22 +223,6 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
                 }
               />
               <Route
-                path={pages.documents}
-                element={
-                  <Page title="Documents" health={health}>
-                    <DocumentList path={pages.documents} settingsPath={pages.settings} />
-                  </Page>
-                }
-              />
-              <Route
-                path={`${pages.documents}/:id`}
-                element={
-                  <Page title="Document" health={health}>
-                    <DocumentView path={pages.documents} essaysPath={pages.essays} />
-                  </Page>
-                }
-              />
-              <Route
                 path={`${pages.essays}/:id`}
                 element={
                   <Page title="Essay" health={health}>
@@ -280,7 +252,6 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
                 element={
                   <Page title="Settings" health={health}>
                     <DataBackup />
-                    <NotionImport documentsPath={pages.documents} />
                   </Page>
                 }
               />
