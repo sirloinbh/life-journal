@@ -8,7 +8,6 @@ import { createCalendarRouter } from './calendar.js';
 import { createEssaysRouter } from './essays.js';
 import { createExportRouter } from './export.js';
 import { createItemsRouter } from './items.js';
-import { createJournalRouter } from './journal.js';
 import { createDocumentsRouter, createNotionRouter, type NotionConfig } from './notion.js';
 import { createRestoreRouter, RESTORE_PATH } from './restore.js';
 import { createSearchRouter } from './search.js';
@@ -54,7 +53,6 @@ export function createApp(
   app.use('/api/calendar', createCalendarRouter(pool, today));
   app.use('/api/stats', createStatsRouter(pool, today));
   app.use('/api/search', createSearchRouter(pool));
-  app.use('/api/journal', createJournalRouter(pool, today));
   app.use('/api/book-reports', createBookReportsRouter(pool, today));
   app.use('/api/essays', createEssaysRouter(pool, today));
   app.use(

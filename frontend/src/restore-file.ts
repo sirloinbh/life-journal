@@ -14,9 +14,6 @@ export type ExportSummary = {
   learnedTerms: number;
   /** Change history rows (audit_log); files from before 2026-11-26 have none. */
   history: number;
-  /** Journal entries and their item links; files from before #233 have none. */
-  entries: number;
-  entryLinks: number;
   /** Pages imported from Notion (#241); files from before it have none. */
   notionPages: number;
   /** Essays (#253); files from before it have none. */
@@ -56,8 +53,6 @@ export function summarizeExport(text: string): ExportSummary {
     logs: Array.isArray(tables.item_logs) ? tables.item_logs.length : 0,
     learnedTerms: tables.learned_terms.length,
     history: Array.isArray(tables.audit_log) ? tables.audit_log.length : 0,
-    entries: Array.isArray(tables.journal_entries) ? tables.journal_entries.length : 0,
-    entryLinks: Array.isArray(tables.journal_entry_items) ? tables.journal_entry_items.length : 0,
     notionPages: Array.isArray(tables.notion_pages) ? tables.notion_pages.length : 0,
     essays: Array.isArray(tables.essays) ? tables.essays.length : 0,
     body,
@@ -73,18 +68,14 @@ export function describeCounts({
   logs,
   learnedTerms,
   history = 0,
-  entries = 0,
-  entryLinks = 0,
   notionPages = 0,
   essays = 0,
 }: Pick<ExportSummary, 'items' | 'quotes' | 'logs' | 'learnedTerms'> &
-  Partial<Pick<ExportSummary, 'history' | 'entries' | 'entryLinks' | 'notionPages' | 'essays'>>) {
+  Partial<Pick<ExportSummary, 'history' | 'notionPages' | 'essays'>>) {
   const parts = [
     count(items, 'item', 'items'),
     quotes > 0 && count(quotes, 'quote', 'quotes'),
     logs > 0 && count(logs, 'tasting or visit', 'tastings or visits'),
-    entries > 0 && count(entries, 'journal entry', 'journal entries'),
-    entryLinks > 0 && count(entryLinks, 'entry link', 'entry links'),
     essays > 0 && count(essays, 'essay', 'essays'),
     count(learnedTerms, 'learned term', 'learned terms'),
     notionPages > 0 && count(notionPages, 'imported Notion page', 'imported Notion pages'),

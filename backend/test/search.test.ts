@@ -54,7 +54,7 @@ test('the search asks for the word patterns and answers { results } of content r
       return Promise.resolve({
         rows: [
           { title: 'Coffee notes', path: '/essays/7', snippet: 'Beans from Ethiopia' },
-          { title: 'x'.repeat(100), path: '/journal/2026-11-10', snippet: null },
+          { title: 'x'.repeat(100), path: '/essays/8', snippet: null },
           { title: 'Dune & more', path: '/table?q=', snippet: 'reading' },
         ],
       });
@@ -67,7 +67,7 @@ test('the search asks for the word patterns and answers { results } of content r
     assert.match(asked[0]?.text ?? '', /LIMIT 20/);
     assert.deepEqual(data.results, [
       { title: 'Coffee notes', href: '/essays/7', kind: 'content', snippet: 'Beans from Ethiopia' },
-      { title: `${'x'.repeat(79)}…`, href: '/journal/2026-11-10', kind: 'content' },
+      { title: `${'x'.repeat(79)}…`, href: '/essays/8', kind: 'content' },
       {
         title: 'Dune & more',
         href: '/table?q=Dune%20%26%20more',

@@ -12,7 +12,7 @@ const migration = (file: string) =>
 
 // #277: a word from a saved record finds the record, in its own schema so this file does not depend on the shared one.
 test(
-  'a word from a saved item, essay, day log entry and document finds it; % matches literally',
+  'a word from a saved item, essay and document finds it; % matches literally',
   { skip: !url },
   async (t) => {
     const setup = testPool({ max: 1 });
@@ -24,7 +24,6 @@ test(
       '004_item_review.sql',
       '010_item_tags_companions.sql',
       '015_essays.sql',
-      '016_journal_entries.sql',
       '018_notion_pages.sql',
     ]) {
       await setup.query(await migration(file));
@@ -45,9 +44,6 @@ test(
       `INSERT INTO essays (title, body, written_date) VALUES ('Morning', 'A walk with zebra stripes', '2026-11-01')`,
     );
     await pool.query(
-      `INSERT INTO journal_entries (entry_date, body) VALUES ('2026-11-02', 'Saw a zebra today')`,
-    );
-    await pool.query(
       `INSERT INTO notion_pages (notion_id, title, body, path, notion_edited_at) VALUES ('n1', 'Zoo plan', 'zebra', 'Zoo plan', now()),
        ('n2', 'Deleted zebra', 'zebra', 'x', now())`,
     );
@@ -57,11 +53,7 @@ test(
         title: string;
         href: string;
       }[];
-      assert.deepEqual(zebra.map((r) => r.href).sort(), [
-        '/documents/1',
-        '/essays/1',
-        '/journal/2026-11-02',
-      ]);
+      assert.deepEqual(zebra.map((r) => r.href).sort(), ['/documents/1', '/essays/1']);
       const dune = (await call('/api/search?q=scifi%20dune')).data.results as { href: string }[];
       assert.deepEqual(
         dune.map((r) => r.href),

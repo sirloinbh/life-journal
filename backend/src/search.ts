@@ -52,11 +52,6 @@ const BRANCHES = `
          concat_ws(' ', title, body, array_to_string(tags, ' '))
     FROM essays
   UNION ALL
-  SELECT updated_at, coalesce(title, to_char(entry_date, 'YYYY-MM-DD')), '/journal/' || to_char(entry_date, 'YYYY-MM-DD'),
-         to_char(entry_date, 'YYYY-MM-DD'), left(${flat('body')}, ${MAX_SNIPPET_LENGTH}),
-         concat_ws(' ', title, body, to_char(entry_date, 'YYYY-MM-DD'))
-    FROM journal_entries
-  UNION ALL
   SELECT notion_edited_at, title, '/documents/' || id, id::text,
          left(${flat('body')}, ${MAX_SNIPPET_LENGTH}), concat_ws(' ', title, body)
     FROM notion_pages

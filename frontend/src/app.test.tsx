@@ -123,7 +123,7 @@ test('the app opens on the book report and the menu starts with it (#273)', asyn
   ]);
 });
 
-test('the bare day-log address moves to the book report', async () => {
+test('the removed day-log address (/journal) opens the book report', async () => {
   bookReportApi();
   window.history.replaceState(null, '', '/journal');
   render(<App />);
