@@ -38,6 +38,23 @@ export const operations: Record<string, Operation> = {
       'List the tags and companions already used, the most used first (names that differ only in letter case count as one); answers { tags, companions }',
     status: [200, 401, 500, 503],
   },
+  'GET /api/items/export.xlsx': {
+    summary:
+      'Download every item as an Excel file, one sheet per category plus a Notes sheet (docs/excel-format.md)',
+    status: [200, 401, 500, 503],
+    produces: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  },
+  'GET /api/items/template.xlsx': {
+    summary:
+      'Download an empty Excel template: header rows, one example row per category, drop-down lists, and a Notes sheet (docs/excel-format.md)',
+    status: [200, 401, 500, 503],
+    produces: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  },
+  'POST /api/items/import': {
+    summary:
+      'Import an Excel file sent as the raw request body (up to 5 MB). Every row is checked with the item rules first and the new rows are added in one transaction; a row with the same category and title as an existing item or an earlier row is skipped. Answers { added, skipped, byCategory }, or a 400 { error, errors: [{ sheet, row, message }] } and nothing is added',
+    status: [200, 400, 401, 413, 500, 503],
+  },
   'GET /api/items/:id': { summary: 'Get one item', status: [200, 400, 401, 404, 500, 503] },
   'PATCH /api/items/:id': {
     summary: 'Update some fields of an item; the merged item must still follow the category rules',
