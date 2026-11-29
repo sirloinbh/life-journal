@@ -15,6 +15,7 @@ import {
 } from './contract.js';
 import { addLogRoutes, keepLoggedItemInLogCategory } from './item-logs.js';
 import { addQuoteRoutes, keepQuotedItemInReading } from './item-quotes.js';
+import { addExcelRoutes } from './items-excel.js';
 import { withTransaction } from './standard/db.js';
 import { HttpError, parseId } from './standard/http.js';
 import { costKrw, date, isStorable, MAX_COST_KRW, score, strictObject } from './validation.js';
@@ -27,7 +28,7 @@ const SHARED_COLUMNS = `id, category, subtype, title, status, cost_krw AS "costK
   planned_date AS "plannedDate", completed_date AS "completedDate", details,
   rating::float8 AS rating, sub_ratings AS "subRatings", review, link, tags,
   created_at AS "createdAt", updated_at AS "updatedAt"`;
-const COLUMNS = `${SHARED_COLUMNS}, companions`;
+export const COLUMNS = `${SHARED_COLUMNS}, companions`;
 
 // Length checks as refinements: zod 4's .min() and .max() also run after a type failure on anything with
 // a length, such as an array, and would add a second message.
@@ -197,7 +198,7 @@ export const itemFields = itemObject({
 export const itemPatch = itemObject(itemShape).partial();
 
 // Rules across fields. PATCH runs them on the merged row, so a partial change cannot break them.
-function parseItem(input: unknown, today: string) {
+export function parseItem(input: unknown, today: string) {
   const item = itemFields.parse(input);
   const category = CATEGORIES[item.category];
   const subtype = item.subtype ?? null;
@@ -412,8 +413,40 @@ async function listItemsPage(db: Db, input: unknown) {
   return { items: rows, nextOffset: rows.length > 0 && next < total ? next : null, total };
 }
 
+export type ParsedItem = ReturnType<typeof parseItem>;
+
+/** Inserts one checked item and returns the stored row. */
+export async function insertItem(db: Db, item: ParsedItem) {
+  const { rows } = await db.query(
+    `INSERT INTO items
+       (category, subtype, title, status, cost_krw, planned_date, completed_date, details,
+        rating, sub_ratings, review, link, tags, companions)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+     RETURNING ${COLUMNS}`,
+    [
+      item.category,
+      item.subtype,
+      item.title,
+      item.status,
+      item.costKrw,
+      item.plannedDate,
+      item.completedDate,
+      item.details,
+      item.rating,
+      item.subRatings,
+      item.review,
+      item.link,
+      item.tags,
+      item.companions,
+    ],
+  );
+  return rows[0];
+}
+
 export function createItemsRouter(pool: Pool, today: () => string) {
   const router = Router();
+  // Before '/:id', so 'export.xlsx' is not read as an id.
+  addExcelRoutes(router, pool, today);
 
   router.get('/', async (req, res) => {
     res.json(await listItemsPage(pool, req.query));
@@ -435,30 +468,7 @@ export function createItemsRouter(pool: Pool, today: () => string) {
 
   router.post('/', async (req, res) => {
     const item = parseItem(req.body, today());
-    const { rows } = await pool.query(
-      `INSERT INTO items
-         (category, subtype, title, status, cost_krw, planned_date, completed_date, details,
-          rating, sub_ratings, review, link, tags, companions)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
-       RETURNING ${COLUMNS}`,
-      [
-        item.category,
-        item.subtype,
-        item.title,
-        item.status,
-        item.costKrw,
-        item.plannedDate,
-        item.completedDate,
-        item.details,
-        item.rating,
-        item.subRatings,
-        item.review,
-        item.link,
-        item.tags,
-        item.companions,
-      ],
-    );
-    res.status(201).json(rows[0]);
+    res.status(201).json(await insertItem(pool, item));
   });
 
   router.get('/:id', async (req, res) => {
