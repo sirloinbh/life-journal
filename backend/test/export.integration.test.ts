@@ -21,8 +21,7 @@ test(
       // Other test files write these tables at the same time; the lock makes them wait until the
       // rollback, so every statement here sees the same rows. Reads still go through.
       await client.query(
-        `LOCK TABLE items, item_quotes, item_logs, learned_terms, audit_log, journal_entries,
-           journal_entry_items, notion_pages, essays, book_reports IN EXCLUSIVE MODE`,
+        `LOCK TABLE items, item_quotes, item_logs, learned_terms, audit_log, notion_pages, essays, book_reports IN EXCLUSIVE MODE`,
       );
       const { rows: inserted } = await client.query<{ id: number }>(
         `INSERT INTO items (category, subtype, title, status, cost_krw, planned_date, completed_date,
@@ -60,19 +59,6 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
         `INSERT INTO learned_terms (term_id, learned_at) VALUES
            ('wine-tannin', '2026-11-20 09:00:00.000004+09'), ('opera-aria', '2026-11-21 09:00:00+09')
          ON CONFLICT (term_id) DO UPDATE SET learned_at = EXCLUDED.learned_at`,
-      );
-      const {
-        rows: [entry],
-      } = await client.query<{ id: number }>(
-        `INSERT INTO journal_entries (entry_date, title, body, created_at, updated_at)
-         VALUES ('2026-11-02', '뮤지컬, "본 날"', E'첫 줄
-둘째 줄', '2026-11-02 23:00:00.000005+09', '2026-11-03 08:00:00.5+09')
-         RETURNING id`,
-      );
-      await client.query(
-        `INSERT INTO journal_entry_items (entry_id, item_id, linked_at)
-         VALUES ($1, $2, '2026-11-02 23:05:00.000003+09')`,
-        [entry!.id, inserted[1].id],
       );
       await client.query(
         `INSERT INTO book_reports (week_start, item_id, book_title, body, created_at, updated_at)
@@ -116,8 +102,6 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
         'item_quotes',
         'item_logs',
         'learned_terms',
-        'journal_entries',
-        'journal_entry_items',
         'book_reports',
         'notion_pages',
         'essays',
@@ -194,25 +178,6 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
         },
       );
       assert.deepEqual(
-        file.tables.journal_entries.find((row) => row.id === entry!.id),
-        {
-          id: entry!.id,
-          entry_date: '2026-11-02',
-          title: '뮤지컬, "본 날"',
-          body: '첫 줄\n둘째 줄',
-          created_at: '2026-11-02T14:00:00.000005Z',
-          updated_at: '2026-11-02T23:00:00.500000Z',
-        },
-      );
-      assert.deepEqual(
-        file.tables.journal_entry_items.find((row) => row.entry_id === entry!.id),
-        {
-          entry_id: entry!.id,
-          item_id: inserted[1].id,
-          linked_at: '2026-11-02T14:05:00.000003Z',
-        },
-      );
-      assert.deepEqual(
         file.tables.notion_pages
           .filter((row) => ['aaa', 'bbb'].includes(String(row.notion_id)))
           .map(({ id: _id, ...row }) => row),
@@ -277,8 +242,6 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
         ['items', wish],
         ['item_quotes', file.tables.item_quotes[0]],
         ['item_logs', file.tables.item_logs[0]],
-        ['journal_entries', file.tables.journal_entries[0]],
-        ['journal_entry_items', file.tables.journal_entry_items[0]],
         ['book_reports', file.tables.book_reports[0]],
         ['notion_pages', file.tables.notion_pages[0]],
         ['essays', file.tables.essays[0]],

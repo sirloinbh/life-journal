@@ -24,7 +24,6 @@ import { NotionImport } from './documents-import';
 import { EssayEditor, EssayList } from './essays';
 import { type Health, healthText } from './health';
 import { ItemsTable } from './items-table';
-import { Journal } from './journal';
 import { TwelveWeeks, Week } from './journal-weeks';
 import { LevelPage } from './level/level-page';
 import { CalendarIcon, DashboardIcon, EditIcon, SettingsIcon } from './lib/icons';
@@ -49,7 +48,6 @@ const pages = {
   bucketList: '/bucket-list',
   table: '/table',
   calendar: '/calendar',
-  journal: '/journal',
   bookReport: '/book-report',
   stats: '/stats',
   terms: '/terms',
@@ -157,14 +155,6 @@ function MovedTo({ to }: { to: string }) {
   return <Navigate to={date ? `${to}/${date}` : to} replace />;
 }
 
-// The bare /journal address moves to the book report (#273). A dated day-log address still opens the old page
-// until the diary is removed (#274).
-function OldDayLog() {
-  const { date } = useParams();
-  if (!date) return <Navigate to={pages.bookReport} replace />;
-  return <Journal path={pages.journal} bucketListPath={pages.bucketList} />;
-}
-
 /** `queryClient` is for tests, which use one without retries; the app makes its own once (#158). */
 export function App({ queryClient }: { queryClient?: QueryClient }) {
   const health = useHealth();
@@ -203,14 +193,6 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
                 element={
                   <Page title="Calendar" health={health}>
                     <Calendar path={pages.calendar} bucketListPath={pages.bucketList} />
-                  </Page>
-                }
-              />
-              <Route
-                path={`${pages.journal}/:date?`}
-                element={
-                  <Page title="Day log" health={health}>
-                    <OldDayLog />
                   </Page>
                 }
               />

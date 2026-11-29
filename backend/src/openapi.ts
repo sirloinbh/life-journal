@@ -7,7 +7,6 @@ import { essayInput, essayListQuery, essayPatch } from './essays.js';
 import { logFields, logPatch } from './item-logs.js';
 import { quoteFields, quotePatch } from './item-quotes.js';
 import { itemFields, itemPatch, listQuery } from './items.js';
-import { entryDate, entryInput, journalListQuery } from './journal.js';
 import { exportFile } from './restore.js';
 import { searchQuery } from './search.js';
 import { levelOperations } from './standard/level.js';
@@ -63,7 +62,7 @@ export const operations: Record<string, Operation> = {
     status: [200, 400, 401, 404, 413, 500, 503],
   },
   'DELETE /api/items/:id': {
-    summary: 'Delete an item, with its quotes, logs, and journal links',
+    summary: 'Delete an item, with its quotes and logs',
     status: [204, 400, 401, 404, 500, 503],
   },
   'GET /api/items/:id/quotes': {
@@ -190,46 +189,6 @@ export const operations: Record<string, Operation> = {
   'DELETE /api/book-reports/:week': {
     summary: 'Delete the book report of a week',
     params: { week: reportWeek },
-    status: [204, 400, 401, 404, 500, 503],
-  },
-  'GET /api/journal': {
-    summary:
-      'List journal entries, newest date first (limit 1-100, default 20; offset; optional from and to dates, both included); answers { entries, nextOffset, total }',
-    query: journalListQuery,
-    status: [200, 400, 401, 500, 503],
-  },
-  'GET /api/journal/:date': {
-    summary: 'Get the journal entry of a date',
-    params: { date: entryDate },
-    status: [200, 400, 401, 404, 500, 503],
-  },
-  'PUT /api/journal/:date': {
-    summary:
-      'Write the journal entry of a date (optional title up to 200 characters, plain text up to 10,000 characters; not after today in Asia/Seoul); 201 when new, 200 when it replaced the entry',
-    params: { date: entryDate },
-    body: ['JournalEntryInput', entryInput],
-    status: [200, 201, 400, 401, 413, 500, 503],
-  },
-  'DELETE /api/journal/:date': {
-    summary: 'Delete the journal entry of a date, with its item links',
-    params: { date: entryDate },
-    status: [204, 400, 401, 404, 500, 503],
-  },
-  'GET /api/journal/:date/items': {
-    summary:
-      'List the items linked to the journal entry of a date and the items completed that day that are not linked yet; answers { linked, suggestions }',
-    params: { date: entryDate },
-    status: [200, 400, 401, 500, 503],
-  },
-  'PUT /api/journal/:date/items/:itemId': {
-    summary:
-      'Link an item completed on that day to the journal entry of the date; 201 when new, 200 when it was already linked',
-    params: { date: entryDate },
-    status: [200, 201, 400, 401, 404, 500, 503],
-  },
-  'DELETE /api/journal/:date/items/:itemId': {
-    summary: 'Unlink an item from the journal entry of a date',
-    params: { date: entryDate },
     status: [204, 400, 401, 404, 500, 503],
   },
   'GET /api/export': {

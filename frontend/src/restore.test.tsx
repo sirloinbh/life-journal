@@ -140,8 +140,6 @@ test('summarizeExport reads the counts and refuses files it cannot restore', () 
     logs: 0,
     learnedTerms: 1,
     history: 0,
-    entries: 0,
-    entryLinks: 0,
     essays: 0,
   });
   const withChildren = {
@@ -151,8 +149,6 @@ test('summarizeExport reads the counts and refuses files it cannot restore', () 
       item_quotes: [{ id: 1 }],
       item_logs: [{ id: 1 }, { id: 2 }],
       audit_log: [{ id: 1 }, { id: 2 }, { id: 3 }],
-      journal_entries: [{ id: 1 }, { id: 2 }],
-      journal_entry_items: [{ entry_id: 1, item_id: 1 }],
       essays: [{ id: 1 }, { id: 2 }],
     },
   };
@@ -160,8 +156,6 @@ test('summarizeExport reads the counts and refuses files it cannot restore', () 
     quotes: 1,
     logs: 2,
     history: 3,
-    entries: 2,
-    entryLinks: 1,
     essays: 2,
   });
   expect(summarizeExport(JSON.stringify({ ...exportBody, exportedAt: 7 })).exportedAt).toBe(
@@ -184,12 +178,6 @@ test('describeCounts names imported Notion pages only when the file has some', (
   expect(describeCounts({ items: 1, quotes: 0, logs: 0, learnedTerms: 0, notionPages: 4 })).toBe(
     '1 item, 0 learned terms, and 4 imported Notion pages',
   );
-});
-
-test('describeCounts names journal entries and links only when the file has some', () => {
-  expect(
-    describeCounts({ items: 2, quotes: 0, logs: 0, learnedTerms: 1, entries: 3, entryLinks: 1 }),
-  ).toBe('2 items, 3 journal entries, 1 entry link, and 1 learned term');
 });
 
 test('describeCounts names quotes and tastings or visits only when the file has some', () => {
