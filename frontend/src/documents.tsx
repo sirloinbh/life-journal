@@ -1,4 +1,4 @@
-import { ArrowLeft, Database, FileText } from 'lucide-react';
+import { Database, FileText } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
@@ -16,6 +16,7 @@ import {
   seoulDate,
 } from './documents-data';
 import { formatDate } from './lib/format';
+import { BackIcon } from './lib/icons';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
 import { useNotice } from './lib/use-notice';
 import { LoadFailed } from './load-failed';
@@ -115,7 +116,7 @@ export function DocumentView({ path, essaysPath }: { path: string; essaysPath: s
       to={path}
       className="inline-flex w-fit items-center gap-1 text-body-sm underline-offset-4 hover:underline"
     >
-      <ArrowLeft aria-hidden className="size-4" />
+      <BackIcon aria-hidden className="size-4" />
       All documents
     </Link>
   );
