@@ -121,6 +121,15 @@ test('GET /api/export answers a dated JSON download of every table from one snap
     updated_at: '2026-11-02T14:00:00.000000Z',
   };
   const journalLink = { entry_id: 1, item_id: 1, linked_at: '2026-11-02T14:05:00.000000Z' };
+  const bookReport = {
+    id: 1,
+    week_start: '2026-11-22',
+    item_id: 1,
+    book_title: 'Human Acts',
+    body: 'Notes',
+    created_at: '2026-11-28T01:00:00.000000Z',
+    updated_at: '2026-11-28T01:00:00.000000Z',
+  };
   const notionPage = {
     id: 1,
     notion_id: 'aaa',
@@ -150,6 +159,7 @@ test('GET /api/export answers a dated JSON download of every table from one snap
     learned_terms: [{ term_id: 'wine-tannin', learned_at: '2026-11-20T01:02:03.000004Z' }],
     journal_entries: [journalEntry],
     journal_entry_items: [journalLink],
+    book_reports: [bookReport],
     notion_pages: [notionPage],
     essays: [essay],
     audit_log: [audit],
@@ -173,6 +183,7 @@ test('GET /api/export answers a dated JSON download of every table from one snap
       learned_terms: [{ term_id: 'wine-tannin', learned_at: '2026-11-20T01:02:03.000004Z' }],
       journal_entries: [journalEntry],
       journal_entry_items: [journalLink],
+      book_reports: [bookReport],
       notion_pages: [notionPage],
       essays: [essay],
       audit_log: [audit],
@@ -186,6 +197,7 @@ test('GET /api/export answers a dated JSON download of every table from one snap
     'read learned_terms',
     'read journal_entries',
     'read journal_entry_items',
+    'read book_reports',
     'read notion_pages',
     'read essays',
     'read audit_log',

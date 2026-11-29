@@ -111,6 +111,7 @@ test('the app opens on the day log and the menu follows the shared order (#235)'
     .map((link) => link.textContent);
   expect(labels).toEqual([
     'Day log',
+    'Book report',
     'Essays',
     'Documents',
     'Bucket list',

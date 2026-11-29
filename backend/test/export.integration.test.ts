@@ -22,7 +22,7 @@ test(
       // rollback, so every statement here sees the same rows. Reads still go through.
       await client.query(
         `LOCK TABLE items, item_quotes, item_logs, learned_terms, audit_log, journal_entries,
-           journal_entry_items, notion_pages, essays IN EXCLUSIVE MODE`,
+           journal_entry_items, notion_pages, essays, book_reports IN EXCLUSIVE MODE`,
       );
       const { rows: inserted } = await client.query<{ id: number }>(
         `INSERT INTO items (category, subtype, title, status, cost_krw, planned_date, completed_date,
@@ -75,6 +75,13 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
         [entry!.id, inserted[1].id],
       );
       await client.query(
+        `INSERT INTO book_reports (week_start, item_id, book_title, body, created_at, updated_at)
+         VALUES ('2026-11-01', $1, '채식주의자, "책"', E'첫 줄\n둘째 줄',
+           '2026-11-07 10:00:00.000007+09', '2026-11-08 10:00:00.5+09'),
+           ('2026-11-08', NULL, 'No item', 'Plain', now(), now())`,
+        [inserted[0].id],
+      );
+      await client.query(
         `INSERT INTO essays (title, body, written_date, status, tags, created_at, updated_at)
          VALUES ('와인, "글"', E'첫 줄\n둘째 줄', '2026-11-20', 'done', '{wine,글}',
            '2026-11-20 10:00:00.000007+09', '2026-11-21 10:00:00.5+09')`,
@@ -111,6 +118,7 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
         'learned_terms',
         'journal_entries',
         'journal_entry_items',
+        'book_reports',
         'notion_pages',
         'essays',
         'audit_log',
@@ -271,6 +279,7 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
         ['item_logs', file.tables.item_logs[0]],
         ['journal_entries', file.tables.journal_entries[0]],
         ['journal_entry_items', file.tables.journal_entry_items[0]],
+        ['book_reports', file.tables.book_reports[0]],
         ['notion_pages', file.tables.notion_pages[0]],
         ['essays', file.tables.essays[0]],
         ['audit_log', file.tables.audit_log[0]],

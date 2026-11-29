@@ -3,6 +3,7 @@ import express from 'express';
 import type { Pool } from 'pg';
 
 import { tools } from './ai-tools.js';
+import { createBookReportsRouter } from './book-reports.js';
 import { createCalendarRouter } from './calendar.js';
 import { createEssaysRouter } from './essays.js';
 import { createExportRouter } from './export.js';
@@ -53,6 +54,7 @@ export function createApp(
   app.use('/api/stats', createStatsRouter(pool, today));
   app.use('/api/search', createSearchRouter(pool));
   app.use('/api/journal', createJournalRouter(pool, today));
+  app.use('/api/book-reports', createBookReportsRouter(pool, today));
   app.use('/api/essays', createEssaysRouter(pool, today));
   app.use(
     '/api/notion',

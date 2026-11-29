@@ -28,6 +28,7 @@ const mounts = [
   '/api/search',
   '/api/restore',
   '/api/journal',
+  '/api/book-reports',
   '/api/essays',
   '/api/notion',
   '/api/documents',
