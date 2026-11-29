@@ -135,7 +135,16 @@ test(
       assert.deepEqual(months[0], {
         month: '2026-01',
         total: 1,
-        categories: { reading: 1, screen: 0, stage: 0, drink: 0, travel: 0, coffee: 0 },
+        categories: {
+          reading: 1,
+          screen: 0,
+          stage: 0,
+          drink: 0,
+          travel: 0,
+          coffee: 0,
+          restaurant: 0,
+          shopping: 0,
+        },
       });
       assert.equal(months[11]!.categories.reading, 1);
 
@@ -147,6 +156,8 @@ test(
         { category: 'drink', completed: 0, rated: 0, averageRating: null, spendingKrw: 0 },
         { category: 'travel', completed: 3, rated: 3, averageRating: 2.33, spendingKrw: 300000 },
         { category: 'coffee', completed: 1, rated: 1, averageRating: 4.5, spendingKrw: 6000 },
+        { category: 'restaurant', completed: 0, rated: 0, averageRating: null, spendingKrw: 0 },
+        { category: 'shopping', completed: 0, rated: 0, averageRating: null, spendingKrw: 0 },
       ]);
 
       // Ties go to the later completion, then the higher id; only five are listed.

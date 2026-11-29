@@ -63,7 +63,9 @@ test('the statistics default to the year of today and fill empty months', async 
       const categories = data.categories as { category: string; averageRating: unknown }[];
       assert.deepEqual(
         categories.map(({ category, averageRating }) => [category, averageRating]),
-        ['reading', 'screen', 'stage', 'drink', 'travel', 'coffee'].map((key) => [key, null]),
+        ['reading', 'screen', 'stage', 'drink', 'travel', 'coffee', 'restaurant', 'shopping'].map(
+          (key) => [key, null],
+        ),
       );
       assert.deepEqual(data.topRated, []);
     },

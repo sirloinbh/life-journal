@@ -34,6 +34,8 @@ export type CategoryRule = {
   fields: readonly DetailField[];
   /** Sub-rating criteria. A label also names the criterion in the server's messages. */
   criteria: readonly { key: string; label: string }[];
+  /** What the item's link is called on screen (#262); "Link" when absent. */
+  linkLabel?: string;
 };
 
 /** In menu order, which is also the sort order of the category column. */
@@ -146,6 +148,39 @@ export const CATEGORIES = [
       { key: 'body', label: 'Body' },
       { key: 'finish', label: 'Lingering impression' },
     ],
+  },
+  {
+    key: 'restaurant',
+    label: 'Restaurants',
+    description: 'Restaurants to try and restaurants visited',
+    subtypes: [],
+    fields: [
+      { key: 'area', label: 'Area', type: 'text', maxLength: 100 },
+      { key: 'cuisine', label: 'Cuisine', type: 'text', maxLength: 50 },
+    ],
+    criteria: [
+      { key: 'taste', label: 'Taste' },
+      { key: 'service', label: 'Service' },
+      { key: 'atmosphere', label: 'Atmosphere' },
+      { key: 'value', label: 'Value' },
+    ],
+    linkLabel: 'Naver Map link',
+  },
+  {
+    key: 'shopping',
+    label: 'Things to buy',
+    description: 'Things to buy and things bought',
+    subtypes: [],
+    fields: [
+      { key: 'shop', label: 'Shop', type: 'text', maxLength: 100 },
+      { key: 'brand', label: 'Brand', type: 'text', maxLength: 100 },
+    ],
+    criteria: [
+      { key: 'quality', label: 'Quality' },
+      { key: 'value', label: 'Value' },
+      { key: 'satisfaction', label: 'Satisfaction' },
+    ],
+    linkLabel: 'Shop link',
   },
 ] as const satisfies readonly CategoryRule[];
 

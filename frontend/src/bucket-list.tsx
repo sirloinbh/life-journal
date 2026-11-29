@@ -226,7 +226,7 @@ function ItemForm({
       />
       <Field
         id={`${id}-link`}
-        label="Link (optional)"
+        label={`${category.linkLabel} (optional)`}
         name="link"
         defaultValue={item?.link ?? undefined}
         inputMode="url"
@@ -403,6 +403,7 @@ function ItemCard({
   const ratings = ratingSummary(item, category);
   const preview = item.review ? reviewPreview(item.review) : null;
   const names = item.tags.length > 0 || item.companions.length > 0;
+  const openLink = `Open ${category.linkLabel === 'Link' ? 'link' : category.linkLabel}`;
   const logs = logWords(item.category);
   return (
     <Card>
@@ -439,10 +440,10 @@ function ItemCard({
                 href={item.link}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`Open link for ${item.title}`}
+                aria-label={`${openLink} for ${item.title}`}
                 className="text-primary underline underline-offset-4"
               >
-                Open link
+                {openLink}
               </a>
             </p>
           ) : null}
