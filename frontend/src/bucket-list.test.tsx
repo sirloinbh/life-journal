@@ -44,6 +44,13 @@ const cases = [
   },
   { tab: 'Travel', key: 'travel', field: 'City (optional)', detail: { city: '헤세' } },
   { tab: 'Coffee', key: 'coffee', field: 'Brew method (optional)', detail: { brewMethod: '헤세' } },
+  {
+    tab: 'Restaurants',
+    key: 'restaurant',
+    field: 'Cuisine (optional)',
+    detail: { cuisine: '헤세' },
+  },
+  { tab: 'Things to buy', key: 'shopping', field: 'Brand (optional)', detail: { brand: '헤세' } },
 ] as const;
 
 for (const { tab, key, field, detail, ...rest } of cases) {
@@ -272,6 +279,24 @@ test('a link is saved, opens in a new tab, and can be cleared', async () => {
     expect(screen.queryByRole('link', { name: 'Open link for 데미안' })).toBeNull(),
   );
 });
+
+for (const { category, name, label } of [
+  { category: 'restaurant', name: 'Open Naver Map link', label: 'Naver Map link (optional)' },
+  { category: 'shopping', name: 'Open Shop link', label: 'Shop link (optional)' },
+]) {
+  test(`${category}: the link is named for the category and opens in a new tab`, async () => {
+    const api = fakeApi([{ category, title: '항목' }]);
+    openAt(`/bucket-list/${category}`);
+    const dialog = await openDialog('Edit 항목');
+    type(dialog, label, 'https://example.com/place');
+    fireEvent.click(dialog.getByRole('button', { name: 'Save' }));
+    await dialogClosed();
+    expect(api.requests.at(-1)?.body.link).toBe('https://example.com/place');
+    const link = await screen.findByRole('link', { name: `${name} for 항목` });
+    expect(link).toHaveAttribute('href', 'https://example.com/place');
+    expect(link).toHaveAttribute('target', '_blank');
+  });
+}
 
 test('a rejected link stays in the form in Korean', async () => {
   const api = fakeApi([{ title: '데미안' }]);

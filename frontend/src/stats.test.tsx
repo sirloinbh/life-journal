@@ -3,7 +3,7 @@ import { expect, test, vi } from 'vitest';
 
 import { json, openAt } from './test/app';
 
-const KEYS = ['reading', 'screen', 'stage', 'drink', 'travel', 'coffee'];
+const KEYS = ['reading', 'screen', 'stage', 'drink', 'travel', 'coffee', 'restaurant', 'shopping'];
 
 function yearStats(year: string, counts: number[], extra: Record<string, unknown> = {}) {
   const completed = counts.reduce((sum, count) => sum + count, 0);
@@ -127,7 +127,7 @@ test('the statistics open on this year with counts, spending, averages, and the 
     within(march)
       .getAllByRole('cell')
       .map((cell) => cell.textContent),
-  ).toEqual(['2', '0', '0', '0', '0', '0', '2']);
+  ).toEqual(['2', '0', '0', '0', '0', '0', '0', '0', '2']);
 
   const byCategory = within(
     screen.getByRole('region', {
