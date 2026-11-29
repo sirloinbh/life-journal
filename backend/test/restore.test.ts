@@ -134,6 +134,7 @@ const exportFile = (tables: Record<string, unknown[]> = {}) => ({
     journal_entries: [entry(1, '2026-11-22', { title: 'A day' })],
     journal_entry_items: [link(1, 2)],
     audit_log: [audit(1)],
+    // From before the Notion import was removed (#275): read and dropped.
     notion_pages: [notionPage(1)],
     essays: [essay(1)],
     book_reports: [bookReport(1, '2026-11-22')],
@@ -173,7 +174,6 @@ test('a valid file replaces every record in one transaction and answers the coun
         item_logs: 2,
         learned_terms: 1,
         audit_log: 1,
-        notion_pages: 1,
         essays: 1,
         book_reports: 1,
       },
@@ -188,21 +188,18 @@ test('a valid file replaces every record in one transaction and answers the coun
     'DELETE FROM learned_terms',
     'DELETE FROM items',
     'DELETE FROM audit_log',
-    'DELETE FROM notion_pages',
     'DELETE FROM essays',
     'INSERT INTO items',
     'INSERT INTO item_quotes',
     'INSERT INTO item_logs',
     'INSERT INTO learned_terms',
     'INSERT INTO audit_log',
-    'INSERT INTO notion_pages',
     'INSERT INTO essays',
     'INSERT INTO book_reports',
     "SELECT setval(pg_get_serial_sequence('items', 'id'),",
     "SELECT setval(pg_get_serial_sequence('item_quotes', 'id'),",
     "SELECT setval(pg_get_serial_sequence('item_logs', 'id'),",
     "SELECT setval(pg_get_serial_sequence('audit_log', 'id'),",
-    "SELECT setval(pg_get_serial_sequence('notion_pages', 'id'),",
     "SELECT setval(pg_get_serial_sequence('essays', 'id'),",
     "SELECT setval(pg_get_serial_sequence('book_reports', 'id'),",
     'COMMIT',
@@ -236,7 +233,6 @@ test('a version-1 file from before quotes, logs, and the audit log restores with
         item_logs: 0,
         learned_terms: 1,
         audit_log: 0,
-        notion_pages: 0,
         essays: 0,
         book_reports: 1,
       },
@@ -405,7 +401,6 @@ test('a restore file larger than 256 kB is read, while other routes keep their l
         item_logs: 0,
         learned_terms: 1,
         audit_log: 1,
-        notion_pages: 1,
         essays: 1,
         book_reports: 1,
       },
@@ -433,7 +428,7 @@ test('a restore file the export can make above the old 20 MB limit is restored (
       contentType: 'application/json',
     });
     assert.equal(status, 200);
-    assert.equal((data as { restored: { notion_pages: number } }).restored.notion_pages, 5);
+    assert.ok((data as { restored: object }).restored);
   });
 });
 

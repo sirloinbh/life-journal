@@ -114,20 +114,6 @@ const bookReportRow = z.strictObject({
   updated_at: timestamp,
 });
 
-// Imported Notion pages (#241). The database checks the lengths and the kind; the tree is kept by Notion ids.
-const notionPageRow = z.strictObject({
-  id,
-  notion_id: z.string().min(1),
-  parent_notion_id: optionalText,
-  kind: z.enum(['page', 'database']),
-  title: z.string(),
-  body: z.string(),
-  path: z.string(),
-  notion_edited_at: timestamp,
-  imported_at: timestamp,
-  deleted_at: timestamp.nullable(),
-});
-
 // Essays (#253). The database checks the title and text lengths, the status, and the tag rules (015).
 const essayRow = z.strictObject({
   id,
@@ -203,8 +189,8 @@ export const exportFile = z
       // The diary was removed (#274): older files still carry these two tables, which are read and dropped.
       journal_entries: z.array(z.unknown()).default([]),
       journal_entry_items: z.array(z.unknown()).default([]),
-      // Added with the Notion import (#241): a file without it has no imported pages.
-      notion_pages: z.array(notionPageRow).default([]),
+      // The Notion import was removed (#275): older files still carry this table, which is read and dropped.
+      notion_pages: z.array(z.unknown()).default([]),
       // Added with the weekly book reports (#272): a file without it has no reports.
       book_reports: z.array(bookReportRow).default([]),
       // Added with the essays (#253): a file without it has no essays.
@@ -224,8 +210,6 @@ export const exportFile = z
     unique(file.tables.essays, (row) => row.id, ctx, 'essays');
     unique(file.tables.book_reports, (row) => row.id, ctx, 'book_reports');
     unique(file.tables.book_reports, (row) => row.week_start, ctx, 'book_reports');
-    unique(file.tables.notion_pages, (row) => row.id, ctx, 'notion_pages');
-    unique(file.tables.notion_pages, (row) => row.notion_id, ctx, 'notion_pages');
   });
 
 type ExportInput = z.infer<typeof exportFile>;
@@ -248,19 +232,17 @@ const LOG_COLUMNS = 'id, item_id, logged_on, rating, note, cost_krw, created_at,
 // Quoted: at, before, and after are SQL keywords.
 const ESSAY_COLUMNS = 'id, title, body, written_date, status, tags, created_at, updated_at';
 const REPORT_COLUMNS = 'id, week_start, item_id, book_title, body, created_at, updated_at';
-const NOTION_COLUMNS =
-  'id, notion_id, parent_notion_id, kind, title, body, path, notion_edited_at, imported_at, deleted_at';
 const AUDIT_COLUMNS = `id, "at", actor_type, actor_id, client, tool, action, entity, entity_id, result,
   "before", "after", request_id`;
 
 /** Replaces every record with the file's rows. Runs inside the caller's transaction. */
 export async function replaceRecords(client: Pick<PoolClient, 'query'>, file: ExportInput) {
   const { items, item_quotes, item_logs, learned_terms, audit_log } = file.tables;
-  const { notion_pages, essays, book_reports } = file.tables;
+  const { essays, book_reports } = file.tables;
   // Nothing else may write while the tables are replaced. items first, as a cascading DELETE FROM
   // items takes its locks, so the two cannot deadlock.
   await client.query(
-    `LOCK TABLE items, item_quotes, item_logs, learned_terms, audit_log, notion_pages, essays, book_reports IN EXCLUSIVE MODE`,
+    `LOCK TABLE items, item_quotes, item_logs, learned_terms, audit_log, essays, book_reports IN EXCLUSIVE MODE`,
   );
   // Children before their parents.
   await client.query('DELETE FROM book_reports');
@@ -269,7 +251,6 @@ export async function replaceRecords(client: Pick<PoolClient, 'query'>, file: Ex
   await client.query('DELETE FROM learned_terms');
   await client.query('DELETE FROM items');
   await client.query('DELETE FROM audit_log');
-  await client.query('DELETE FROM notion_pages');
   await client.query('DELETE FROM essays');
   // One statement per table: jsonb_to_recordset turns the rows into a table, so the file is sent once.
   await client.query(
@@ -309,13 +290,6 @@ export async function replaceRecords(client: Pick<PoolClient, 'query'>, file: Ex
     [JSON.stringify(audit_log)],
   );
   await client.query(
-    `INSERT INTO notion_pages (${NOTION_COLUMNS}) OVERRIDING SYSTEM VALUE
-     SELECT ${NOTION_COLUMNS} FROM jsonb_to_recordset($1::jsonb) AS r(
-       id bigint, notion_id text, parent_notion_id text, kind text, title text, body text, path text,
-       notion_edited_at timestamptz, imported_at timestamptz, deleted_at timestamptz)`,
-    [JSON.stringify(notion_pages)],
-  );
-  await client.query(
     `INSERT INTO essays (${ESSAY_COLUMNS}) OVERRIDING SYSTEM VALUE
      SELECT ${ESSAY_COLUMNS} FROM jsonb_to_recordset($1::jsonb) AS r(
        id bigint, title text, body text, written_date date, status text, tags text[],
@@ -335,7 +309,6 @@ export async function replaceRecords(client: Pick<PoolClient, 'query'>, file: Ex
     'item_quotes',
     'item_logs',
     'audit_log',
-    'notion_pages',
     'essays',
     'book_reports',
   ]) {
@@ -350,7 +323,6 @@ export async function replaceRecords(client: Pick<PoolClient, 'query'>, file: Ex
     item_logs: item_logs.length,
     learned_terms: learned_terms.length,
     audit_log: audit_log.length,
-    notion_pages: notion_pages.length,
     essays: essays.length,
     book_reports: book_reports.length,
   };

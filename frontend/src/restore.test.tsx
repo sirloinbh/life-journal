@@ -27,8 +27,6 @@ function fakeApi(
     'fetch',
     vi.fn((path: string, init: { method?: string; body?: string } = {}) => {
       if (path === '/api/health') return Promise.resolve(json({ today: '2026-11-26' }));
-      if (path === '/api/notion/import')
-        return Promise.resolve(json({ configured: false, state: 'idle' }));
       sent.push({
         path,
         method: init.method ?? 'GET',
@@ -171,12 +169,6 @@ test('summarizeExport reads the counts and refuses files it cannot restore', () 
 test('describeCounts names essays only when the file has some', () => {
   expect(describeCounts({ items: 1, quotes: 0, logs: 0, learnedTerms: 1, essays: 2 })).toBe(
     '1 item, 2 essays, and 1 learned term',
-  );
-});
-
-test('describeCounts names imported Notion pages only when the file has some', () => {
-  expect(describeCounts({ items: 1, quotes: 0, logs: 0, learnedTerms: 0, notionPages: 4 })).toBe(
-    '1 item, 0 learned terms, and 4 imported Notion pages',
   );
 });
 

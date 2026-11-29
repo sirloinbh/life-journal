@@ -121,18 +121,6 @@ test('GET /api/export answers a dated JSON download of every table from one snap
     created_at: '2026-11-28T01:00:00.000000Z',
     updated_at: '2026-11-28T01:00:00.000000Z',
   };
-  const notionPage = {
-    id: 1,
-    notion_id: 'aaa',
-    parent_notion_id: null,
-    kind: 'page',
-    title: 'Travel',
-    body: '# Travel',
-    path: 'Travel',
-    notion_edited_at: '2026-11-20T00:00:00.000000Z',
-    imported_at: '2026-11-27T01:00:00.000000Z',
-    deleted_at: null,
-  };
   const essay = {
     id: 1,
     title: 'On wine',
@@ -149,7 +137,6 @@ test('GET /api/export answers a dated JSON download of every table from one snap
     item_logs: [log],
     learned_terms: [{ term_id: 'wine-tannin', learned_at: '2026-11-20T01:02:03.000004Z' }],
     book_reports: [bookReport],
-    notion_pages: [notionPage],
     essays: [essay],
     audit_log: [audit],
   });
@@ -171,7 +158,6 @@ test('GET /api/export answers a dated JSON download of every table from one snap
       item_logs: [log],
       learned_terms: [{ term_id: 'wine-tannin', learned_at: '2026-11-20T01:02:03.000004Z' }],
       book_reports: [bookReport],
-      notion_pages: [notionPage],
       essays: [essay],
       audit_log: [audit],
     });
@@ -183,7 +169,6 @@ test('GET /api/export answers a dated JSON download of every table from one snap
     'read item_logs',
     'read learned_terms',
     'read book_reports',
-    'read notion_pages',
     'read essays',
     'read audit_log',
     'COMMIT',
