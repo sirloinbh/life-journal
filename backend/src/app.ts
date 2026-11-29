@@ -13,6 +13,7 @@ import { createDocumentsRouter, createNotionRouter, type NotionConfig } from './
 import { createRestoreRouter, RESTORE_PATH } from './restore.js';
 import { createSearchRouter } from './search.js';
 import { errorHandler, notFound, requestLog, serviceDate } from './standard/http.js';
+import { registerLevelRoutes } from './standard/level.js';
 import { apiRateLimit } from './standard/rate-limit.js';
 import { registerToolRoutes } from './standard/tools.js';
 import { createStatsRouter } from './stats.js';
@@ -61,6 +62,8 @@ export function createApp(
     createNotionRouter(pool, { token: process.env.NOTION_TOKEN, ...options.notion }),
   );
   app.use('/api/documents', createDocumentsRouter(pool, today));
+  // #300: the Level menu (central module, project-standards#1268).
+  registerLevelRoutes(app, pool);
   // AI tools for shared-ai on /internal/tools: outside /api, so nginx never forwards them and the signed
   // call token, not the session, is the check. The token must name its tool and carry a jti (#822).
   registerToolRoutes(app, {
