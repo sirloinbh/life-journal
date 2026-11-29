@@ -766,7 +766,6 @@ export const WINE_TERMS: readonly Readonly<StudyTerm>[] = [
     domain: 'wine',
     range: 'Winemaking',
     term: 'Chaptalization',
-    original: 'Chaptalisation',
     meaning:
       'Adding sugar to the must before fermentation to raise the alcohol level. It is allowed in cool regions and banned in some warm ones.',
   },
@@ -1137,7 +1136,6 @@ export const WINE_TERMS: readonly Readonly<StudyTerm>[] = [
     domain: 'wine',
     range: 'Tasting',
     term: 'Brettanomyces',
-    original: 'Brett',
     meaning:
       'A wild yeast that can spoil wine with smells of barnyard, sweat or leather. A little is tolerated by some drinkers, but it is generally a fault.',
   },
@@ -1170,7 +1168,6 @@ export const WINE_TERMS: readonly Readonly<StudyTerm>[] = [
     domain: 'wine',
     range: 'Tasting',
     term: 'Tartrate Crystals',
-    original: 'Tartaric stones',
     meaning:
       'Small, harmless crystals that can form in a wine kept in the cold, seen on the cork or at the bottom of the bottle. They do not change the taste.',
   },
