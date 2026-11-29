@@ -133,7 +133,7 @@ const FILLED_DOMAINS = {
     kept: ['opera-aria', 'opera-recitative'],
   },
   musical: {
-    count: 50,
+    count: 150,
     ranges: {
       Numbers: 'musical-reprise',
       Stage: 'musical-turntable',

@@ -100,6 +100,204 @@ export const MUSICAL_TERMS: readonly Readonly<StudyTerm>[] = [
     term: 'Sung-Through',
     meaning: 'A way of carrying nearly every scene in song, with no spoken dialogue.',
   },
+  {
+    id: 'musical-charm-song',
+    domain: 'musical',
+    range: 'Numbers',
+    term: 'Charm Song',
+    meaning:
+      'An early, light number in which a character wins the audience over with warmth and personality.',
+  },
+  {
+    id: 'musical-ballad',
+    domain: 'musical',
+    range: 'Numbers',
+    term: 'Ballad',
+    meaning:
+      'A slow, tender song that lets a character express deep feeling, most often love or longing.',
+  },
+  {
+    id: 'musical-patter-song',
+    domain: 'musical',
+    range: 'Numbers',
+    term: 'Patter Song',
+    meaning:
+      'A comic song sung very fast, with many words packed into quick, tongue-twisting rhythm.',
+  },
+  {
+    id: 'musical-comic-song',
+    domain: 'musical',
+    range: 'Numbers',
+    term: 'Comic Song',
+    meaning:
+      'A number written mainly to get laughs through clever lyrics, a funny situation, or an absurd character.',
+  },
+  {
+    id: 'musical-list-song',
+    domain: 'musical',
+    range: 'Numbers',
+    term: 'List Song',
+    meaning:
+      'A song built from a long list of items, which grows funnier or more moving as the list piles up.',
+  },
+  {
+    id: 'musical-trio',
+    domain: 'musical',
+    range: 'Numbers',
+    term: 'Trio',
+    meaning: 'A number sung by three characters, often showing how three viewpoints fit or clash.',
+  },
+  {
+    id: 'musical-quartet',
+    domain: 'musical',
+    range: 'Numbers',
+    term: 'Quartet',
+    meaning:
+      'A number for four singers, often with the four voices weaving separate lines together.',
+  },
+  {
+    id: 'musical-production-number',
+    domain: 'musical',
+    range: 'Numbers',
+    term: 'Production Number',
+    meaning:
+      'A large, showy number with the whole company, elaborate dancing, and spectacular staging.',
+  },
+  {
+    id: 'musical-dance-number',
+    domain: 'musical',
+    range: 'Numbers',
+    term: 'Dance Number',
+    meaning: 'A number in which dance, more than singing, carries the story or the mood.',
+  },
+  {
+    id: 'musical-dream-ballet',
+    domain: 'musical',
+    range: 'Numbers',
+    term: 'Dream Ballet',
+    meaning:
+      "An extended dance sequence that shows a character's inner wishes or fears, usually without words.",
+  },
+  {
+    id: 'musical-tap-number',
+    domain: 'musical',
+    range: 'Numbers',
+    term: 'Tap Number',
+    meaning:
+      'A number built around tap dancing, where the sound of the feet becomes part of the music.',
+  },
+  {
+    id: 'musical-act-one-finale',
+    domain: 'musical',
+    range: 'Numbers',
+    term: 'Act One Finale',
+    meaning:
+      'The big closing number of the first act, which usually raises the stakes and leaves the audience eager for the second half.',
+  },
+  {
+    id: 'musical-act-two-opener',
+    domain: 'musical',
+    range: 'Numbers',
+    term: 'Act Two Opener',
+    meaning:
+      'The first number after the interval, which brings the audience back into the story and often sets a new mood.',
+  },
+  {
+    id: 'musical-prologue',
+    domain: 'musical',
+    range: 'Numbers',
+    term: 'Prologue',
+    meaning:
+      'An opening section, before the story proper, that sets up the world, the mood, or the question of the show.',
+  },
+  {
+    id: 'musical-medley',
+    domain: 'musical',
+    range: 'Numbers',
+    term: 'Medley',
+    meaning:
+      'Several songs from the show strung together in one piece, often used at the curtain call or on recordings.',
+  },
+  {
+    id: 'musical-bows-music',
+    domain: 'musical',
+    range: 'Numbers',
+    term: 'Bows Music',
+    meaning:
+      "The music played while the cast takes its bows, usually built from the show's best-known themes.",
+  },
+  {
+    id: 'musical-exit-music',
+    domain: 'musical',
+    range: 'Numbers',
+    term: 'Exit Music',
+    meaning:
+      'The music played as the audience leaves the theater, closing the evening on a final theme from the score.',
+  },
+  {
+    id: 'musical-vamp',
+    domain: 'musical',
+    range: 'Numbers',
+    term: 'Vamp',
+    meaning:
+      'A short musical pattern repeated until the stage action is ready for the next part of the song.',
+  },
+  {
+    id: 'musical-segue',
+    domain: 'musical',
+    range: 'Numbers',
+    term: 'Segue',
+    meaning:
+      'A smooth, direct move from one piece of music to the next with no break between them.',
+  },
+  {
+    id: 'musical-cut-song',
+    domain: 'musical',
+    range: 'Numbers',
+    term: 'Cut Song',
+    meaning:
+      'A song written for a show but removed before or during its run, often because it slowed the story.',
+  },
+  {
+    id: 'musical-leitmotif',
+    domain: 'musical',
+    range: 'Numbers',
+    term: 'Leitmotif',
+    meaning:
+      'A short musical theme tied to a person, place, or idea that returns in changed forms as the story develops.',
+  },
+  {
+    id: 'musical-counterpoint-song',
+    domain: 'musical',
+    range: 'Numbers',
+    term: 'Counterpoint Song',
+    meaning:
+      'A number in which two or more different melodies, often for different characters, are sung at the same time.',
+  },
+  {
+    id: 'musical-key-change',
+    domain: 'musical',
+    range: 'Numbers',
+    term: 'Key Change',
+    meaning:
+      'A shift to a higher or different key, often used to lift the emotion at the climax of a song.',
+  },
+  {
+    id: 'musical-recitative',
+    domain: 'musical',
+    range: 'Numbers',
+    term: 'Recitative',
+    meaning:
+      'Sung dialogue that follows the rhythm of speech, used to move the story forward between songs.',
+  },
+  {
+    id: 'musical-soliloquy',
+    domain: 'musical',
+    range: 'Numbers',
+    term: 'Soliloquy',
+    meaning:
+      'A long solo in which a character alone on stage works through a decision or a feeling.',
+  },
   // Musicals — Stage: space and equipment
   {
     id: 'musical-proscenium',
@@ -191,6 +389,200 @@ export const MUSICAL_TERMS: readonly Readonly<StudyTerm>[] = [
     range: 'Stage',
     term: 'Scene Change',
     meaning: 'Moving sets and props when the scene changes to create a new space.',
+  },
+  {
+    id: 'musical-wings',
+    domain: 'musical',
+    range: 'Stage',
+    term: 'Wings',
+    meaning:
+      "The side areas just out of the audience's sight where performers wait and scenery is kept.",
+  },
+  {
+    id: 'musical-backstage',
+    domain: 'musical',
+    range: 'Stage',
+    term: 'Backstage',
+    meaning:
+      'All the areas behind and around the stage that the audience never sees, such as dressing rooms and workshops.',
+  },
+  {
+    id: 'musical-apron',
+    domain: 'musical',
+    range: 'Stage',
+    term: 'Apron',
+    meaning:
+      'The part of the stage that extends forward past the curtain line into the audience area.',
+  },
+  {
+    id: 'musical-orchestra-pit',
+    domain: 'musical',
+    range: 'Stage',
+    term: 'Orchestra Pit',
+    meaning: 'The sunken space in front of the stage where the live musicians play.',
+  },
+  {
+    id: 'musical-trap-door',
+    domain: 'musical',
+    range: 'Stage',
+    term: 'Trap Door',
+    meaning:
+      'A hatch in the stage floor that lets performers or objects appear or vanish from below.',
+  },
+  {
+    id: 'musical-scrim',
+    domain: 'musical',
+    range: 'Stage',
+    term: 'Scrim',
+    meaning:
+      'A thin, gauzy curtain that looks solid when lit from the front and see-through when lit from behind.',
+  },
+  {
+    id: 'musical-cyclorama',
+    domain: 'musical',
+    range: 'Stage',
+    term: 'Cyclorama',
+    meaning:
+      'A large, smooth curtain or wall at the back of the stage, lit to look like sky or open space.',
+  },
+  {
+    id: 'musical-backdrop',
+    domain: 'musical',
+    range: 'Stage',
+    term: 'Backdrop',
+    meaning: 'A large painted or printed cloth hung at the back of the stage to show the setting.',
+  },
+  {
+    id: 'musical-set-piece',
+    domain: 'musical',
+    range: 'Stage',
+    term: 'Set Piece',
+    meaning:
+      'A single standing piece of scenery, such as a staircase or a doorway, that can be moved on and off.',
+  },
+  {
+    id: 'musical-wagon',
+    domain: 'musical',
+    range: 'Stage',
+    term: 'Wagon',
+    meaning: 'A low platform on wheels that carries scenery or performers on and off the stage.',
+  },
+  {
+    id: 'musical-act-curtain',
+    domain: 'musical',
+    range: 'Stage',
+    term: 'Act Curtain',
+    meaning: 'The main curtain that hides the stage before the show and between acts.',
+  },
+  {
+    id: 'musical-safety-curtain',
+    domain: 'musical',
+    range: 'Stage',
+    term: 'Safety Curtain',
+    meaning:
+      'A fireproof curtain that can drop to separate the stage from the audience in an emergency.',
+  },
+  {
+    id: 'musical-gobo',
+    domain: 'musical',
+    range: 'Stage',
+    term: 'Gobo',
+    meaning:
+      'A stencil placed in front of a light so it throws a pattern, such as leaves or windows, onto the stage.',
+  },
+  {
+    id: 'musical-moving-light',
+    domain: 'musical',
+    range: 'Stage',
+    term: 'Moving Light',
+    meaning:
+      'A stage light that can change position, color, and shape by remote control during the show.',
+  },
+  {
+    id: 'musical-sound-design',
+    domain: 'musical',
+    range: 'Stage',
+    term: 'Sound Design',
+    meaning:
+      'The planning of everything the audience hears, including how voices, music, and effects are balanced and placed.',
+  },
+  {
+    id: 'musical-mixing-desk',
+    domain: 'musical',
+    range: 'Stage',
+    term: 'Mixing Desk',
+    meaning:
+      'The console where the sound operator adjusts the level of every microphone and instrument.',
+  },
+  {
+    id: 'musical-haze',
+    domain: 'musical',
+    range: 'Stage',
+    term: 'Haze',
+    meaning:
+      'A fine, light mist released on stage so that beams of light become visible in the air.',
+  },
+  {
+    id: 'musical-projection-mapping',
+    domain: 'musical',
+    range: 'Stage',
+    term: 'Projection Mapping',
+    meaning:
+      'Using projected images that are fitted to the shape of the set so surfaces seem to change or come alive.',
+  },
+  {
+    id: 'musical-rigging',
+    domain: 'musical',
+    range: 'Stage',
+    term: 'Rigging',
+    meaning:
+      'The ropes, pulleys, and metal supports above the stage that hold scenery, lights, and flying performers.',
+  },
+  {
+    id: 'musical-prop',
+    domain: 'musical',
+    range: 'Stage',
+    term: 'Prop',
+    meaning:
+      'Any movable object that a performer handles on stage, such as a letter, a cup, or a suitcase.',
+  },
+  {
+    id: 'musical-quick-change',
+    domain: 'musical',
+    range: 'Stage',
+    term: 'Quick Change',
+    meaning:
+      'A very fast costume change done backstage, often in seconds, with the help of dressers.',
+  },
+  {
+    id: 'musical-blocking',
+    domain: 'musical',
+    range: 'Stage',
+    term: 'Blocking',
+    meaning: 'The planned positions and movements of performers on stage, worked out in rehearsal.',
+  },
+  {
+    id: 'musical-spike-mark',
+    domain: 'musical',
+    range: 'Stage',
+    term: 'Spike Mark',
+    meaning:
+      'A small strip of colored tape on the stage floor that shows where a person or a piece of scenery must stand.',
+  },
+  {
+    id: 'musical-stage-left-stage-right',
+    domain: 'musical',
+    range: 'Stage',
+    term: 'Stage Left / Stage Right',
+    meaning: 'The left and right sides of the stage as seen by a performer facing the audience.',
+  },
+  {
+    id: 'musical-center-stage',
+    domain: 'musical',
+    range: 'Stage',
+    term: 'Center Stage',
+    meaning:
+      "The middle of the stage, the strongest position for drawing the audience's attention.",
   },
   // Musicals — Roles and viewing
   {
@@ -284,6 +676,196 @@ export const MUSICAL_TERMS: readonly Readonly<StudyTerm>[] = [
     range: 'Roles and viewing',
     term: 'Stage Door',
     meaning: 'Waiting for an actor to leave the theater after a show in order to meet them.',
+  },
+  {
+    id: 'musical-lead-role',
+    domain: 'musical',
+    range: 'Roles and viewing',
+    term: 'Lead Role',
+    meaning: 'A main character who carries the story and usually sings the most important songs.',
+  },
+  {
+    id: 'musical-principal',
+    domain: 'musical',
+    range: 'Roles and viewing',
+    term: 'Principal',
+    meaning:
+      'A performer with a named role and solo material, as opposed to a member of the chorus.',
+  },
+  {
+    id: 'musical-supporting-role',
+    domain: 'musical',
+    range: 'Roles and viewing',
+    term: 'Supporting Role',
+    meaning:
+      "A character who helps drive the story or the main character's journey without being the central figure.",
+  },
+  {
+    id: 'musical-chorus',
+    domain: 'musical',
+    range: 'Roles and viewing',
+    term: 'Chorus',
+    meaning:
+      'The group of performers who sing and dance together in the large numbers and play smaller roles.',
+  },
+  {
+    id: 'musical-dance-captain',
+    domain: 'musical',
+    range: 'Roles and viewing',
+    term: 'Dance Captain',
+    meaning:
+      'A cast member who keeps the choreography exact and teaches it to new or replacement performers.',
+  },
+  {
+    id: 'musical-standby',
+    domain: 'musical',
+    range: 'Roles and viewing',
+    term: 'Standby',
+    meaning:
+      'A performer who is ready to take over a lead role when the regular performer cannot go on, and who has no other job in the show.',
+  },
+  {
+    id: 'musical-alternate',
+    domain: 'musical',
+    range: 'Roles and viewing',
+    term: 'Alternate',
+    meaning:
+      'A performer who regularly plays a lead role on certain performances so the main performer can rest.',
+  },
+  {
+    id: 'musical-original-cast',
+    domain: 'musical',
+    range: 'Roles and viewing',
+    term: 'Original Cast',
+    meaning: "The performers who first created the roles in a show's first production.",
+  },
+  {
+    id: 'musical-cast-recording',
+    domain: 'musical',
+    range: 'Roles and viewing',
+    term: 'Cast Recording',
+    meaning:
+      "An album of the show's songs sung by the cast and played by the orchestra, made for listening outside the theater.",
+  },
+  {
+    id: 'musical-director',
+    domain: 'musical',
+    range: 'Roles and viewing',
+    term: 'Director',
+    meaning:
+      'The person who shapes the whole staging, guiding the actors and the design toward one overall vision.',
+  },
+  {
+    id: 'musical-choreographer',
+    domain: 'musical',
+    range: 'Roles and viewing',
+    term: 'Choreographer',
+    meaning: 'The person who designs the dance and movement of the show.',
+  },
+  {
+    id: 'musical-music-director',
+    domain: 'musical',
+    range: 'Roles and viewing',
+    term: 'Music Director',
+    meaning:
+      'The person who prepares the singers and the orchestra and usually leads the music in performance.',
+  },
+  {
+    id: 'musical-orchestrator',
+    domain: 'musical',
+    range: 'Roles and viewing',
+    term: 'Orchestrator',
+    meaning: "The person who decides which instruments play which parts of the composer's music.",
+  },
+  {
+    id: 'musical-librettist',
+    domain: 'musical',
+    range: 'Roles and viewing',
+    term: 'Librettist',
+    meaning: 'The writer of the spoken script and story of a musical, known as the book.',
+  },
+  {
+    id: 'musical-lyricist',
+    domain: 'musical',
+    range: 'Roles and viewing',
+    term: 'Lyricist',
+    meaning: 'The writer of the words of the songs.',
+  },
+  {
+    id: 'musical-composer',
+    domain: 'musical',
+    range: 'Roles and viewing',
+    term: 'Composer',
+    meaning: 'The writer of the music of the songs and the score.',
+  },
+  {
+    id: 'musical-company-manager',
+    domain: 'musical',
+    range: 'Roles and viewing',
+    term: 'Company Manager',
+    meaning:
+      "The person who looks after the cast and crew's business matters, such as pay, travel, and schedules.",
+  },
+  {
+    id: 'musical-tech-rehearsal',
+    domain: 'musical',
+    range: 'Roles and viewing',
+    term: 'Tech Rehearsal',
+    meaning:
+      'A rehearsal that focuses on lights, sound, scene changes, and other technical elements rather than acting.',
+  },
+  {
+    id: 'musical-dress-rehearsal',
+    domain: 'musical',
+    range: 'Roles and viewing',
+    term: 'Dress Rehearsal',
+    meaning:
+      'A full run of the show in costume with all technical parts, as close to a real performance as possible.',
+  },
+  {
+    id: 'musical-opening-night',
+    domain: 'musical',
+    range: 'Roles and viewing',
+    term: 'Opening Night',
+    meaning: 'The first official performance, usually attended by critics and invited guests.',
+  },
+  {
+    id: 'musical-matinee',
+    domain: 'musical',
+    range: 'Roles and viewing',
+    term: 'Matinee',
+    meaning: 'A performance held in the afternoon rather than the evening.',
+  },
+  {
+    id: 'musical-standing-ovation',
+    domain: 'musical',
+    range: 'Roles and viewing',
+    term: 'Standing Ovation',
+    meaning:
+      'The audience rising to its feet to applaud at the end, as a sign of special appreciation.',
+  },
+  {
+    id: 'musical-program',
+    domain: 'musical',
+    range: 'Roles and viewing',
+    term: 'Program',
+    meaning:
+      'The printed booklet handed out at the theater with the cast list, the creative team, and notes about the show.',
+  },
+  {
+    id: 'musical-rush-ticket',
+    domain: 'musical',
+    range: 'Roles and viewing',
+    term: 'Rush Ticket',
+    meaning: 'A low-priced ticket sold on the day of the performance, often in limited numbers.',
+  },
+  {
+    id: 'musical-talkback',
+    domain: 'musical',
+    range: 'Roles and viewing',
+    term: 'Talkback',
+    meaning:
+      'A short discussion after a performance in which cast or creators answer questions from the audience.',
   },
   // Musicals — Production and genres
   {
@@ -385,5 +967,194 @@ export const MUSICAL_TERMS: readonly Readonly<StudyTerm>[] = [
     range: 'Production and genres',
     term: 'Tony Awards',
     meaning: 'The leading American performing arts awards, given for Broadway plays and musicals.',
+  },
+  {
+    id: 'musical-rock-musical',
+    domain: 'musical',
+    range: 'Production and genres',
+    term: 'Rock Musical',
+    meaning: 'A musical whose score uses rock music rather than traditional theater songs.',
+  },
+  {
+    id: 'musical-operetta',
+    domain: 'musical',
+    range: 'Production and genres',
+    term: 'Operetta',
+    meaning:
+      'A light form of opera with spoken dialogue, a romantic story, and many waltzes and comic songs, which came before the modern musical.',
+  },
+  {
+    id: 'musical-revue',
+    domain: 'musical',
+    range: 'Production and genres',
+    term: 'Revue',
+    meaning:
+      'A show made of separate songs, dances, and sketches on a theme, with no single continuous story.',
+  },
+  {
+    id: 'musical-vaudeville',
+    domain: 'musical',
+    range: 'Production and genres',
+    term: 'Vaudeville',
+    meaning:
+      'A form of popular variety entertainment, with unrelated acts such as comedy, songs, and dances, which shaped early musical theater.',
+  },
+  {
+    id: 'musical-musical-comedy',
+    domain: 'musical',
+    range: 'Production and genres',
+    term: 'Musical Comedy',
+    meaning: 'A light musical with a funny story, catchy songs, and a happy ending.',
+  },
+  {
+    id: 'musical-golden-age',
+    domain: 'musical',
+    range: 'Production and genres',
+    term: 'Golden Age',
+    meaning:
+      'The period from about the 1940s to the 1960s when many of the best-loved book musicals were created.',
+  },
+  {
+    id: 'musical-megamusical',
+    domain: 'musical',
+    range: 'Production and genres',
+    term: 'Megamusical',
+    meaning:
+      'A very large-scale musical with spectacular staging, a continuous score, and long international runs.',
+  },
+  {
+    id: 'musical-dance-musical',
+    domain: 'musical',
+    range: 'Production and genres',
+    term: 'Dance Musical',
+    meaning: 'A musical in which choreography is the main way the story is told.',
+  },
+  {
+    id: 'musical-family-musical',
+    domain: 'musical',
+    range: 'Production and genres',
+    term: 'Family Musical',
+    meaning:
+      'A musical made to be enjoyed by both children and adults, often based on a well-known fairy tale or animated film.',
+  },
+  {
+    id: 'musical-movie-musical',
+    domain: 'musical',
+    range: 'Production and genres',
+    term: 'Movie Musical',
+    meaning:
+      'A film in which characters sing and dance as part of the story, whether original or adapted from a stage show.',
+  },
+  {
+    id: 'musical-screen-to-stage-adaptation',
+    domain: 'musical',
+    range: 'Production and genres',
+    term: 'Screen-to-Stage Adaptation',
+    meaning: 'A stage musical made from an existing film or television story.',
+  },
+  {
+    id: 'musical-off-broadway',
+    domain: 'musical',
+    range: 'Production and genres',
+    term: 'Off-Broadway',
+    meaning:
+      'New York productions in smaller theaters, usually with 100 to 499 seats, that are often more experimental than Broadway shows.',
+  },
+  {
+    id: 'musical-off-off-broadway',
+    domain: 'musical',
+    range: 'Production and genres',
+    term: 'Off-Off-Broadway',
+    meaning:
+      'New York productions in very small theaters, with fewer than 100 seats, usually low-budget and experimental.',
+  },
+  {
+    id: 'musical-regional-theater',
+    domain: 'musical',
+    range: 'Production and genres',
+    term: 'Regional Theater',
+    meaning:
+      'A professional theater company outside the main theater centers that stages its own seasons, often trying out new work.',
+  },
+  {
+    id: 'musical-community-theater',
+    domain: 'musical',
+    range: 'Production and genres',
+    term: 'Community Theater',
+    meaning: 'Theater made by local volunteers for their own community, not by paid professionals.',
+  },
+  {
+    id: 'musical-long-run',
+    domain: 'musical',
+    range: 'Production and genres',
+    term: 'Long Run',
+    meaning: 'A production that plays for years because audiences keep buying tickets.',
+  },
+  {
+    id: 'musical-limited-run',
+    domain: 'musical',
+    range: 'Production and genres',
+    term: 'Limited Run',
+    meaning: 'A production planned from the start to play for a set number of weeks only.',
+  },
+  {
+    id: 'musical-closing-notice',
+    domain: 'musical',
+    range: 'Production and genres',
+    term: 'Closing Notice',
+    meaning: "The public announcement of a production's last performance date.",
+  },
+  {
+    id: 'musical-libretto',
+    domain: 'musical',
+    range: 'Production and genres',
+    term: 'Libretto',
+    meaning:
+      'The spoken text of a musical or opera, including the dialogue, stage directions, and sometimes the lyrics.',
+  },
+  {
+    id: 'musical-score',
+    domain: 'musical',
+    range: 'Production and genres',
+    term: 'Score',
+    meaning:
+      'The complete written music of a show, including the songs and the instrumental parts.',
+  },
+  {
+    id: 'musical-lyrics',
+    domain: 'musical',
+    range: 'Production and genres',
+    term: 'Lyrics',
+    meaning:
+      'The words of a song, written to fit the melody and to express a character or move the story.',
+  },
+  {
+    id: 'musical-source-material',
+    domain: 'musical',
+    range: 'Production and genres',
+    term: 'Source Material',
+    meaning: 'The earlier book, film, play, or true story that a musical is based on.',
+  },
+  {
+    id: 'musical-royalty',
+    domain: 'musical',
+    range: 'Production and genres',
+    term: 'Royalty',
+    meaning: 'A payment made to the writers and owners of a show each time it is performed.',
+  },
+  {
+    id: 'musical-olivier-awards',
+    domain: 'musical',
+    range: 'Production and genres',
+    term: 'Olivier Awards',
+    meaning: 'The main annual awards for achievement in London theater, including musicals.',
+  },
+  {
+    id: 'musical-pre-broadway-run',
+    domain: 'musical',
+    range: 'Production and genres',
+    term: 'Pre-Broadway Run',
+    meaning:
+      'A set of performances in another city before opening on Broadway, used to test and improve the show.',
   },
 ];
