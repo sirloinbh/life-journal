@@ -93,7 +93,7 @@ const FILLED_DOMAINS = {
     kept: ['wine-tannin', 'wine-terroir'],
   },
   whisky: {
-    count: 50,
+    count: 150,
     ranges: {
       Types: 'whisky-bourbon',
       Regions: 'whisky-islay',
@@ -113,7 +113,7 @@ const FILLED_DOMAINS = {
     kept: ['literature-foreshadowing', 'literature-point-of-view'],
   },
   movie: {
-    count: 50,
+    count: 150,
     ranges: {
       Shooting: 'movie-close-up',
       Editing: 'movie-cross-cutting',

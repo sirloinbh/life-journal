@@ -10,6 +10,7 @@ import { itemFields, itemPatch, listQuery } from './items.js';
 import { entryDate, entryInput, journalListQuery } from './journal.js';
 import { exportFile } from './restore.js';
 import { searchQuery } from './search.js';
+import { levelOperations } from './standard/level.js';
 import { buildOpenApi, type Operation } from './standard/openapi.js';
 import { statsQuery } from './stats.js';
 
@@ -265,6 +266,8 @@ export const operations: Record<string, Operation> = {
     query: statsQuery,
     status: [200, 400, 401, 500, 503],
   },
+  // #300: the Level menu routes come with the central module (project-standards#1268).
+  ...levelOperations,
 };
 
 export const document = buildOpenApi({
