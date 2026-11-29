@@ -195,8 +195,7 @@ test(
       }
       await client.query('BEGIN');
       await client.query(
-        `LOCK TABLE items, item_quotes, item_logs, learned_terms, audit_log, journal_entries,
-           journal_entry_items, notion_pages, essays, book_reports, ${LEVEL_TABLES.join(', ')} IN EXCLUSIVE MODE`,
+        `LOCK TABLE items, item_quotes, item_logs, learned_terms, audit_log, essays, book_reports, ${LEVEL_TABLES.join(', ')} IN EXCLUSIVE MODE`,
       );
       for (const table of [...LEVEL_TABLES].reverse()) await client.query(`DELETE FROM ${table}`);
       // Made-up numbers: a "Lift total" metric from 100 to 210 kg.
