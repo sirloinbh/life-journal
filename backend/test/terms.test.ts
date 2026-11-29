@@ -5,6 +5,12 @@ import { test } from 'node:test';
 import type { Pool } from 'pg';
 
 import { TERM_DOMAINS, TERMS } from '../src/terms-data.js';
+import { LITERATURE_TERMS } from '../src/terms-data/literature.js';
+import { MOVIE_TERMS } from '../src/terms-data/movie.js';
+import { MUSICAL_TERMS } from '../src/terms-data/musical.js';
+import { OPERA_TERMS } from '../src/terms-data/opera.js';
+import { WHISKY_TERMS } from '../src/terms-data/whisky.js';
+import { WINE_TERMS } from '../src/terms-data/wine.js';
 import { withApi } from './helpers.js';
 
 const noDatabase = {
@@ -44,6 +50,29 @@ test('every term id is pinned, and none is renamed or removed', () => {
   assert.equal(new Set(pinned).size, pinned.length, 'an id is pinned twice');
 });
 
+// #264: one data file per domain, so content PRs for different domains do not touch the same file.
+test('each domain file holds only its own domain, and TERMS lists them in TERM_DOMAINS order', () => {
+  const files: Record<string, readonly { id: string; domain: string }[]> = {
+    wine: WINE_TERMS,
+    whisky: WHISKY_TERMS,
+    literature: LITERATURE_TERMS,
+    movie: MOVIE_TERMS,
+    opera: OPERA_TERMS,
+    musical: MUSICAL_TERMS,
+  };
+  assert.deepEqual(
+    Object.keys(files),
+    TERM_DOMAINS.map(({ key }) => key),
+  );
+  for (const [domain, terms] of Object.entries(files)) {
+    for (const term of terms) assert.equal(term.domain, domain, term.id);
+  }
+  assert.deepEqual(
+    TERMS.map(({ id }) => id),
+    Object.values(files).flatMap((terms) => terms.map(({ id }) => id)),
+  );
+});
+
 test('a term name appears only once in its domain', () => {
   const names = TERMS.map(({ domain, term }) => `${domain}:${term}`);
   assert.equal(new Set(names).size, names.length);
@@ -54,7 +83,7 @@ test('a term name appears only once in its domain', () => {
 // that saved learned marks may point to.
 const FILLED_DOMAINS = {
   wine: {
-    count: 50,
+    count: 150,
     ranges: {
       Grapes: 'wine-cabernet-sauvignon',
       Regions: 'wine-bordeaux',

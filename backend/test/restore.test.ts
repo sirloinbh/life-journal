@@ -110,6 +110,17 @@ const essay = (id: number, fields: Record<string, unknown> = {}) => ({
   ...fields,
 });
 
+const bookReport = (id: number, week: string, fields: Record<string, unknown> = {}) => ({
+  id,
+  week_start: week,
+  item_id: 1,
+  book_title: 'Human Acts',
+  body: 'Notes',
+  created_at: '2026-11-28T01:00:00.000000Z',
+  updated_at: '2026-11-28T01:00:00.000000Z',
+  ...fields,
+});
+
 const exportFile = (tables: Record<string, unknown[]> = {}) => ({
   format: 'life-journal-export',
   version: 1,
@@ -124,6 +135,7 @@ const exportFile = (tables: Record<string, unknown[]> = {}) => ({
     audit_log: [audit(1)],
     notion_pages: [notionPage(1)],
     essays: [essay(1)],
+    book_reports: [bookReport(1, '2026-11-22')],
     ...tables,
   },
 });
@@ -164,12 +176,14 @@ test('a valid file replaces every record in one transaction and answers the coun
         journal_entry_items: 1,
         notion_pages: 1,
         essays: 1,
+        book_reports: 1,
       },
     });
   });
   assert.deepEqual(asked, [
     'BEGIN',
     'LOCK TABLE items,',
+    'DELETE FROM book_reports',
     'DELETE FROM journal_entry_items',
     'DELETE FROM journal_entries',
     'DELETE FROM item_logs',
@@ -188,6 +202,7 @@ test('a valid file replaces every record in one transaction and answers the coun
     'INSERT INTO audit_log',
     'INSERT INTO notion_pages',
     'INSERT INTO essays',
+    'INSERT INTO book_reports',
     "SELECT setval(pg_get_serial_sequence('items', 'id'),",
     "SELECT setval(pg_get_serial_sequence('item_quotes', 'id'),",
     "SELECT setval(pg_get_serial_sequence('item_logs', 'id'),",
@@ -195,6 +210,7 @@ test('a valid file replaces every record in one transaction and answers the coun
     "SELECT setval(pg_get_serial_sequence('audit_log', 'id'),",
     "SELECT setval(pg_get_serial_sequence('notion_pages', 'id'),",
     "SELECT setval(pg_get_serial_sequence('essays', 'id'),",
+    "SELECT setval(pg_get_serial_sequence('book_reports', 'id'),",
     'COMMIT',
     'release',
   ]);
@@ -230,6 +246,7 @@ test('a version-1 file from before quotes, logs, and the audit log restores with
         journal_entry_items: 0,
         notion_pages: 0,
         essays: 0,
+        book_reports: 1,
       },
     });
   });
@@ -438,6 +455,7 @@ test('a restore file larger than 256 kB is read, while other routes keep their l
         journal_entry_items: 0,
         notion_pages: 1,
         essays: 1,
+        book_reports: 1,
       },
     });
     const other = await call('/api/items', {
@@ -485,5 +503,29 @@ test('a restore needs the sign-in like every other route', async () => {
   await withApi(createApp(noDatabase, deny), async (call) => {
     const { status } = await call('/api/restore', { method: 'POST', body: exportFile() });
     assert.equal(status, 401);
+  });
+});
+
+test('two book reports for one week are refused before anything changes', async () => {
+  await withApi(createApp(noDatabase), async (call) => {
+    const { status, data } = await call('/api/restore', {
+      method: 'POST',
+      body: exportFile({
+        book_reports: [bookReport(1, '2026-11-22'), bookReport(2, '2026-11-22')],
+      }),
+    });
+    assert.equal(status, 400);
+    assert.match(String(data.error), /book_reports/);
+  });
+});
+
+test('a file from before the book reports restores with none of them', async () => {
+  const { pool } = fakePool();
+  const older = exportFile();
+  delete (older.tables as Record<string, unknown>).book_reports;
+  await withApi(createApp(pool), async (call) => {
+    const { status, data } = await call('/api/restore', { method: 'POST', body: older });
+    assert.equal(status, 200);
+    assert.equal((data.restored as Record<string, number>).book_reports, 0);
   });
 });
