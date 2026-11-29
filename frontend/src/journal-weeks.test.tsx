@@ -3,7 +3,7 @@ import { expect, test, vi } from 'vitest';
 
 import { json, openAt } from './test/app';
 
-// #235: the Week and 12-week views. 2026-11-10 is a Tuesday, so its week is 2026-11-08 to 2026-11-14.
+// #235, #273: the Week and 12-week views. 2026-11-10 is a Tuesday, so its week is 2026-11-08 to 2026-11-14.
 const TODAY = '2026-11-10';
 
 function fakeApi() {
@@ -15,15 +15,26 @@ function fakeApi() {
     vi.fn((path: string) => {
       asked.push(path);
       if (path === '/api/health') return Promise.resolve(json({ today: TODAY }));
-      if (path.startsWith('/api/journal?from=')) {
+      if (path === '/api/book-reports/2026-11-08') {
         return Promise.resolve(
           json({
-            entries: [
-              { date: '2026-11-10', title: 'Saw a play', body: 'Long text' },
-              { date: '2026-11-09', title: null, body: 'A quiet day.\nSecond line' },
+            weekStart: '2026-11-08',
+            itemId: null,
+            bookTitle: 'Human Acts',
+            body: 'A hard book.\nSecond line',
+          }),
+        );
+      }
+      if (path.startsWith('/api/book-reports/')) {
+        return Promise.resolve(json({ error: 'Book report not found' }, 404));
+      }
+      if (path.startsWith('/api/book-reports?from=')) {
+        return Promise.resolve(
+          json({
+            reports: [
+              { weekStart: '2026-11-08', itemId: null, bookTitle: 'Human Acts', body: 'x' },
+              { weekStart: '2026-10-25', itemId: null, bookTitle: 'The Vegetarian', body: 'y' },
             ],
-            nextOffset: null,
-            total: 2,
           }),
         );
       }
@@ -44,22 +55,29 @@ function fakeApi() {
   return asked;
 }
 
-test('the week lists each day with its entry and what was completed', async () => {
+test('the week shows its book report and what was completed each day', async () => {
   const asked = fakeApi();
   openAt('/dashboard/week');
   await waitFor(() => expect(window.location.pathname).toBe('/dashboard/week/2026-11-08'));
   const days = await screen.findByRole('list', { name: 'Days of the week' });
-  expect(within(days).getByText('Saw a play')).toBeInTheDocument();
-  expect(within(days).getByText('A quiet day.')).toBeInTheDocument();
+  const report = screen.getByRole('region', { name: 'Book report' });
+  expect(within(report).getByText('Human Acts')).toBeInTheDocument();
+  expect(within(report).getByText('A hard book.')).toBeInTheDocument();
+  expect(within(report).getByRole('link')).toHaveAttribute('href', '/book-report/2026-11-08');
   expect(within(days).getByRole('link', { name: 'Dune' })).toBeInTheDocument();
   expect(within(days).queryByText('Out of week')).toBeNull();
-  expect(within(days).getAllByText('No entry')).toHaveLength(5);
-  expect(asked).toContain('/api/journal?from=2026-11-08&to=2026-11-14&limit=100');
+  expect(within(days).getAllByText('Nothing completed')).toHaveLength(6);
+  expect(asked).toContain('/api/book-reports/2026-11-08');
+  expect(asked.some((path) => path.startsWith('/api/journal'))).toBe(false);
   // Today's week has no next week.
   expect(screen.queryByRole('link', { name: 'Next week' })).toBeNull();
   fireEvent.click(screen.getByRole('link', { name: 'Previous week' }));
   await waitFor(() => expect(window.location.pathname).toBe('/dashboard/week/2026-11-01'));
   expect(await screen.findByRole('link', { name: 'Next week' })).toBeInTheDocument();
+  // A week without a report offers to write it.
+  expect(
+    await screen.findByRole('link', { name: 'No report this week. Write it' }),
+  ).toHaveAttribute('href', '/book-report/2026-11-01');
 });
 
 test('a date inside a week or a wrong date goes to the Sunday that starts the week', async () => {
@@ -68,13 +86,15 @@ test('a date inside a week or a wrong date goes to the Sunday that starts the we
   await waitFor(() => expect(window.location.pathname).toBe('/dashboard/week/2026-11-08'));
 });
 
-test('12 weeks count the days written in each week and open the week', async () => {
+test('12 weeks show the report of each week and open the week', async () => {
   fakeApi();
   openAt('/dashboard/weeks');
   const weeks = await screen.findByRole('list', { name: 'Weeks' });
   expect(within(weeks).getAllByRole('listitem')).toHaveLength(12);
   const latest = within(weeks).getAllByRole('link')[0];
-  expect(latest).toHaveTextContent('2 of 7 days written');
+  expect(latest).toHaveTextContent('Report: Human Acts');
+  expect(within(weeks).getAllByRole('link')[2]).toHaveTextContent('Report: The Vegetarian');
+  expect(within(weeks).getAllByText('No report')).toHaveLength(10);
   fireEvent.click(latest);
   await waitFor(() => expect(window.location.pathname).toBe('/dashboard/week/2026-11-08'));
 });

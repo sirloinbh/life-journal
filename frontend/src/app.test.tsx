@@ -4,14 +4,14 @@ import { expect, test, vi } from 'vitest';
 import { App } from './app';
 import { findLive } from './test/live';
 
-// The start page is the day log, which reads the list of entries too: that answer is an empty page.
+// The start page is the book report, which reads the report of the week too: that answer is a 404 (no report).
 const health = (body: object, status = 200) =>
   vi.stubGlobal(
     'fetch',
     vi.fn((path: string) =>
       Promise.resolve(
-        path.startsWith('/api/journal?')
-          ? new Response(JSON.stringify({ entries: [], nextOffset: null, total: 0 }))
+        path.startsWith('/api/book-reports/')
+          ? new Response(JSON.stringify({ error: 'Book report not found' }), { status: 404 })
           : new Response(JSON.stringify(body), { status }),
       ),
     ),
@@ -78,39 +78,37 @@ test('each page has its own address and is marked in the main menu', async () =>
   );
 });
 
-// The server of the day log: the health check, an empty list of entries, and no entry on any day.
-const dayLogApi = () =>
+// The server of the book report: the health check and no report in any week.
+const bookReportApi = () =>
   vi.stubGlobal(
     'fetch',
     vi.fn((path: string) =>
       Promise.resolve(
         path === '/api/health'
           ? new Response(JSON.stringify({ today: '2026-10-26' }))
-          : path.startsWith('/api/journal?')
-            ? new Response(JSON.stringify({ entries: [], nextOffset: null, total: 0 }))
-            : new Response(JSON.stringify({ error: 'Not found' }), { status: 404 }),
+          : new Response(JSON.stringify({ error: 'Not found' }), { status: 404 }),
       ),
     ),
   );
 
-test('an unknown address falls back to the day log, the start page', async () => {
-  dayLogApi();
+test('an unknown address falls back to the book report, the start page', async () => {
+  bookReportApi();
   window.history.replaceState(null, '', '/no-such-page');
   render(<App />);
-  expect(await screen.findByRole('heading', { level: 1, name: 'Day log' })).toBeInTheDocument();
-  expect(window.location.pathname).toMatch(/^\/journal\/\d{4}-\d{2}-\d{2}$/);
+  expect(await screen.findByRole('heading', { level: 1, name: 'Book report' })).toBeInTheDocument();
+  expect(window.location.pathname).toMatch(/^\/book-report\/\d{4}-\d{2}-\d{2}$/);
 });
 
-test('the app opens on the day log and the menu follows the shared order (#235)', async () => {
-  dayLogApi();
+test('the app opens on the book report and the menu starts with it (#273)', async () => {
+  bookReportApi();
   render(<App />);
-  expect(await screen.findByRole('heading', { level: 1, name: 'Day log' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { level: 1, name: 'Book report' })).toBeInTheDocument();
+  expect(window.location.pathname).toMatch(/^\/book-report\/\d{4}-\d{2}-\d{2}$/);
   const menu = screen.getByRole('navigation', { name: 'Main menu' });
   const labels = within(menu)
     .getAllByRole('link')
     .map((link) => link.textContent);
   expect(labels).toEqual([
-    'Day log',
     'Book report',
     'Essays',
     'Documents',
@@ -120,6 +118,15 @@ test('the app opens on the day log and the menu follows the shared order (#235)'
     'Statistics',
     'Study terms',
     'Dashboard',
+    'Level',
     'Settings',
   ]);
+});
+
+test('the bare day-log address moves to the book report', async () => {
+  bookReportApi();
+  window.history.replaceState(null, '', '/journal');
+  render(<App />);
+  expect(await screen.findByRole('heading', { level: 1, name: 'Book report' })).toBeInTheDocument();
+  expect(window.location.pathname).toMatch(/^\/book-report\/\d{4}-\d{2}-\d{2}$/);
 });

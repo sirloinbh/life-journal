@@ -134,8 +134,7 @@ const pastEntries = () => screen.findByRole('list', { name: 'Past entries' });
 
 test('writing an entry for today keeps it after a reload and lists it', async () => {
   const api = fakeApi({ '2026-11-08': 'Saw a play.\nThe second act was better.' });
-  openAt('/journal');
-  await waitFor(() => expect(window.location.pathname).toBe(`/journal/${TODAY}`));
+  openAt(`/journal/${TODAY}`);
   const field = await editor();
   expect(field).toHaveAccessibleName('Entry for Nov 10, 2026');
   expect(field).toHaveValue('');

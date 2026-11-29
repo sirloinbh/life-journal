@@ -1,5 +1,6 @@
 import { Link, Navigate, useParams } from 'react-router';
 
+import { useReport } from './book-report-data';
 import { addDays, lastWeeks, weekDays, weekStart } from './components/period-nav/periods';
 import { Button } from './components/ui/button';
 import { Spinner } from './components/ui/spinner';
@@ -11,24 +12,16 @@ import { LoadFailed } from './load-failed';
 import { useSettledError } from './settled-error';
 import { isDate } from './week-dates';
 
-// #235: the Week and 12-week views of the day log. They read the same records: the journal entries
-// (GET /api/journal with from and to) and, for the week, the items completed on each day (the calendar).
+// #235, #273: the Week and 12-week views. They read the weekly book reports (GET /api/book-reports) and, for
+// the week, the items completed on each day (the calendar).
 
-type Entry = { date: string; title: string | null; body: string };
-type EntryRange = { entries: Entry[] };
+type ReportSummary = { weekStart: string; bookTitle: string };
 type DoneItem = { id: number; category: string; title: string; completedDate: string | null };
 
 const excerpt = (body: string) => {
   const line = body.split('\n', 1)[0] ?? '';
   return line.length > 120 ? `${line.slice(0, 120)}…` : line;
 };
-
-function useEntries(from: string, to: string) {
-  return useApiQuery<EntryRange>(
-    apiKey('/api/journal', 'range', from, to),
-    `/api/journal?from=${from}&to=${to}&limit=100`,
-  );
-}
 
 /** The items completed in the week: its days can fall in two months, so the calendar is read for each. */
 function useDoneItems(from: string, to: string) {
@@ -77,11 +70,11 @@ function WeekNav({ start, today, path }: { start: string; today: string; path: s
 
 export function Week({
   path,
-  dayPath,
+  reportPath,
   bucketListPath,
 }: {
   path: string;
-  dayPath: string;
+  reportPath: string;
   bucketListPath: string;
 }) {
   const { date } = useParams();
@@ -89,13 +82,12 @@ export function Week({
   const start = weekStart(date !== undefined && isDate(date) ? date : today);
   const days = weekDays(start);
   const last = days[6];
-  const entries = useEntries(start, last);
+  const report = useReport(start);
   const done = useDoneItems(start, last);
-  const entriesError = useSettledError(entries);
+  const reportError = useSettledError(report);
   // The address always names the Sunday that starts the week.
   if (date !== start) return <Navigate to={`${path}/${start}`} replace />;
 
-  const byDay = new Map((entries.data?.entries ?? []).map((entry) => [entry.date, entry]));
   const doneByDay = new Map<string, DoneItem[]>();
   for (const item of done.items) {
     const day = item.completedDate;
@@ -110,34 +102,51 @@ export function Week({
       <p className="text-body-sm text-muted-foreground">
         {formatDate(start)} to {formatDate(last)}
       </p>
-      {entriesError ? (
+      {reportError ? (
         <LoadFailed
-          cause={entriesError}
+          cause={reportError}
           reload={async () => {
-            await entries.refetch();
+            await report.refetch();
           }}
         />
       ) : null}
-      {entries.data && (done.ready || done.failed) ? (
+      {report.data !== undefined ? (
+        <section
+          aria-labelledby="week-report"
+          className="flex flex-col gap-1 rounded-md border px-3 py-2"
+        >
+          <h2 id="week-report" className="text-body-sm font-medium">
+            Book report
+          </h2>
+          {report.data ? (
+            <Link
+              to={`${reportPath}/${start}`}
+              className="flex flex-col gap-1 underline-offset-4 hover:underline"
+            >
+              <span className="text-body-sm wrap-anywhere">{report.data.bookTitle}</span>
+              <span className="text-caption wrap-anywhere text-muted-foreground">
+                {excerpt(report.data.body)}
+              </span>
+            </Link>
+          ) : (
+            <Link
+              to={`${reportPath}/${start}`}
+              className="text-body-sm underline-offset-4 hover:underline"
+            >
+              No report this week. Write it
+            </Link>
+          )}
+        </section>
+      ) : reportError ? null : (
+        <Spinner label="Loading the week" />
+      )}
+      {report.data !== undefined && (done.ready || done.failed) ? (
         <ol aria-label="Days of the week" className="flex flex-col gap-2">
           {days.map((day) => {
-            const entry = byDay.get(day);
             const items = doneByDay.get(day) ?? [];
             return (
               <li key={day} className="flex flex-col gap-1 rounded-md border px-3 py-2">
-                <Link
-                  to={`${dayPath}/${day}`}
-                  className="text-body-sm font-medium underline-offset-4 hover:underline"
-                >
-                  {formatDate(day)}
-                </Link>
-                {entry ? (
-                  <span className="text-body-sm wrap-anywhere">
-                    {entry.title ?? excerpt(entry.body)}
-                  </span>
-                ) : (
-                  <span className="text-caption text-muted-foreground">No entry</span>
-                )}
+                <span className="text-body-sm font-medium">{formatDate(day)}</span>
                 {items.length > 0 ? (
                   <ul aria-label={`Done on ${day}`} className="flex flex-col">
                     {items.map((item) => (
@@ -152,14 +161,14 @@ export function Week({
                       </li>
                     ))}
                   </ul>
-                ) : null}
+                ) : (
+                  <span className="text-caption text-muted-foreground">Nothing completed</span>
+                )}
               </li>
             );
           })}
         </ol>
-      ) : entriesError ? null : (
-        <Spinner label="Loading the week" />
-      )}
+      ) : null}
     </div>
   );
 }
@@ -171,11 +180,18 @@ export function TwelveWeeks({ path, weekPath }: { path: string; weekPath: string
   const weeks = lastWeeks(valid ? date : today, 12);
   const first = weeks[0];
   const lastStart = weeks[11];
-  const entries = useEntries(first, addDays(lastStart, 6));
-  const loadError = useSettledError(entries);
+  const from = first;
+  const to = addDays(lastStart, 6);
+  const reports = useApiQuery<{ reports: ReportSummary[] }>(
+    apiKey('/api/book-reports', 'range', from, to),
+    `/api/book-reports?from=${from}&to=${to}`,
+  );
+  const loadError = useSettledError(reports);
   if (date !== undefined && !valid) return <Navigate to={path} replace />;
 
-  const written = new Set((entries.data?.entries ?? []).map((entry) => entry.date));
+  const titles = new Map(
+    (reports.data?.reports ?? []).map((row) => [row.weekStart, row.bookTitle]),
+  );
   return (
     <div className="flex flex-col gap-4">
       <nav aria-label="12 weeks" className="flex flex-wrap items-center gap-2">
@@ -201,14 +217,14 @@ export function TwelveWeeks({ path, weekPath }: { path: string; weekPath: string
         <LoadFailed
           cause={loadError}
           reload={async () => {
-            await entries.refetch();
+            await reports.refetch();
           }}
         />
       ) : null}
-      {entries.data ? (
+      {reports.data ? (
         <ol aria-label="Weeks" className="flex flex-col gap-2">
           {[...weeks].reverse().map((start) => {
-            const count = weekDays(start).filter((day) => written.has(day)).length;
+            const title = titles.get(start);
             return (
               <li key={start}>
                 <Link
@@ -218,8 +234,8 @@ export function TwelveWeeks({ path, weekPath }: { path: string; weekPath: string
                   <span className="text-body-sm font-medium">
                     {formatDate(start)} to {formatDate(addDays(start, 6))}
                   </span>
-                  <span className="text-caption text-muted-foreground">
-                    {count} of 7 days written
+                  <span className="text-caption wrap-anywhere text-muted-foreground">
+                    {title === undefined ? 'No report' : `Report: ${title}`}
                   </span>
                 </Link>
               </li>

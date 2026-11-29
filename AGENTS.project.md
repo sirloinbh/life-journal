@@ -13,4 +13,5 @@ This file holds rules that apply only to life-journal. The shared instructions a
 
 ## Service rules
 
-- None yet. When a domain rule that applies only to this project comes up, write it here.
+- **Start page (user decision, epic #261, #273):** the app opens on the weekly book report (`/` goes to `/book-report/<this week's Sunday>`), and "Book report" is the first menu item. This replaces the day log as the start page of the shared menu rule (project-standards#1128). The Week and 12 weeks views read book reports, not diary entries. If a central screen check or UX audit objects, open an issue in `sirloinbh/project-standards` for an exception; do not edit the managed `.standards` files here.
+- When another domain rule that applies only to this project comes up, write it here.
