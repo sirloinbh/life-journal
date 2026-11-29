@@ -1,7 +1,8 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useId, useRef, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 
+import { type Report, reportKey, useReport } from './book-report-data';
 import { Button } from './components/ui/button';
 import { ConfirmDialog } from './components/ui/confirm-dialog';
 import { Input } from './components/ui/input';
@@ -10,7 +11,7 @@ import { NativeSelect } from './components/ui/native-select';
 import { Notice } from './components/ui/notice';
 import { Spinner } from './components/ui/spinner';
 import { Textarea } from './components/ui/textarea';
-import { RequestError, requestJson } from './lib/api';
+import { RequestError } from './lib/api';
 import { formatDate, serviceToday } from './lib/format';
 import { NextIcon, PreviousIcon } from './lib/icons';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
@@ -23,35 +24,10 @@ import { isDate, shiftWeeks, weekStartOf } from './week-dates';
 // 200 characters, plain text up to 20,000 characters, an optional reading item, and no week after the
 // current one.
 
-type Report = {
-  weekStart: string;
-  itemId: number | null;
-  bookTitle: string;
-  body: string;
-  createdAt: string;
-  updatedAt: string;
-};
 type ReadingItems = { items: { id: number; title: string }[] };
 
 const MAX_TITLE_LENGTH = 200;
 const MAX_LENGTH = 20_000;
-
-const reportKey = (week: string) => apiKey('/api/book-reports', 'report', week);
-
-/** The report of a week, or null when that week has none (the server answers 404). */
-function useReport(week: string) {
-  return useQuery<Report | null, RequestError>({
-    queryKey: reportKey(week),
-    queryFn: async ({ signal }) => {
-      try {
-        return await requestJson<Report>(`/api/book-reports/${week}`, { signal });
-      } catch (cause) {
-        if (cause instanceof RequestError && cause.status === 404) return null;
-        throw cause;
-      }
-    },
-  });
-}
 
 function WeekNav({ week, thisWeek, path }: { week: string; thisWeek: string; path: string }) {
   const previous = shiftWeeks(week, -1);

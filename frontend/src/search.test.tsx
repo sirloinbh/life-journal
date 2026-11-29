@@ -29,6 +29,9 @@ test('a word from a saved record shows the record in the search and opens it', a
           }),
         );
       }
+      if (path.startsWith('/api/book-reports/')) {
+        return Promise.resolve(json({ error: 'Book report not found' }, 404));
+      }
       return Promise.resolve(json({}));
     }),
   );
