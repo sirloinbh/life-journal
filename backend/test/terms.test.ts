@@ -103,7 +103,7 @@ const FILLED_DOMAINS = {
     kept: ['whisky-single-malt', 'whisky-cask-strength'],
   },
   literature: {
-    count: 50,
+    count: 150,
     ranges: {
       Genres: 'literature-short-story',
       Narration: 'literature-omniscient',
