@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import type { Pool } from 'pg';
 
 import { createApp } from '../src/app.js';
+import { LEVEL_TABLES } from '../src/standard/level.js';
 import { withApi } from './standard/api.js';
 
 const item = (id: number, fields: Record<string, unknown> = {}) => ({
@@ -150,7 +151,8 @@ function fakePool(fail?: { code: string; constraint?: string }) {
       const first = sql.trim().split(/\s+/).slice(0, 3).join(' ');
       asked.push(first);
       if (fail && first.startsWith('INSERT INTO items')) throw Object.assign(new Error('x'), fail);
-      return { rows: [] };
+      // The Level restore counts its rows before it replaces them.
+      return { rows: first.startsWith('SELECT count(*)') ? [{ n: 0 }] : [] };
     },
     release: () => asked.push('release'),
   };
@@ -207,6 +209,21 @@ test('a valid file replaces every record in one transaction and answers the coun
   ]);
 });
 
+test('a file with a Level section restores it in the same transaction', async () => {
+  const { pool, asked } = fakePool();
+  const tables = Object.fromEntries(LEVEL_TABLES.map((table) => [table, []]));
+  await withApi(createApp(pool), async (call) => {
+    const { status, data } = await call('/api/restore', {
+      method: 'POST',
+      body: { ...exportFile(), level: { version: 1, tables } },
+    });
+    assert.equal(status, 200);
+    assert.equal((data.restored as { level: { restored: boolean } }).level.restored, true);
+  });
+  assert.ok(asked.some((sql) => sql.startsWith('LOCK TABLE goal_settings')));
+  assert.equal(asked.at(-2), 'COMMIT');
+});
+
 test('a version-1 file from before quotes, logs, and the audit log restores with none of them', async () => {
   const { pool } = fakePool();
   const older = exportFile();
@@ -255,6 +272,12 @@ const refused: [string, unknown, RegExp, string][] = [
     'tables.learned_terms',
   ],
   ['an unknown table', exportFile({ photos: [] }), /tables/, 'tables'],
+  [
+    'a Level section of another version',
+    { ...exportFile(), level: { version: 9, tables: {} } },
+    /Level backup version is not supported/,
+    'level.version',
+  ],
   [
     'an unknown column',
     exportFile({ items: [item(1, { mood: 'happy' })] }),

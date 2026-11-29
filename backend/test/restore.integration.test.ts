@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import { readExport } from '../src/export.js';
 import { exportFile, replaceRecords } from '../src/restore.js';
+import { LEVEL_TABLES, readLevelView } from '../src/standard/level.js';
 import { testPool } from './helpers.js';
 
 const url = process.env.TEST_DATABASE_URL;
@@ -101,7 +102,8 @@ second line', 12, '메모', '2026-11-21 10:00:00.000007+09', now())`,
       await client.query('DELETE FROM items');
       await client.query('DELETE FROM audit_log');
       await client.query('DELETE FROM essays');
-      const restored = await replaceRecords(client, file);
+      const { level: levelSummary, ...restored } = await replaceRecords(client, file);
+      assert.equal(levelSummary?.restored, true);
       assert.deepEqual(restored, {
         items: before.tables.items.length,
         item_quotes: before.tables.item_quotes.length,
@@ -164,6 +166,107 @@ second line', 12, '메모', '2026-11-21 10:00:00.000007+09', now())`,
         for (const table of tables) {
           await client.query(
             `SELECT setval(${sequence(table)}, GREATEST((SELECT max(id) FROM ${table}), $1::bigint, 1))`,
+            [started.get(table) ?? 0],
+          );
+        }
+      } finally {
+        client.release();
+      }
+    }
+  },
+);
+
+// The Level data (project-standards#1283) travels in the optional `level` section of the file.
+test(
+  'the Level data restores into an empty database with the same view, a file without the section leaves it, a broken section is refused',
+  { skip: !url },
+  async (t) => {
+    const pool = testPool();
+    t.after(() => pool.end());
+    const client = await pool.connect();
+    const sequenced = LEVEL_TABLES.filter((table) => table !== 'goal_settings');
+    const started = new Map<string, number>();
+    try {
+      for (const table of sequenced) {
+        const { rows } = await client.query<{ value: number }>(
+          `SELECT COALESCE(pg_sequence_last_value(pg_get_serial_sequence('${table}', 'id')::regclass), 0) AS value`,
+        );
+        started.set(table, rows[0].value);
+      }
+      await client.query('BEGIN');
+      await client.query(
+        `LOCK TABLE items, item_quotes, item_logs, learned_terms, audit_log, journal_entries,
+           journal_entry_items, notion_pages, essays, book_reports, ${LEVEL_TABLES.join(', ')} IN EXCLUSIVE MODE`,
+      );
+      for (const table of [...LEVEL_TABLES].reverse()) await client.query(`DELETE FROM ${table}`);
+      // Made-up numbers: a "Lift total" metric from 100 to 210 kg.
+      await client.query(
+        "INSERT INTO goal_settings (lv0_start, lv1_start, fixed_on) VALUES ('2020-01-01', '2021-01-01', '2020-01-02')",
+      );
+      const {
+        rows: [metric],
+      } = await client.query<{ id: number }>(
+        `INSERT INTO goal_metrics (key, label, kind, unit, rounding_unit, curve, baseline, final_value)
+         VALUES ('lift', 'Lift total', 'curve', 'kg', 5, 'linear', 100, 210) RETURNING id`,
+      );
+      await client.query(
+        `INSERT INTO level_plans (version, metric_id, level, start_date, end_date, target, items)
+         VALUES (1, $1, 1, '2021-01-01', '2021-04-01', 110, '[]'), (1, $1, 2, '2021-04-01', '2021-07-01', 120, '[]')`,
+        [metric.id],
+      );
+      await client.query(
+        `INSERT INTO level_results (metric_id, level, value, measured_on)
+         VALUES ($1, 1, 112.5, '2021-02-01')`,
+        [metric.id],
+      );
+      await client.query(
+        `INSERT INTO plan_revisions (version, metric_id, level, field, old_value, new_value, reason, revised_on)
+         VALUES (2, $1, 2, 'target', '120', '125', 'Test change', '2021-03-01')`,
+        [metric.id],
+      );
+      await client.query(
+        `INSERT INTO sub_goals (level, title, start_date, deadline, metric_id, target)
+         VALUES (1, 'Test block', '2021-01-01', '2021-02-01', $1, 105)`,
+        [metric.id],
+      );
+      await client.query(
+        "INSERT INTO goal_links (level, target_project, target_level, kind, label) VALUES (1, 'workout-memo', 2, 'related', 'Test link')",
+      );
+
+      const now = new Date('2026-11-26T00:00:00Z');
+      const today = '2021-03-01';
+      const before = await readExport(client, now);
+      assert.equal(before.level.tables.level_results.length, 1);
+      const viewBefore = await readLevelView(client, today);
+      const file = exportFile.parse(JSON.parse(JSON.stringify(before)));
+
+      // Without the section the Level tables stay as they are.
+      const { level: _dropped, ...withoutLevel } = file;
+      const kept = await replaceRecords(client, withoutLevel);
+      assert.equal(kept.level, undefined);
+      assert.deepEqual((await readExport(client, now)).level, before.level);
+
+      // With it, an empty Level database comes back the same.
+      for (const table of [...LEVEL_TABLES].reverse()) await client.query(`DELETE FROM ${table}`);
+      const restored = await replaceRecords(client, file);
+      assert.equal(restored.level?.restored, true);
+      assert.equal(restored.level?.added.level_results, 1);
+      assert.deepEqual((await readExport(client, now)).level, before.level);
+      assert.deepEqual(await readLevelView(client, today), viewBefore);
+
+      // A broken section is refused before anything changes.
+      for (const level of [{ version: 9, tables: {} }, { version: 1 }]) {
+        assert.equal(
+          exportFile.safeParse({ ...JSON.parse(JSON.stringify(before)), level }).success,
+          false,
+        );
+      }
+    } finally {
+      try {
+        await client.query('ROLLBACK');
+        for (const table of sequenced) {
+          await client.query(
+            `SELECT setval(pg_get_serial_sequence('${table}', 'id'), GREATEST((SELECT max(id) FROM ${table}), $1::bigint, 1))`,
             [started.get(table) ?? 0],
           );
         }

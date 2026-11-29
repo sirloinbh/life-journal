@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { EXPORT_TABLES, readExport, toCsv } from '../src/export.js';
+import { LEVEL_TABLES } from '../src/standard/level.js';
 import { parseCsv } from './csv.js';
 import { testPool } from './helpers.js';
 
@@ -87,6 +88,10 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
       assert.equal(file.format, 'life-journal-export');
       assert.equal(file.version, 1);
       assert.equal(file.exportedAt, '2026-11-26T09:00:00.000+09:00');
+
+      // The Level data (project-standards#1283) is one section beside the tables, with every Level table.
+      assert.equal(file.level.version, 1);
+      assert.deepEqual(Object.keys(file.level.tables), [...LEVEL_TABLES]);
 
       // Every row, not only the seeded ones.
       for (const table of [

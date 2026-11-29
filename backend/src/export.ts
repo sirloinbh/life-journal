@@ -5,6 +5,7 @@ import { Router } from 'express';
 import type { Pool, PoolClient } from 'pg';
 
 import { serviceDate } from './standard/http.js';
+import { exportLevel, type LevelBackup } from './standard/level.js';
 
 export const EXPORT_FORMAT = 'life-journal-export';
 export const EXPORT_VERSION = 1;
@@ -112,6 +113,8 @@ export type ExportFile = {
   version: typeof EXPORT_VERSION;
   exportedAt: string;
   tables: Record<ExportTable, Row[]>;
+  /** The Level menu data (project-standards#1283), one section beside `tables`; see docs/export-format.md. */
+  level: LevelBackup;
 };
 
 /** The time in Asia/Seoul with its offset, such as 2026-11-26T09:05:01.123+09:00. Korea has no DST. */
@@ -129,7 +132,14 @@ export async function readExport(db: Pick<PoolClient, 'query'>, now: Date): Prom
     const { rows } = await db.query<Row>(table.sql);
     tables[name] = rows;
   }
-  return { format: EXPORT_FORMAT, version: EXPORT_VERSION, exportedAt: seoulTime(now), tables };
+  const level = await exportLevel(db);
+  return {
+    format: EXPORT_FORMAT,
+    version: EXPORT_VERSION,
+    exportedAt: seoulTime(now),
+    tables,
+    level,
+  };
 }
 
 // One snapshot, so the tables of a file agree with each other even while a record changes.
