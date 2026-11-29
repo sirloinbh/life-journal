@@ -52,6 +52,7 @@ import {
   reviewProblem,
   usedNames,
 } from './items';
+import { ItemsExcel } from './items-excel';
 import { RequestError } from './lib/api';
 import { serviceToday } from './lib/format';
 import { useApiMutation } from './lib/query';
@@ -761,6 +762,7 @@ export function BucketList({ path }: { path: string }) {
   return (
     <div className="flex flex-col gap-4">
       <CategoryTabs path={path} tabs={categories} />
+      <ItemsExcel />
       {/* A failed reload keeps the last list on screen, but says so and offers a retry. */}
       {items !== null && loadError ? <LoadFailed cause={loadError} reload={reload} /> : null}
       {items === null ? (
