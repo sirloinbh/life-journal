@@ -9,6 +9,7 @@ import { CATEGORY_KEYS, LOG_CATEGORIES } from './contract.js';
 import { EXPORT_FORMAT, EXPORT_VERSION } from './export.js';
 import { withTransaction } from './standard/db.js';
 import { HttpError, sendError } from './standard/http.js';
+import { levelBackup, restoreLevel } from './standard/level.js';
 
 /** The restore body may be much larger than the 256 kB other routes accept (app.ts skips its parser here). */
 export const RESTORE_PATH = '/api/restore';
@@ -208,6 +209,8 @@ export const exportFile = z
       error: `This app restores export version ${EXPORT_VERSION} only`,
     }),
     exportedAt: z.string(),
+    // The Level menu data (project-standards#1283). A file without it leaves the Level tables unchanged.
+    level: levelBackup.optional(),
     tables: z.strictObject({
       items: z.array(itemRow),
       // Added after the first version-1 files (#217, #214): a file without them has none.
@@ -403,7 +406,10 @@ export async function replaceRecords(client: Pick<PoolClient, 'query'>, file: Ex
          COALESCE((SELECT max(id) FROM ${table}), 1), (SELECT count(*) > 0 FROM ${table}))`,
     );
   }
+  // Replace mode: the file's Level section replaces the Level tables in this same transaction.
+  const level = file.level ? await restoreLevel(client, file.level, 'replace') : undefined;
   return {
+    ...(level ? { level } : {}),
     items: items.length,
     item_quotes: item_quotes.length,
     item_logs: item_logs.length,
