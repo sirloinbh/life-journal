@@ -18,7 +18,7 @@ import { type Health, healthText } from './health';
 import { ItemsTable } from './items-table';
 import { Journal } from './journal';
 import { TwelveWeeks, Week } from './journal-weeks';
-import { CalendarIcon, DashboardIcon, DayLogIcon, EditIcon, SettingsIcon } from './lib/icons';
+import { CalendarIcon, DashboardIcon, EditIcon, SettingsIcon } from './lib/icons';
 import { createQueryClient } from './lib/query';
 import { searchContent } from './search-content';
 import { AccountActions, SignInGate } from './sign-in';
@@ -44,10 +44,10 @@ const pages = {
   settings: '/settings',
 } as const;
 
-// Main menu (LNB) items, in display order (central rule, #1128): the day log, the other
-// pages, Dashboard (with the Week and 12 weeks views), Settings. The day log is the start page: `/` opens it, and it lives at /journal/<date>.
+// Main menu (LNB) items, in display order: the book report, the other pages, Dashboard (with the Week and
+// 12 weeks views), Settings. The book report is the start page (user decision on #273, replacing the day log
+// of the shared rule #1128, see AGENTS.project.md): `/` opens this week's report at /book-report/<Sunday>.
 const nav: NavItem[] = [
-  { to: pages.journal, label: 'Day log', icon: DayLogIcon },
   { to: pages.bookReport, label: 'Book report', icon: BookMarked },
   { to: pages.essays, label: 'Essays', icon: EditIcon },
   { to: pages.documents, label: 'Documents', icon: FileText },
@@ -142,6 +142,14 @@ function MovedTo({ to }: { to: string }) {
   return <Navigate to={date ? `${to}/${date}` : to} replace />;
 }
 
+// The bare /journal address moves to the book report (#273). A dated day-log address still opens the old page
+// until the diary is removed (#274).
+function OldDayLog() {
+  const { date } = useParams();
+  if (!date) return <Navigate to={pages.bookReport} replace />;
+  return <Journal path={pages.journal} bucketListPath={pages.bucketList} />;
+}
+
 /** `queryClient` is for tests, which use one without retries; the app makes its own once (#158). */
 export function App({ queryClient }: { queryClient?: QueryClient }) {
   const health = useHealth();
@@ -157,7 +165,7 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
             searchContent={searchContent}
           >
             <Routes>
-              <Route path={pages.start} element={<Navigate to={pages.journal} replace />} />
+              <Route path={pages.start} element={<Navigate to={pages.bookReport} replace />} />
               <Route path={pages.overview} element={<Navigate to={pages.week} replace />} />
               <Route
                 path={`${pages.bucketList}/:category?`}
@@ -187,7 +195,7 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
                 path={`${pages.journal}/:date?`}
                 element={
                   <Page title="Day log" health={health}>
-                    <Journal path={pages.journal} bucketListPath={pages.bucketList} />
+                    <OldDayLog />
                   </Page>
                 }
               />
@@ -205,7 +213,7 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
                   <DashboardPage health={health}>
                     <Week
                       path={pages.week}
-                      dayPath={pages.journal}
+                      reportPath={pages.bookReport}
                       bucketListPath={pages.bucketList}
                     />
                   </DashboardPage>
