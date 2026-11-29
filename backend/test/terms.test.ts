@@ -113,7 +113,7 @@ const FILLED_DOMAINS = {
     kept: ['literature-foreshadowing', 'literature-point-of-view'],
   },
   movie: {
-    count: 50,
+    count: 150,
     ranges: {
       Shooting: 'movie-close-up',
       Editing: 'movie-cross-cutting',
