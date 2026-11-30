@@ -1,4 +1,4 @@
-# Review and Journal App PostgreSQL
+# Life Journal PostgreSQL
 
 PostgreSQL 17. The only source of migrations is `migrations/NNN_<description>.sql`. Follow the central standard's [DB migration rules](https://github.com/sirloinbh/project-standards/blob/main/docs/conventions/database.md).
 
