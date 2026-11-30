@@ -3,7 +3,7 @@ name: life-journal-implementation
 description: Follow the user's issue, numbered branch, implementation with docs, tests, and PR workflow for changes to the sirloinbh life-journal project. Use for code, configuration, documentation, and skill edits; exclude read-only questions and recommendations. Review each PR at most twice with fix commits, split large fixes into new issues, then merge with a merge commit once all required CI checks pass.
 ---
 
-# Review and Journal App implementation procedure
+# Life Journal implementation procedure
 
 This skill applies to changes in `sirloinbh/life-journal`. Do not apply this account, repository, or policy to other projects. Read the project root `AGENTS.md` and the related docs first. Follow the order below: pass automated code review (1 or 2 rounds, more only while blocking findings remain), and finish by merging a PR whose required CI has passed.
 

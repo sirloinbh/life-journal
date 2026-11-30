@@ -3,7 +3,7 @@ name: life-journal-testing
 description: Write or update behavior-focused tests with life-journal implementations and fixes, run them before commits and PR creation or updates, and record actual results. Use with life-journal-implementation; for documentation-only changes validate the changed artifacts instead of adding unrelated app tests.
 ---
 
-# Writing and running tests for the Review and Journal App
+# Writing and running tests for the Life Journal app
 
 Follow the project AGENTS.md and the life-journal-implementation procedure together. This skill sets the standard for writing and running tests. It keeps the issue, branch, docs, and PR steps, and the policy of automated code review after the PR (1 or 2 rounds, more only while blocking findings remain) → merge after CI passes.
 

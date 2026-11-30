@@ -1,4 +1,4 @@
-# Review and Journal App
+# Life Journal
 
 A personal service for recording experiences such as book and movie reviews, diary entries, plays, and concerts. The only user is the owner, and it runs locally without a login.
 

@@ -152,7 +152,7 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
       <BrowserRouter>
         <SignInGate>
           <AppShell
-            appName="Reviews & Diary"
+            appName="Life Journal"
             nav={nav}
             actions={<AccountActions />}
             searchContent={searchContent}
