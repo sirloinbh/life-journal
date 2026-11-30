@@ -1,4 +1,4 @@
-# Review and Journal App specific instructions
+# Life Journal specific instructions
 
 This file holds rules that apply only to life-journal. The shared instructions are in [AGENTS.md](AGENTS.md), which becomes a centrally managed file after the central standards (`sirloinbh/project-standards`) sync. If the two files differ, this file wins.
 

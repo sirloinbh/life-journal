@@ -1,4 +1,4 @@
-// The AI tools of Reviews & Diary (project-standards#711, ADR-0017). shared-ai lists and calls them over
+// The AI tools of Life Journal (project-standards#711, ADR-0017). shared-ai lists and calls them over
 // /internal/tools; standard/tools.ts checks the signed call, the scope, and writes the audit row.
 import { z } from 'zod/v4';
 
