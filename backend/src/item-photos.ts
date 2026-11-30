@@ -97,7 +97,7 @@ export function addPhotoRoutes(router: Router, pool: Pool, storage: PhotoStorage
       if (!contentType) throw new HttpError(400, 'Photos must be JPEG, PNG or WebP files');
       const type = TYPES[contentType];
       const body: unknown = req.body;
-      if (!Buffer.isBuffer(body) || body.length === 0) {
+      if (!(body instanceof Buffer) || body.byteLength === 0) {
         throw new HttpError(400, 'Choose a photo to upload');
       }
       if (!type.matches(body)) {
@@ -120,7 +120,7 @@ export function addPhotoRoutes(router: Router, pool: Pool, storage: PhotoStorage
           const { rows } = await client.query(
             `INSERT INTO item_photos (item_id, object_key, content_type, size_bytes) VALUES ($1, $2, $3, $4)
              RETURNING ${PHOTO_COLUMNS}`,
-            [id, key, contentType, body.length],
+            [id, key, contentType, body.byteLength],
           );
           return rows[0];
         });

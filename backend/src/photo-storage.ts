@@ -7,7 +7,7 @@ import {
   S3Client,
 } from '@aws-sdk/client-s3';
 
-export type StoredPhoto = { body: Buffer; contentType: string };
+type StoredPhoto = { body: Buffer; contentType: string };
 
 export type PhotoStorage = {
   put(key: string, body: Buffer, contentType: string): Promise<void>;
