@@ -1,6 +1,6 @@
 # Managed file. Edit it in sirloinbh/project-standards templates/deploy/deploy/
 [Unit]
-Description=Reviews & Diary weekly restore check of the newest database dump
+Description=Life Journal weekly restore check of the newest database dump
 After=docker.service
 Requires=docker.service
 

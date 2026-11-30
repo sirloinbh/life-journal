@@ -1,6 +1,6 @@
 # Managed file. Edit it in sirloinbh/project-standards templates/deploy/deploy/
 [Unit]
-Description=Reviews & Diary pull-based deployment of origin/main
+Description=Life Journal pull-based deployment of origin/main
 After=network-online.target docker.service
 Wants=network-online.target
 

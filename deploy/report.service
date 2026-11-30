@@ -1,6 +1,6 @@
 # Managed file. Edit it in sirloinbh/project-standards templates/deploy/deploy/
 [Unit]
-Description=Reviews & Diary daily server report for healthchecks.io
+Description=Life Journal daily server report for healthchecks.io
 After=docker.service
 
 [Service]

@@ -1,5 +1,5 @@
 <!-- Managed file. Edit it in sirloinbh/project-standards templates/app/ -->
-# Reviews & Diary Project Instructions
+# Life Journal Project Instructions
 
 A personal service for recording book and film reviews, a diary, and experiences such as plays and concerts. There is one user (me) and no login. Before any public exposure, design private access or authentication first.
 

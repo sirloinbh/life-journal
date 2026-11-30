@@ -1,5 +1,5 @@
 {
-  "centralSha": "f218093dd067d29029bd36d278d53506da1b5c28",
+  "centralSha": "ee1d9460f3d000026e2c1038b0b8ac634ccfd66f",
   "profile": "app",
   "project": "life-journal",
   "files": {
@@ -70,7 +70,7 @@
     },
     ".claude/skills/std-foundation/SKILL.md": {
       "mode": "full",
-      "sha256": "d32306b16281f511144e3a42dda8031ccfb194c7a2b088adeba6bfcac70ef9c5",
+      "sha256": "4bdde58d586c51f5c80e4447e3c8a164e14f5513363af6aa75e7c2d66113928e",
       "source": "templates/app/skills/std-foundation/SKILL.md"
     },
     ".claude/skills/std-git-writing/SKILL.md": {
@@ -90,12 +90,12 @@
     },
     ".claude/skills/std-testing/SKILL.md": {
       "mode": "full",
-      "sha256": "24267186ac82d6b0d8e7307993a8722218774a6e0f766ef7cad7b0e990db416f",
+      "sha256": "05cf3c8a563a4920bdc49d9c5aee6169c26517009351c0e586b984d0d9748507",
       "source": "templates/app/skills/std-testing/SKILL.md"
     },
     ".claude/skills/std-ux-audit/SKILL.md": {
       "mode": "full",
-      "sha256": "df5fe0736b77785052dbf9b2d0eaa27c81cd7cd6f304c6ba8bf6927d350b5f15",
+      "sha256": "530169a5462e56f660b07dca240cc6aae2257648475156852366dc244c3fb620",
       "source": "design-system/delivery/ui/skills/std-ux-audit/SKILL.md.tmpl"
     },
     ".codex/hooks.json": {
@@ -240,7 +240,7 @@
     },
     "AGENTS.md": {
       "mode": "full",
-      "sha256": "3726eca1a816c8800a56c189280fca89dacc65a38cef88eb45f5dfe042c60e8e",
+      "sha256": "59e07096e9b67efd20f70edd682acbac352c5f9d964d6f490d5792fc22feadbd",
       "source": "templates/app/AGENTS.md.tmpl"
     },
     "backend/.gitignore": {
@@ -376,7 +376,7 @@
     },
     "deploy/autodeploy.service": {
       "mode": "full",
-      "sha256": "9f059aa80cc14fbf99d0fb3e09db7f0081115f3ef2e3ab154da4cc837908acdd",
+      "sha256": "7df8a7db63fdfe9eecd8ea3ba2a026ab84d46df90b22f6d713aefdc5839849ac",
       "source": "templates/deploy/deploy/autodeploy.service.tmpl"
     },
     "deploy/autodeploy.sh": {
@@ -391,7 +391,7 @@
     },
     "deploy/backup.service": {
       "mode": "full",
-      "sha256": "d3360d867eee1a4ff52300080458016619719fcb443c07fa04636351fa85a648",
+      "sha256": "19fb1e426ba666b191939e9f6f1d6ee0f42f83054dc1904b5ca8f3e0115a3636",
       "source": "templates/deploy/deploy/backup.service.tmpl"
     },
     "deploy/backup.sh": {
@@ -411,7 +411,7 @@
     },
     "deploy/health.service": {
       "mode": "full",
-      "sha256": "d970b25cb7657dd78bc27146012bb4e872169bc31dc5bee9704bc3db836e927e",
+      "sha256": "9a87de6ed4d212d8e7ddb3a8333ac92cefcfdcb60f30c9fc65442f32a7cd3e99",
       "source": "templates/app/deploy/health.service.tmpl"
     },
     "deploy/health.timer": {
@@ -441,7 +441,7 @@
     },
     "deploy/report.service": {
       "mode": "full",
-      "sha256": "9571562b2883e73e30e7aae3559d17e851092b08b03479f62e66c4de4f45cb13",
+      "sha256": "e32ef4302a79d662b65b5a60ee34e30003a8f7026795557433e2d587de5f08ef",
       "source": "templates/deploy/deploy/report.service.tmpl"
     },
     "deploy/report.sh": {
@@ -456,7 +456,7 @@
     },
     "deploy/restore-check.service": {
       "mode": "full",
-      "sha256": "382c99ed0ad4c9219e6d28e7024dd9b2ac63cdf31dd720ffebe1e7d37e4bd588",
+      "sha256": "56483d3e559c40a8c76ba92b7699a2fa88dbff68fd7c430fd6868d000556eae6",
       "source": "templates/deploy/deploy/restore-check.service.tmpl"
     },
     "deploy/restore-check.timer": {
@@ -543,12 +543,12 @@
     },
     "frontend/public/manifest.webmanifest": {
       "mode": "full",
-      "sha256": "ce6b1deadd7bc834b07cc9975fb2629f58dff7c651bcdb67de1cb287881723d4",
+      "sha256": "a931b491af53ceef4802eb87aa8236e4981732b8e1e83b9783f522143fec559e",
       "source": "templates/app/frontend/public/manifest.webmanifest.tmpl"
     },
     "frontend/public/offline.html": {
       "mode": "full",
-      "sha256": "25c6a6130f376cfc79460cc4b7243cf9cea932d16eec2c2e049c967a3b3d340e",
+      "sha256": "3be5847b90102efb2acd36579b4e5c3bd97f7e81995b17d002074c5de577757c",
       "source": "templates/app/frontend/public/offline.html.tmpl"
     },
     "frontend/public/sw.js": {
@@ -1303,7 +1303,7 @@
     },
     "frontend/src/lib/apps.ts": {
       "mode": "full",
-      "sha256": "c2c8b6ee293566833e28596199b3d85235935a7b577fbb7052d67de49e3fa83e",
+      "sha256": "b9bd47f3fb9aacc6f5ec53355eb8424850fe1560ac489af3356883888f982276",
       "source": "design-system/delivery/ui/frontend/src/lib/apps.ts.tmpl"
     },
     "frontend/src/lib/auth-config.ts": {
@@ -1587,7 +1587,7 @@
     },
     "skills/std-foundation/SKILL.md": {
       "mode": "full",
-      "sha256": "d32306b16281f511144e3a42dda8031ccfb194c7a2b088adeba6bfcac70ef9c5",
+      "sha256": "4bdde58d586c51f5c80e4447e3c8a164e14f5513363af6aa75e7c2d66113928e",
       "source": "templates/app/skills/std-foundation/SKILL.md"
     },
     "skills/std-git-writing/SKILL.md": {
@@ -1607,12 +1607,12 @@
     },
     "skills/std-testing/SKILL.md": {
       "mode": "full",
-      "sha256": "24267186ac82d6b0d8e7307993a8722218774a6e0f766ef7cad7b0e990db416f",
+      "sha256": "05cf3c8a563a4920bdc49d9c5aee6169c26517009351c0e586b984d0d9748507",
       "source": "templates/app/skills/std-testing/SKILL.md"
     },
     "skills/std-ux-audit/SKILL.md": {
       "mode": "full",
-      "sha256": "df5fe0736b77785052dbf9b2d0eaa27c81cd7cd6f304c6ba8bf6927d350b5f15",
+      "sha256": "530169a5462e56f660b07dca240cc6aae2257648475156852366dc244c3fb620",
       "source": "design-system/delivery/ui/skills/std-ux-audit/SKILL.md.tmpl"
     }
   },
