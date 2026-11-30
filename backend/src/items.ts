@@ -14,8 +14,10 @@ import {
   MAX_REVIEW_LINES,
 } from './contract.js';
 import { addLogRoutes, keepLoggedItemInLogCategory } from './item-logs.js';
+import { addPhotoRoutes, deletePhotoObjects } from './item-photos.js';
 import { addQuoteRoutes, keepQuotedItemInReading } from './item-quotes.js';
 import { addExcelRoutes } from './items-excel.js';
+import type { PhotoStorage } from './photo-storage.js';
 import { withTransaction } from './standard/db.js';
 import { HttpError, parseId } from './standard/http.js';
 import { costKrw, date, isStorable, MAX_COST_KRW, score, strictObject } from './validation.js';
@@ -443,7 +445,11 @@ export async function insertItem(db: Db, item: ParsedItem) {
   return rows[0];
 }
 
-export function createItemsRouter(pool: Pool, today: () => string) {
+export function createItemsRouter(
+  pool: Pool,
+  today: () => string,
+  photos: PhotoStorage | null = null,
+) {
   const router = Router();
   // Before '/:id', so 'export.xlsx' is not read as an id.
   addExcelRoutes(router, pool, today);
@@ -559,11 +565,21 @@ export function createItemsRouter(pool: Pool, today: () => string) {
 
   addQuoteRoutes(router, pool);
   addLogRoutes(router, pool, today);
+  addPhotoRoutes(router, pool, photos);
 
   router.delete('/:id', async (req, res) => {
     const id = parseId(req.params.id, 'item');
+    // The photo rows go with the item (ON DELETE CASCADE); their objects in S3 are removed afterwards (#29).
+    const { rows: photoKeys } = await pool.query<{ key: string }>(
+      'SELECT object_key AS key FROM item_photos WHERE item_id = $1',
+      [id],
+    );
     const { rowCount } = await pool.query('DELETE FROM items WHERE id = $1', [id]);
     if (rowCount === 0) throw notFound();
+    await deletePhotoObjects(
+      photos,
+      photoKeys.map(({ key }) => key),
+    );
     res.status(204).end();
   });
 

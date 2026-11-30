@@ -81,6 +81,17 @@ const logRow = z.strictObject({
   updated_at: timestamp,
 });
 
+// Photo list of an item (#29); the pictures stay in S3 and are not in the file. The database checks the key,
+// the type and the size (024).
+const photoRow = z.strictObject({
+  id,
+  item_id: id,
+  object_key: z.string().regex(/^photos\/\d+\/[0-9a-f-]{36}\.(jpg|png|webp)$/, 'Not a photo key'),
+  content_type: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+  size_bytes: z.number().int().min(1).max(5_242_880),
+  created_at: timestamp,
+});
+
 const learnedTermRow = z.strictObject({
   term_id: z.string().min(1).max(200),
   learned_at: timestamp,
@@ -186,6 +197,8 @@ export const exportFile = z
       // Added after the first version-1 files (#217, #214): a file without them has none.
       item_quotes: z.array(quoteRow).default([]),
       item_logs: z.array(logRow).default([]),
+      // Added with the item photos (#29): a file without it has no photo rows.
+      item_photos: z.array(photoRow).default([]),
       learned_terms: z.array(learnedTermRow),
       // Added on 2026-11-26 (#208, option B): a file without it restores an empty history.
       audit_log: z.array(auditRow).default([]),
@@ -206,10 +219,20 @@ export const exportFile = z
     unique(items, (row) => row.id, ctx, 'items');
     unique(item_quotes, (row) => row.id, ctx, 'item_quotes');
     unique(item_logs, (row) => row.id, ctx, 'item_logs');
+    unique(file.tables.item_photos, (row) => row.id, ctx, 'item_photos');
+    unique(file.tables.item_photos, (row) => row.object_key, ctx, 'item_photos');
     unique(learned_terms, (row) => row.term_id, ctx, 'learned_terms');
     const categories = new Map(items.map((row) => [row.id, row.category]));
     belongs(item_quotes, categories, ['reading'], ctx, 'item_quotes', 'Quotes');
     belongs(item_logs, categories, LOG_CATEGORIES, ctx, 'item_logs', 'Logs');
+    belongs(
+      file.tables.item_photos,
+      categories,
+      [...new Set(categories.values())],
+      ctx,
+      'item_photos',
+      'Photos',
+    );
     unique(file.tables.essays, (row) => row.id, ctx, 'essays');
     unique(file.tables.book_reports, (row) => row.id, ctx, 'book_reports');
     unique(file.tables.book_reports, (row) => row.week_start, ctx, 'book_reports');
@@ -241,14 +264,15 @@ const AUDIT_COLUMNS = `id, "at", actor_type, actor_id, client, tool, action, ent
 /** Replaces every record with the file's rows. Runs inside the caller's transaction. */
 export async function replaceRecords(client: Pick<PoolClient, 'query'>, file: ExportInput) {
   const { items, item_quotes, item_logs, learned_terms, audit_log } = file.tables;
-  const { essays, book_reports } = file.tables;
+  const { essays, book_reports, item_photos } = file.tables;
   // Nothing else may write while the tables are replaced. items first, as a cascading DELETE FROM
   // items takes its locks, so the two cannot deadlock.
   await client.query(
-    `LOCK TABLE items, item_quotes, item_logs, learned_terms, audit_log, essays, book_reports IN EXCLUSIVE MODE`,
+    `LOCK TABLE items, item_quotes, item_logs, learned_terms, audit_log, essays, book_reports, item_photos IN EXCLUSIVE MODE`,
   );
   // Children before their parents.
   await client.query('DELETE FROM book_reports');
+  await client.query('DELETE FROM item_photos');
   await client.query('DELETE FROM item_logs');
   await client.query('DELETE FROM item_quotes');
   await client.query('DELETE FROM learned_terms');
@@ -278,6 +302,13 @@ export async function replaceRecords(client: Pick<PoolClient, 'query'>, file: Ex
        id bigint, item_id bigint, logged_on date, rating numeric, note text, cost_krw integer,
        created_at timestamptz, updated_at timestamptz)`,
     [JSON.stringify(item_logs)],
+  );
+  await client.query(
+    `INSERT INTO item_photos (id, item_id, object_key, content_type, size_bytes, created_at) OVERRIDING SYSTEM VALUE
+     SELECT id, item_id, object_key, content_type, size_bytes, created_at FROM jsonb_to_recordset($1::jsonb) AS r(
+       id bigint, item_id bigint, object_key text, content_type text, size_bytes integer,
+       created_at timestamptz)`,
+    [JSON.stringify(item_photos)],
   );
   await client.query(
     `INSERT INTO learned_terms (term_id, learned_at)
@@ -311,6 +342,7 @@ export async function replaceRecords(client: Pick<PoolClient, 'query'>, file: Ex
     'items',
     'item_quotes',
     'item_logs',
+    'item_photos',
     'audit_log',
     'essays',
     'book_reports',
@@ -327,6 +359,7 @@ export async function replaceRecords(client: Pick<PoolClient, 'query'>, file: Ex
     items: items.length,
     item_quotes: item_quotes.length,
     item_logs: item_logs.length,
+    item_photos: item_photos.length,
     learned_terms: learned_terms.length,
     audit_log: audit_log.length,
     essays: essays.length,

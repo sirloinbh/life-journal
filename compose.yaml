@@ -29,6 +29,11 @@ services:
       AUTH_INTERNAL_URL: ${AUTH_INTERNAL_URL:-http://shared-auth-api:3110}
       # shared-ai's public key; /internal/tools is served only when it is set (project-standards docs/ai-tools.md).
       AI_TOOLS_PUBLIC_KEY: ${AI_TOOLS_PUBLIC_KEY:-}
+      # #29: the private S3 bucket of item photos and its key. Without PHOTO_BUCKET the photo calls answer 503.
+      PHOTO_BUCKET: ${PHOTO_BUCKET:-}
+      AWS_REGION: ${AWS_REGION:-ap-northeast-2}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
     networks:
       default: {}
       shared-auth: {}

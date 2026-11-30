@@ -27,6 +27,7 @@ async function scratchPool(t: { after: (fn: () => Promise<void>) => void }) {
     '009_items_check_names.sql',
     '010_item_tags_companions.sql',
     '011_item_quotes.sql',
+    '024_item_photos.sql',
   ]) {
     await setup.query(await migration(file));
   }

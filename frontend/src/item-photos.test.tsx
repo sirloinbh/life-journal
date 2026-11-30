@@ -1,0 +1,155 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, expect, test, vi } from 'vitest';
+
+import { ItemPhotos } from './item-photos';
+import { MAX_PHOTO_BYTES, MAX_PHOTOS_PER_ITEM } from './item-photos-data';
+import type { Item } from './items';
+import { createQueryClient } from './lib/query';
+import { json } from './test/app';
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const item = { id: 5, title: '샤또 마고' } as Item;
+
+type Photo = { id: number; contentType: string; sizeBytes: number };
+
+function fakeApi(initial: Photo[], enabled = true) {
+  let photos = [...initial];
+  const calls: { path: string; method: string; type?: string }[] = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((path: string, init: { method?: string; headers?: Record<string, string> } = {}) => {
+      const method = init.method ?? 'GET';
+      calls.push({ path, method, type: init.headers?.['content-type'] });
+      if (path === '/api/items/5/photos' && method === 'GET') {
+        return Promise.resolve(json({ photos, enabled }));
+      }
+      if (path === '/api/items/5/photos' && method === 'POST') {
+        const photo = { id: photos.length + 10, contentType: 'image/jpeg', sizeBytes: 3 };
+        photos = [...photos, photo];
+        return Promise.resolve(json(photo, 201));
+      }
+      if (method === 'DELETE') {
+        photos = photos.filter(({ id }) => `/api/items/5/photos/${id}` !== path);
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      return Promise.resolve(json({ error: 'Unexpected' }, 500));
+    }),
+  );
+  return calls;
+}
+
+const show = () =>
+  render(
+    <QueryClientProvider
+      client={createQueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <ItemPhotos item={item} />
+    </QueryClientProvider>,
+  );
+
+const file = (name: string, type: string, size = 3) =>
+  new File([new Uint8Array(size)], name, { type });
+
+const pick = (chosen: File) =>
+  fireEvent.change(screen.getByLabelText(/Add a photo/), { target: { files: [chosen] } });
+
+test('the photos of an item are shown as thumbnails and one opens large', async () => {
+  fakeApi([
+    { id: 1, contentType: 'image/jpeg', sizeBytes: 10 },
+    { id: 2, contentType: 'image/png', sizeBytes: 20 },
+  ]);
+  show();
+  const list = await screen.findByRole('list', { name: 'Photos of 샤또 마고' });
+  const images = within(list).getAllByRole('img');
+  expect(images.map((image) => image.getAttribute('src'))).toEqual([
+    '/api/items/5/photos/1',
+    '/api/items/5/photos/2',
+  ]);
+  fireEvent.click(screen.getByRole('button', { name: 'View photo 2 large' }));
+  expect(screen.getByRole('img', { name: '샤또 마고, large' })).toHaveAttribute(
+    'src',
+    '/api/items/5/photos/2',
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Close the large view' }));
+  expect(screen.queryByRole('img', { name: '샤또 마고, large' })).toBeNull();
+});
+
+test('an item without photos says so', async () => {
+  fakeApi([]);
+  show();
+  expect(await screen.findByText('No photos yet.')).toBeInTheDocument();
+});
+
+test('a chosen photo is sent as the raw file with its type and then listed', async () => {
+  const calls = fakeApi([]);
+  show();
+  await screen.findByText('No photos yet.');
+  pick(file('wine.jpg', 'image/jpeg'));
+  await waitFor(() => expect(screen.getByText('Added the photo')).toBeInTheDocument());
+  expect(calls.find(({ method }) => method === 'POST')).toEqual({
+    path: '/api/items/5/photos',
+    method: 'POST',
+    type: 'image/jpeg',
+  });
+  expect(await screen.findByRole('img', { name: '샤또 마고, 1 of 1' })).toBeInTheDocument();
+});
+
+test('a file of another type or over 5 MB is refused before any upload', async () => {
+  const calls = fakeApi([]);
+  show();
+  await screen.findByText('No photos yet.');
+  pick(file('doc.pdf', 'application/pdf'));
+  expect(await screen.findByText('Choose a JPEG, PNG or WebP photo')).toBeInTheDocument();
+  pick(file('big.jpg', 'image/jpeg', MAX_PHOTO_BYTES + 1));
+  expect(await screen.findByText('The photo is larger than 5 MB')).toBeInTheDocument();
+  expect(calls.some(({ method }) => method === 'POST')).toBe(false);
+});
+
+test('the server refusing a photo shows its message', async () => {
+  fakeApi([]);
+  show();
+  await screen.findByText('No photos yet.');
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(json({ error: 'Photo storage is not set up' }, 503))),
+  );
+  pick(file('wine.jpg', 'image/jpeg'));
+  expect(await screen.findByText('Photo storage is not set up')).toBeInTheDocument();
+});
+
+test('a photo is deleted after confirming', async () => {
+  const calls = fakeApi([{ id: 1, contentType: 'image/jpeg', sizeBytes: 10 }]);
+  show();
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete photo 1' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+  await waitFor(() => expect(screen.getByText('Deleted the photo')).toBeInTheDocument());
+  expect(
+    calls.some(({ path, method }) => method === 'DELETE' && path === '/api/items/5/photos/1'),
+  ).toBe(true);
+  expect(await screen.findByText('No photos yet.')).toBeInTheDocument();
+});
+
+test('with photo storage off the screen says so and offers no upload', async () => {
+  fakeApi([], false);
+  show();
+  expect(await screen.findByText(/Photo storage is not set up yet/)).toBeInTheDocument();
+  expect(screen.queryByLabelText(/Add a photo/)).toBeNull();
+});
+
+test('the upload is off once an item has ten photos', async () => {
+  fakeApi(
+    Array.from({ length: MAX_PHOTOS_PER_ITEM }, (_, index) => ({
+      id: index + 1,
+      contentType: 'image/jpeg',
+      sizeBytes: 1,
+    })),
+  );
+  show();
+  expect(await screen.findByLabelText(/Add a photo/)).toBeDisabled();
+  expect(screen.getByText('An item can have 10 photos at most.')).toBeInTheDocument();
+});

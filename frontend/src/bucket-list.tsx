@@ -33,6 +33,7 @@ import { Textarea } from './components/ui/textarea';
 import { ItemLogs } from './item-logs';
 import { ItemNamesField } from './item-names-field';
 import { allItemsKey, fetchAllItems, tablePagesKey } from './item-pages';
+import { ItemPhotos } from './item-photos';
 import { ItemQuotes } from './item-quotes';
 import {
   categories,
@@ -385,6 +386,7 @@ function ItemCard({
   onComplete,
   onQuotes,
   onLogs,
+  onPhotos,
   onReopen,
   onDelete,
 }: {
@@ -393,6 +395,7 @@ function ItemCard({
   onEdit: (event: MouseEvent<HTMLButtonElement>) => void;
   onQuotes: (event: MouseEvent<HTMLButtonElement>) => void;
   onLogs: (event: MouseEvent<HTMLButtonElement>) => void;
+  onPhotos: (event: MouseEvent<HTMLButtonElement>) => void;
   onRate: (event: MouseEvent<HTMLButtonElement>) => void;
   onReview: (event: MouseEvent<HTMLButtonElement>) => void;
   onComplete: (event: MouseEvent<HTMLButtonElement>) => void;
@@ -510,6 +513,15 @@ function ItemCard({
             {logs.many}
           </Button>
         ) : null}
+        {/* #29: photos of the item, kept in S3. */}
+        <Button
+          size="sm"
+          variant="outline"
+          aria-label={`Photos of ${item.title}`}
+          onClick={onPhotos}
+        >
+          Photos
+        </Button>
         <Button size="sm" variant="outline" aria-label={`Edit ${item.title}`} onClick={onEdit}>
           Edit
         </Button>
@@ -535,7 +547,8 @@ type FormModal =
   | { kind: 'rate'; item: Item }
   | { kind: 'review'; item: Item }
   | { kind: 'quotes'; item: Item }
-  | { kind: 'logs'; item: Item };
+  | { kind: 'logs'; item: Item }
+  | { kind: 'photos'; item: Item };
 
 const FORM_TITLES = {
   new: 'Add item',
@@ -545,6 +558,7 @@ const FORM_TITLES = {
   review: 'Review',
   quotes: 'Quotes',
   logs: 'Tastings and visits',
+  photos: 'Photos',
 };
 
 /**
@@ -672,6 +686,7 @@ function CategoryItems({
                 onComplete={(event) => openForm({ kind: 'complete', item }, event)}
                 onQuotes={(event) => openForm({ kind: 'quotes', item }, event)}
                 onLogs={(event) => openForm({ kind: 'logs', item }, event)}
+                onPhotos={(event) => openForm({ kind: 'photos', item }, event)}
                 onReopen={() =>
                   changeFromDialog(async () => {
                     keepSaved(
@@ -725,6 +740,8 @@ function CategoryItems({
             <ItemQuotes key={modal.item.id} item={modal.item} />
           ) : modal.kind === 'logs' ? (
             <ItemLogs key={modal.item.id} item={modal.item} />
+          ) : modal.kind === 'photos' ? (
+            <ItemPhotos key={modal.item.id} item={modal.item} />
           ) : modal.kind === 'complete' ? (
             <CompleteForm item={modal.item} pending={pending} save={save} />
           ) : modal.kind === 'review' ? (

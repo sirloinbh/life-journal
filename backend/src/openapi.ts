@@ -62,7 +62,7 @@ export const operations: Record<string, Operation> = {
     status: [200, 400, 401, 404, 413, 500, 503],
   },
   'DELETE /api/items/:id': {
-    summary: 'Delete an item, with its quotes and logs',
+    summary: 'Delete an item, with its quotes, logs and photos',
     status: [204, 400, 401, 404, 500, 503],
   },
   'GET /api/items/:id/quotes': {
@@ -182,6 +182,25 @@ export const operations: Record<string, Operation> = {
       'Replace every record with a JSON export (docs/export-format.md, up to 100 MB). The whole file is checked first and written in one transaction, so a refused file changes nothing; answers { restored: { items, item_quotes, item_logs, learned_terms, audit_log } }',
     body: ['ExportFile', exportFile],
     status: [200, 400, 401, 413, 500, 503],
+  },
+  'GET /api/items/:id/photos': {
+    summary:
+      'List the photos of an item, oldest first; answers { photos: [{ id, contentType, sizeBytes, createdAt }], enabled } (enabled is false when no photo bucket is set up)',
+    status: [200, 400, 401, 404, 500, 503],
+  },
+  'POST /api/items/:id/photos': {
+    summary:
+      'Add a photo sent as the raw request body: image/jpeg, image/png or image/webp (checked by its bytes too), up to 5 MB, at most 10 per item. The file name is not used; the S3 key is random (photos/<item id>/<uuid>.<ext>). 503 when no photo bucket is set up',
+    status: [201, 400, 401, 404, 413, 500, 503],
+  },
+  'GET /api/items/:id/photos/:photoId': {
+    summary: 'Get the picture of one photo of the item (private cache for a day)',
+    status: [200, 400, 401, 404, 500, 503],
+    produces: 'image/jpeg',
+  },
+  'DELETE /api/items/:id/photos/:photoId': {
+    summary: 'Delete a photo of the item and its object in the bucket',
+    status: [204, 400, 401, 404, 500, 503],
   },
   'GET /api/calendar': {
     summary:

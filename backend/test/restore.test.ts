@@ -85,6 +85,16 @@ const link = (entryId: number, itemId: number, fields: Record<string, unknown> =
   ...fields,
 });
 
+const photo = (id: number, itemId: number, fields: Record<string, unknown> = {}) => ({
+  id,
+  item_id: itemId,
+  object_key: `photos/${itemId}/123e4567-e89b-42d3-a456-42661417400${id}.jpg`,
+  content_type: 'image/jpeg',
+  size_bytes: 1234,
+  created_at: '2026-11-22T14:00:00.000000Z',
+  ...fields,
+});
+
 const notionPage = (id: number, fields: Record<string, unknown> = {}) => ({
   id,
   notion_id: `page${id}`,
@@ -130,6 +140,7 @@ const exportFile = (tables: Record<string, unknown[]> = {}) => ({
     items: [item(1), item(2, { category: 'drink', status: 'done', completed_date: '2026-11-22' })],
     item_quotes: [quote(1, 1)],
     item_logs: [log(1, 2), log(2, 2)],
+    item_photos: [photo(1, 2)],
     learned_terms: [{ term_id: 'wine-tannin', learned_at: '2026-11-20T00:00:00.000004Z' }],
     // A file from before the diary was removed (#274): its two tables are read and dropped.
     journal_entries: [entry(1, '2026-11-22', { title: 'A day' })],
@@ -174,6 +185,7 @@ test('a valid file replaces every record in one transaction and answers the coun
         items: 2,
         item_quotes: 1,
         item_logs: 2,
+        item_photos: 1,
         learned_terms: 1,
         audit_log: 1,
         essays: 1,
@@ -185,6 +197,7 @@ test('a valid file replaces every record in one transaction and answers the coun
     'BEGIN',
     'LOCK TABLE items,',
     'DELETE FROM book_reports',
+    'DELETE FROM item_photos',
     'DELETE FROM item_logs',
     'DELETE FROM item_quotes',
     'DELETE FROM learned_terms',
@@ -194,6 +207,7 @@ test('a valid file replaces every record in one transaction and answers the coun
     'INSERT INTO items',
     'INSERT INTO item_quotes',
     'INSERT INTO item_logs',
+    'INSERT INTO item_photos',
     'INSERT INTO learned_terms',
     'INSERT INTO audit_log',
     'INSERT INTO essays',
@@ -201,6 +215,7 @@ test('a valid file replaces every record in one transaction and answers the coun
     "SELECT setval(pg_get_serial_sequence('items', 'id'),",
     "SELECT setval(pg_get_serial_sequence('item_quotes', 'id'),",
     "SELECT setval(pg_get_serial_sequence('item_logs', 'id'),",
+    "SELECT setval(pg_get_serial_sequence('item_photos', 'id'),",
     "SELECT setval(pg_get_serial_sequence('audit_log', 'id'),",
     "SELECT setval(pg_get_serial_sequence('essays', 'id'),",
     "SELECT setval(pg_get_serial_sequence('book_reports', 'id'),",
@@ -230,6 +245,7 @@ test('a version-1 file from before quotes, logs, and the audit log restores with
   const {
     item_quotes: _quotes,
     item_logs: _logs,
+    item_photos: _photos,
     audit_log: _audit,
     journal_entries: _entries,
     journal_entry_items: _links,
@@ -248,6 +264,7 @@ test('a version-1 file from before quotes, logs, and the audit log restores with
         items: 2,
         item_quotes: 0,
         item_logs: 0,
+        item_photos: 0,
         learned_terms: 1,
         audit_log: 0,
         essays: 0,
@@ -368,6 +385,18 @@ const refused: [string, unknown, RegExp, string][] = [
     'tables.audit_log.0.before',
   ],
   [
+    'a photo of an item missing from the file',
+    exportFile({ item_photos: [photo(1, 99)] }),
+    /tables\.item_photos\.0\.item_id: Item 99 is not in the file/,
+    'tables.item_photos.0.item_id',
+  ],
+  [
+    'a photo with a key that is not one of ours',
+    exportFile({ item_photos: [photo(1, 2, { object_key: '../secret.jpg' })] }),
+    /tables\.item_photos\.0\.object_key: Not a photo key/,
+    'tables.item_photos.0.object_key',
+  ],
+  [
     'the same audit id twice',
     exportFile({ audit_log: [audit(5), audit(5)] }),
     /tables\.audit_log\.1: Duplicate key 5/,
@@ -422,6 +451,7 @@ test('a restore file larger than 256 kB is read, while other routes keep their l
         items: 1500,
         item_quotes: 1,
         item_logs: 0,
+        item_photos: 1,
         learned_terms: 1,
         audit_log: 1,
         essays: 1,

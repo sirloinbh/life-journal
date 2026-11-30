@@ -66,6 +66,12 @@ export const EXPORT_TABLES = {
     sql: `SELECT id, item_id, logged_on, rating::float8 AS rating, note, cost_krw, ${utc('created_at')}, ${utc('updated_at')}
           FROM item_logs ORDER BY id`,
   },
+  // The photo list of each item (#29); the pictures are in S3 and are not part of the file.
+  item_photos: {
+    columns: ['id', 'item_id', 'object_key', 'content_type', 'size_bytes', 'created_at'],
+    sql: `SELECT id, item_id, object_key, content_type, size_bytes, ${utc('created_at')}
+          FROM item_photos ORDER BY id`,
+  },
   learned_terms: {
     columns: ['term_id', 'learned_at'],
     sql: `SELECT term_id, ${utc('learned_at')} FROM learned_terms ORDER BY term_id`,
