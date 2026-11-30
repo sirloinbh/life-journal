@@ -22,7 +22,7 @@ test(
       // Other test files write these tables at the same time; the lock makes them wait until the
       // rollback, so every statement here sees the same rows. Reads still go through.
       await client.query(
-        `LOCK TABLE items, item_quotes, item_logs, learned_terms, audit_log, essays, book_reports IN EXCLUSIVE MODE`,
+        `LOCK TABLE items, item_quotes, item_logs, learned_terms, audit_log, essays, book_reports, item_photos IN EXCLUSIVE MODE`,
       );
       const { rows: inserted } = await client.query<{ id: number }>(
         `INSERT INTO items (category, subtype, title, status, cost_krw, planned_date, completed_date,
@@ -53,6 +53,15 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
       } = await client.query<{ id: number }>(
         `INSERT INTO item_logs (item_id, logged_on, rating, note, cost_krw, created_at, updated_at)
          VALUES ($1, '2026-11-10', 3.5, '두 번째 관람', 90000, '2026-11-10 22:00:00+09', '2026-11-11 08:00:00.25+09')
+         RETURNING id`,
+        [inserted[1].id],
+      );
+      const {
+        rows: [photo],
+      } = await client.query<{ id: number }>(
+        `INSERT INTO item_photos (item_id, object_key, content_type, size_bytes, created_at)
+         VALUES ($1::bigint, 'photos/' || $1::text || '/123e4567-e89b-42d3-a456-426614174000.jpg', 'image/jpeg', 2048,
+           '2026-11-12 09:00:00.000006+09')
          RETURNING id`,
         [inserted[1].id],
       );
@@ -93,11 +102,23 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
       assert.equal(file.level.version, 1);
       assert.deepEqual(Object.keys(file.level.tables), [...LEVEL_TABLES]);
 
+      assert.deepEqual(
+        file.tables.item_photos.find((row) => row.id === photo!.id),
+        {
+          id: photo!.id,
+          item_id: inserted[1].id,
+          object_key: `photos/${inserted[1].id}/123e4567-e89b-42d3-a456-426614174000.jpg`,
+          content_type: 'image/jpeg',
+          size_bytes: 2048,
+          created_at: '2026-11-12T00:00:00.000006Z',
+        },
+      );
       // Every row, not only the seeded ones.
       for (const table of [
         'items',
         'item_quotes',
         'item_logs',
+        'item_photos',
         'learned_terms',
         'book_reports',
         'essays',
@@ -209,6 +230,7 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
         ['items', wish],
         ['item_quotes', file.tables.item_quotes[0]],
         ['item_logs', file.tables.item_logs[0]],
+        ['item_photos', file.tables.item_photos[0]],
         ['book_reports', file.tables.book_reports[0]],
         ['essays', file.tables.essays[0]],
         ['audit_log', file.tables.audit_log[0]],

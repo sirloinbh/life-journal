@@ -21,6 +21,7 @@ test(
       'items',
       'item_quotes',
       'item_logs',
+      'item_photos',
       'book_reports',
       'audit_log',
       'essays',
@@ -38,7 +39,7 @@ test(
       // Other test files write these tables at the same time; the lock makes them wait until the
       // rollback, so every statement here sees the same rows. Reads still go through.
       await client.query(
-        `LOCK TABLE items, item_quotes, item_logs, learned_terms, audit_log, essays, book_reports IN EXCLUSIVE MODE`,
+        `LOCK TABLE items, item_quotes, item_logs, learned_terms, audit_log, essays, book_reports, item_photos IN EXCLUSIVE MODE`,
       );
       const { rows: seeded } = await client.query<{ id: number }>(
         `INSERT INTO items (category, subtype, title, status, cost_krw, planned_date, completed_date,
@@ -62,6 +63,11 @@ second line', 12, '메모', '2026-11-21 10:00:00.000007+09', now())`,
       await client.query(
         `INSERT INTO item_logs (item_id, logged_on, rating, note, cost_krw, created_at, updated_at)
          VALUES ($1, '2026-11-10', 3.5, '두 번째 잔', 30000, '2026-11-10 22:00:00+09', now())`,
+        [seeded[2].id],
+      );
+      await client.query(
+        `INSERT INTO item_photos (item_id, object_key, content_type, size_bytes)
+         VALUES ($1::bigint, 'photos/' || $1::text || '/123e4567-e89b-42d3-a456-426614174001.png', 'image/png', 4096)`,
         [seeded[2].id],
       );
       await client.query(
@@ -92,6 +98,7 @@ second line', 12, '메모', '2026-11-21 10:00:00.000007+09', now())`,
       assert.ok(before.tables.items.length >= 3);
       assert.ok(before.tables.item_quotes.length >= 1);
       assert.ok(before.tables.item_logs.length >= 1);
+      assert.ok(before.tables.item_photos.length >= 1);
       assert.ok(before.tables.audit_log.length >= 1);
       assert.ok(before.tables.essays.length >= 1);
       assert.ok(before.tables.book_reports.length >= 2);
@@ -108,6 +115,7 @@ second line', 12, '메모', '2026-11-21 10:00:00.000007+09', now())`,
         items: before.tables.items.length,
         item_quotes: before.tables.item_quotes.length,
         item_logs: before.tables.item_logs.length,
+        item_photos: before.tables.item_photos.length,
         learned_terms: before.tables.learned_terms.length,
         audit_log: before.tables.audit_log.length,
         essays: before.tables.essays.length,
@@ -146,6 +154,11 @@ second line', 12, '메모', '2026-11-21 10:00:00.000007+09', now())`,
         [item[0].id],
       );
       assert.equal(log[0].id, largest(file.tables.item_logs) + 1);
+      const { rows: photo } = await client.query<{ id: number }>(
+        "INSERT INTO item_photos (item_id, object_key, content_type, size_bytes) VALUES ($1::bigint, 'photos/' || $1::text || '/123e4567-e89b-42d3-a456-426614174002.webp', 'image/webp', 1) RETURNING id",
+        [item[0].id],
+      );
+      assert.equal(photo[0].id, largest(file.tables.item_photos) + 1);
       const { rows: essay } = await client.query<{ id: number }>(
         "INSERT INTO essays (title, written_date) VALUES ('After', '2026-11-27') RETURNING id",
       );

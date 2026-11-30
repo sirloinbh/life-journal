@@ -86,6 +86,15 @@ const quote = {
   updated_at: '2026-11-26T00:00:01.000001Z',
 };
 
+const photo = {
+  id: 1,
+  item_id: 7,
+  object_key: 'photos/1/123e4567-e89b-42d3-a456-426614174000.jpg',
+  content_type: 'image/jpeg',
+  size_bytes: 1234,
+  created_at: '2026-11-26T00:00:04.000004Z',
+};
+
 const audit = {
   id: 9,
   at: '2026-11-26T00:00:03.000003Z',
@@ -137,6 +146,7 @@ test('GET /api/export answers a dated JSON download of every table from one snap
     items: [item],
     item_quotes: [quote],
     item_logs: [log],
+    item_photos: [photo],
     learned_terms: [{ term_id: 'wine-tannin', learned_at: '2026-11-20T01:02:03.000004Z' }],
     book_reports: [bookReport],
     essays: [essay],
@@ -158,6 +168,7 @@ test('GET /api/export answers a dated JSON download of every table from one snap
       items: [item],
       item_quotes: [quote],
       item_logs: [log],
+      item_photos: [photo],
       learned_terms: [{ term_id: 'wine-tannin', learned_at: '2026-11-20T01:02:03.000004Z' }],
       book_reports: [bookReport],
       essays: [essay],
@@ -174,6 +185,7 @@ test('GET /api/export answers a dated JSON download of every table from one snap
     'read items',
     'read item_quotes',
     'read item_logs',
+    'read item_photos',
     'read learned_terms',
     'read book_reports',
     'read essays',
@@ -189,6 +201,7 @@ test('GET /api/export/items.csv answers a dated CSV download of the items', asyn
     items: [item],
     item_quotes: [],
     item_logs: [],
+    item_photos: [],
     learned_terms: [],
     audit_log: [],
   });

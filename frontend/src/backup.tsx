@@ -54,7 +54,8 @@ export function DataBackup() {
           <CardTitle asHeading="h2">Back up records</CardTitle>
           <CardDescription>
             The JSON file holds every record, essay, and learned term; keep it to restore the
-            records later. The CSV file holds the items for a spreadsheet.
+            records later. Photos stay in their S3 bucket; the file keeps only the list. The CSV
+            file holds the items for a spreadsheet.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">

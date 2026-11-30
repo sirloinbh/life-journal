@@ -17,6 +17,7 @@ File name: `life-journal-YYYY-MM-DD.json` (the service date, Asia/Seoul).
     "items": [{ "id": 1, "category": "reading", "...": "..." }],
     "item_quotes": [{ "id": 1, "item_id": 1, "...": "..." }],
     "item_logs": [{ "id": 1, "item_id": 1, "...": "..." }],
+    "item_photos": [{ "id": 1, "item_id": 1, "object_key": "photos/1/<uuid>.jpg", "...": "..." }],
     "learned_terms": [{ "term_id": "wine-tannin", "learned_at": "2026-11-20T00:00:00.000004Z" }],
     "book_reports": [{ "id": 1, "week_start": "2026-11-22", "item_id": 1, "...": "..." }],
     "essays": [{ "id": 1, "title": "On wine", "written_date": "2026-11-20", "...": "..." }],
@@ -73,6 +74,8 @@ Restore replaces the Level tables with the section in the same transaction as th
 
 `item_logs` (ordered by `id`, #214): `id`, `item_id`, `logged_on`, `rating`, `note`, `cost_krw`, `created_at`, `updated_at`. More visits or tastings of an item; `item_id` refers to `items.id`. See `database/migrations/013_item_logs.sql`.
 
+`item_photos` (ordered by `id`, #29): `id`, `item_id`, `object_key`, `content_type`, `size_bytes`, `created_at`. The photo list of an item; `item_id` refers to `items.id`. **The pictures are not in the file**: they stay in the S3 bucket under `object_key` (versioning keeps a deleted one 30 days), so a restore brings the list back and the pictures show again as long as the objects exist. A restore never deletes or writes objects. See `database/migrations/024_item_photos.sql`.
+
 `journal_entries` and `journal_entry_items` (removed, #274): the diary was removed, so the export no longer writes these two tables. A restore still accepts them in an older file and ignores their rows; their contents are not checked and not restored.
 
 `book_reports` (ordered by `id`, #272): `id`, `week_start`, `item_id`, `book_title`, `body`, `created_at`, `updated_at`. One book report per week; `week_start` is the Sunday that starts the week and is unique, `item_id` optionally refers to a `reading` item in `items.id` (`null` when none, or after the item was deleted). See `database/migrations/020_book_reports.sql`.
@@ -95,8 +98,8 @@ Restore replaces the Level tables with the section in the same transaction as th
 
 `POST /api/restore` (Settings › Restore records, #209) takes the JSON file as the request body, up to 100 MB (`backend/src/restore.ts`; every other route keeps the 256 kB limit).
 
-- The whole file is checked before anything changes: `format`, `version` 1, the tables, and every row's fields and types. `item_quotes`, `item_logs`, `audit_log`, `essays`, and `book_reports` may be missing (files made before #217, #214, the 2026-11-26 owner decision on #208, #253, and #272 have none; a missing table restores as empty); `items` and `learned_terms` may not. A quote or log must belong to an item in the file, of a category that takes it (quotes: `reading`; logs: `LOG_CATEGORIES`, now `drink` and `travel`), as the API requires. `journal_entries`, `journal_entry_items` (#274), and `notion_pages` (#275) may be present (older files) and are ignored. Unknown fields and tables are refused, not dropped, so a file from a newer app is never restored with data missing. Two rows with the same key are refused. The answer names the first problems by path, such as `tables.items.2.title: Title must not be empty`.
-- Then, in one transaction: lock the tables (`items` first), delete every row (children first), insert the file's rows with their own ids (`OVERRIDING SYSTEM VALUE`, parents first), and move the id sequences of `items`, `item_quotes`, `item_logs`, `essays`, and `audit_log` past their largest id, so a new row gets the next id. A row the database refuses (a CHECK) rolls everything back and answers 400 with the rule's name.
+- The whole file is checked before anything changes: `format`, `version` 1, the tables, and every row's fields and types. `item_quotes`, `item_logs`, `item_photos`, `audit_log`, `essays`, and `book_reports` may be missing (files made before #217, #214, #29, the 2026-11-26 owner decision on #208, #253, and #272 have none; a missing table restores as empty); `items` and `learned_terms` may not. A quote or log must belong to an item in the file, of a category that takes it (quotes: `reading`; logs: `LOG_CATEGORIES`, now `drink` and `travel`), as the API requires. `journal_entries`, `journal_entry_items` (#274), and `notion_pages` (#275) may be present (older files) and are ignored. Unknown fields and tables are refused, not dropped, so a file from a newer app is never restored with data missing. Two rows with the same key are refused. The answer names the first problems by path, such as `tables.items.2.title: Title must not be empty`.
+- Then, in one transaction: lock the tables (`items` first), delete every row (children first), insert the file's rows with their own ids (`OVERRIDING SYSTEM VALUE`, parents first), and move the id sequences of `items`, `item_quotes`, `item_logs`, `item_photos`, `essays`, and `audit_log` past their largest id, so a new row gets the next id. A row the database refuses (a CHECK) rolls everything back and answers 400 with the rule's name.
 - A restore replaces all data; it never merges (owner decision on #209). The screen shows the counts in the file and asks for confirmation first, and suggests downloading a fresh export before.
 
 ## Adding a column

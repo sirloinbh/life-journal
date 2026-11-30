@@ -8,6 +8,7 @@ import { createCalendarRouter } from './calendar.js';
 import { createEssaysRouter } from './essays.js';
 import { createExportRouter } from './export.js';
 import { createItemsRouter } from './items.js';
+import { type PhotoStorage, photoStorageFromEnv } from './photo-storage.js';
 import { createRestoreRouter, RESTORE_PATH } from './restore.js';
 import { createSearchRouter } from './search.js';
 import { errorHandler, notFound, requestLog, serviceDate } from './standard/http.js';
@@ -24,6 +25,8 @@ export function createApp(
     auth?: express.RequestHandler;
     /** shared-ai's public key (PEM); without it the AI tool routes are off (project-standards#711). */
     toolsPublicKey?: string;
+    /** #29: where item photos are kept. Default: the bucket in PHOTO_BUCKET; null or no bucket turns photos off (503). */
+    photoStorage?: PhotoStorage | null;
   } = {},
 ) {
   const today = options.today ?? (() => serviceDate());
@@ -43,7 +46,9 @@ export function createApp(
     await pool.query('SELECT 1');
     res.json({ ok: true, service: 'life-journal', today: today() });
   });
-  app.use('/api/items', createItemsRouter(pool, today));
+  const photoStorage =
+    options.photoStorage === undefined ? photoStorageFromEnv() : options.photoStorage;
+  app.use('/api/items', createItemsRouter(pool, today, photoStorage));
   app.use('/api/terms', createTermsRouter(pool));
   app.use('/api/export', createExportRouter(pool, today));
   app.use(RESTORE_PATH, createRestoreRouter(pool));
