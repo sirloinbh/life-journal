@@ -1,5 +1,5 @@
 {
-  "centralSha": "ee1d9460f3d000026e2c1038b0b8ac634ccfd66f",
+  "centralSha": "5c9cec69d91dfab45fa504b4411e9dbaddabfe7d",
   "profile": "app",
   "project": "life-journal",
   "files": {
@@ -501,7 +501,7 @@
     },
     "frontend/nginx.conf": {
       "mode": "full",
-      "sha256": "2409c68a6c4faa1b2c5a83578237124656b1149af38797435dc054071dfd578d",
+      "sha256": "cf98c4d6aceec8f98024a056c191cef51f27d9d2603bbae138882d8241af85a2",
       "source": "templates/app/frontend/nginx.conf.tmpl"
     },
     "frontend/package.json": {
