@@ -5,7 +5,7 @@ description: Write or update behavior-focused tests with implementations and fix
 
 <!-- Managed file. Edit it in sirloinbh/project-standards templates/app/skills/std-testing/ -->
 
-# Reviews & Diary Writing and Running Tests
+# Life Journal Writing and Running Tests
 
 Follow the project's `AGENTS.md`, `AGENTS.project.md`, and the [std-implementation](../std-implementation/SKILL.md) procedure together with this skill. This skill sets the standard for writing and running tests. It does not change the issue, branch, docs, and PR procedure or the merge policy. The test tools installed in the project and their locations are in `AGENTS.project.md`.
 

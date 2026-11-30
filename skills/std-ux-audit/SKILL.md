@@ -5,7 +5,7 @@ description: Audit an app's screens for usability and accessibility by using the
 
 <!-- Managed file. Edit it in sirloinbh/project-standards templates/ui/skills/std-ux-audit/ -->
 
-# Reviews & Diary UX and Accessibility Audit
+# Life Journal UX and Accessibility Audit
 
 This is the procedure for using an app's screens yourself in the order of the user's tasks, measuring set metrics, and leaving improvements as issues. The screen rules themselves are in the [design guidelines](https://github.com/sirloinbh/design-system/blob/main/docs/guidelines.md); this skill defines **how to audit against those rules and where to record it**.
 

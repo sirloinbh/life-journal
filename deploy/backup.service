@@ -1,6 +1,6 @@
 # Managed file. Edit it in sirloinbh/project-standards templates/deploy/deploy/
 [Unit]
-Description=Reviews & Diary daily database dump (and S3 copy when configured)
+Description=Life Journal daily database dump (and S3 copy when configured)
 After=docker.service
 Requires=docker.service
 

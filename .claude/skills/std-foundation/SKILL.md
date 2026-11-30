@@ -5,7 +5,7 @@ description: Establish or improve the repeatable development foundation of a sir
 
 <!-- Managed file. Edit it in sirloinbh/project-standards templates/app/skills/std-foundation/ -->
 
-# Reviews & Diary Development Foundation
+# Life Journal Development Foundation
 
 Organize how this app is developed, verified, and operated so it can be repeated. First read `AGENTS.md` and `AGENTS.project.md` at the project root and [std-implementation](../std-implementation/SKILL.md), then work through the steps: issue → numbered branch → implementation and docs record → tests and PR. This skill does not skip the issue and PR procedure, and it does not grant deploy or merge authority.
 
