@@ -92,8 +92,10 @@ export function addPhotoRoutes(router: Router, pool: Pool, storage: PhotoStorage
         .split(';')[0]
         .trim()
         .toLowerCase();
-      if (!(declared in TYPES)) throw new HttpError(400, 'Photos must be JPEG, PNG or WebP files');
-      const type = TYPES[declared as PhotoType];
+      // The type to store is one of our own constants, never the header text itself.
+      const contentType = (Object.keys(TYPES) as PhotoType[]).find((known) => known === declared);
+      if (!contentType) throw new HttpError(400, 'Photos must be JPEG, PNG or WebP files');
+      const type = TYPES[contentType];
       const body: unknown = req.body;
       if (!Buffer.isBuffer(body) || body.length === 0) {
         throw new HttpError(400, 'Choose a photo to upload');
@@ -103,7 +105,7 @@ export function addPhotoRoutes(router: Router, pool: Pool, storage: PhotoStorage
       }
       const key = `photos/${id}/${randomUUID()}.${type.ext}`;
       // The object goes first: a row never points at a missing object. If the row is refused, the object is removed.
-      await storage.put(key, body, declared);
+      await storage.put(key, body, contentType);
       try {
         const created = await withTransaction(pool, async (client) => {
           const item = await client.query('SELECT 1 FROM items WHERE id = $1 FOR SHARE', [id]);
@@ -118,7 +120,7 @@ export function addPhotoRoutes(router: Router, pool: Pool, storage: PhotoStorage
           const { rows } = await client.query(
             `INSERT INTO item_photos (item_id, object_key, content_type, size_bytes) VALUES ($1, $2, $3, $4)
              RETURNING ${PHOTO_COLUMNS}`,
-            [id, key, declared, body.length],
+            [id, key, contentType, body.length],
           );
           return rows[0];
         });
