@@ -56,7 +56,10 @@ test('AI tools: list_items with scopes, signatures and audit rows', { skip }, as
     };
     assert.deepEqual(
       tools.map((t) => [t.name, t.annotations.readOnlyHint]),
-      [['list_items', true]],
+      [
+        ['today_summary', true],
+        ['list_items', true],
+      ],
     );
 
     assert.equal((await call('list_items', null, { q: marker })).status, 401);
