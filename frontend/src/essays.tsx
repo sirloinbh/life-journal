@@ -2,6 +2,7 @@ import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 
+import { Markdown } from './components/markdown/markdown';
 import { Badge } from './components/ui/badge';
 import { Button } from './components/ui/button';
 import { Combobox } from './components/ui/combobox';
@@ -26,7 +27,6 @@ import { CloseIcon } from './lib/icons';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
 import { useNotice } from './lib/use-notice';
 import { LoadFailed } from './load-failed';
-import { Markdown } from './markdown';
 import { useSettledError } from './settled-error';
 
 // #239: essays. The list at /essays and the editor at /essays/<id>. The editor saves a draft by itself a few
@@ -495,7 +495,7 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
         ) : (
           <div aria-label="Preview" role="region" className="min-h-64 rounded-md border p-3">
             {draft.body.trim() ? (
-              <Markdown text={draft.body} />
+              <Markdown>{draft.body}</Markdown>
             ) : (
               <p className="text-body-sm text-muted-foreground">Nothing to preview yet.</p>
             )}
