@@ -2,8 +2,12 @@ import { render } from '@testing-library/react';
 
 import { App } from '../app';
 import { createQueryClient } from '../lib/query';
+import { preloadPages } from '../pages';
 
 // Helpers the screen tests share (#154).
+
+// The pages are lazy chunks (#328); load them once, so a test sees a page the moment it navigates.
+await preloadPages();
 
 /** A fetch answer with a JSON body; `undefined` sends no body, as a 204 does. */
 export const json = (body: unknown, status = 200) =>
