@@ -63,7 +63,8 @@ test('the search asks for the word patterns and answers { results } of content r
   await withApi(pool, async (call) => {
     const { status, data } = await call('/api/search?q=%20Coffee%20beans%20');
     assert.equal(status, 200);
-    assert.deepEqual(asked[0]?.params, [['%Coffee%', '%beans%']]);
+    assert.deepEqual(asked[0]?.params, ['%Coffee%', '%beans%']);
+    assert.match(asked[0]?.text ?? '', /haystack ILIKE \$1 AND haystack ILIKE \$2/);
     assert.match(asked[0]?.text ?? '', /LIMIT 20/);
     assert.deepEqual(data.results, [
       { title: 'Coffee notes', href: '/essays/7', kind: 'content', snippet: 'Beans from Ethiopia' },
