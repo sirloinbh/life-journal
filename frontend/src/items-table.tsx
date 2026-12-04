@@ -2,6 +2,15 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from './components/table/table';
 import { Button } from './components/ui/button';
 import { EmptyState } from './components/ui/empty-state';
 import { Input } from './components/ui/input';
@@ -324,61 +333,60 @@ export function ItemsTable({ bucketListPath }: { bucketListPath: string }) {
           />
         )
       ) : (
-        <div className="overflow-x-auto rounded-md border" role="region" aria-label="Items table">
-          <table className="w-full min-w-[44rem] text-left text-body-sm">
-            <thead className="border-b bg-muted/50">
-              <tr>
-                {COLUMNS.map(({ key, label }) => (
-                  <th
-                    key={key}
-                    scope="col"
-                    className="p-0 font-medium whitespace-nowrap"
-                    aria-sort={
-                      sort === key ? (order === 'asc' ? 'ascending' : 'descending') : undefined
-                    }
+        <Table label="Items table" className="min-w-[44rem]">
+          <TableCaption className="sr-only">Items table</TableCaption>
+          <TableHeader>
+            <TableRow>
+              {COLUMNS.map(({ key, label }) => (
+                <TableHead
+                  key={key}
+                  scope="col"
+                  aria-sort={
+                    sort === key ? (order === 'asc' ? 'ascending' : 'descending') : undefined
+                  }
+                  className="whitespace-nowrap"
+                >
+                  <button
+                    type="button"
+                    className="flex min-h-11 w-full items-center gap-1 px-3 text-left outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    onClick={() => sortBy(key)}
                   >
-                    <button
-                      type="button"
-                      className="flex min-h-11 w-full items-center gap-1 px-3 text-left outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                      onClick={() => sortBy(key)}
-                    >
-                      {label}
-                      {sort === key ? <span aria-hidden>{order === 'asc' ? '↑' : '↓'}</span> : null}
-                    </button>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => (
-                <tr key={item.id} className="border-b last:border-0">
-                  <td className="max-w-64 px-3 py-2 wrap-anywhere">
-                    <Link
-                      to={`${bucketListPath}/${item.category}#${itemAnchor(item.id)}`}
-                      className="underline-offset-4 hover:underline"
-                    >
-                      {item.title}
-                    </Link>
-                  </td>
-                  <td className="px-3 py-2 whitespace-nowrap">
-                    {categories.find(({ key }) => key === item.category)?.label}
-                  </td>
-                  <td className="px-3 py-2 whitespace-nowrap">{STATUS_LABELS[item.status]}</td>
-                  <td className="px-3 py-2 whitespace-nowrap">
-                    {item.costKrw === null ? '' : formatKrw(item.costKrw)}
-                  </td>
-                  <td className="px-3 py-2 whitespace-nowrap">
-                    {item.plannedDate ? formatDate(item.plannedDate) : null}
-                  </td>
-                  <td className="px-3 py-2 whitespace-nowrap">
-                    {item.completedDate ? formatDate(item.completedDate) : null}
-                  </td>
-                  <td className="px-3 py-2 whitespace-nowrap">{item.rating}</td>
-                </tr>
+                    {label}
+                    {sort === key ? <span aria-hidden>{order === 'asc' ? '↑' : '↓'}</span> : null}
+                  </button>
+                </TableHead>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {items.map((item) => (
+              <TableRow key={item.id}>
+                <TableCell>
+                  <Link
+                    to={`${bucketListPath}/${item.category}#${itemAnchor(item.id)}`}
+                    className="underline-offset-4 hover:underline"
+                  >
+                    {item.title}
+                  </Link>
+                </TableCell>
+                <TableCell className="whitespace-nowrap">
+                  {categories.find(({ key }) => key === item.category)?.label}
+                </TableCell>
+                <TableCell className="whitespace-nowrap">{STATUS_LABELS[item.status]}</TableCell>
+                <TableCell className="whitespace-nowrap">
+                  {item.costKrw === null ? '' : formatKrw(item.costKrw)}
+                </TableCell>
+                <TableCell className="whitespace-nowrap">
+                  {item.plannedDate ? formatDate(item.plannedDate) : null}
+                </TableCell>
+                <TableCell className="whitespace-nowrap">
+                  {item.completedDate ? formatDate(item.completedDate) : null}
+                </TableCell>
+                <TableCell className="whitespace-nowrap">{item.rating}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
       {items && items.length > 0 && (hasMore || moreFailure) ? (
         <div className="flex flex-wrap items-center gap-3">
