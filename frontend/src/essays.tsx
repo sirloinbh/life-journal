@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
+import { type FormEvent, useId, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { Markdown } from './components/markdown/markdown';
@@ -25,6 +25,7 @@ import { RequestError, requestJson } from './lib/api';
 import { formatDate } from './lib/format';
 import { CloseIcon } from './lib/icons';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
+import { useAutosave } from './lib/use-autosave';
 import { useNotice } from './lib/use-notice';
 import { LoadFailed } from './load-failed';
 import { useSettledError } from './settled-error';
@@ -367,48 +368,37 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
     () => ({ path: `/api/essays/${essay.id}`, method: 'DELETE' }),
     { invalidate: [listKey, tagsKey] },
   );
-  const dirty = !same(draft, saved);
-  const latest = useRef({ draft, saved, dirty });
-  latest.current = { draft, saved, dirty };
   const deleted = useRef(false);
 
-  const write = async (input: Draft) => {
-    try {
-      const result = await save.mutateAsync(input);
-      client.setQueryData(essayKey(essay.id), result);
-      // Only what was sent counts as saved: text typed while the request ran stays unsaved.
-      setSaved({ ...input, title: result.title });
-      setDraft((current) =>
-        current.title.trim() === input.title.trim() ? { ...current, title: result.title } : current,
-      );
-    } catch (cause) {
-      error(cause);
-    }
+  // Sends the draft; only what was sent counts as saved: text typed while the request ran stays unsaved.
+  const persist = async (input: Draft) => {
+    const result = await save.mutateAsync(input);
+    client.setQueryData(essayKey(essay.id), result);
+    setSaved({ ...input, title: result.title });
+    setDraft((current) =>
+      current.title.trim() === input.title.trim() ? { ...current, title: result.title } : current,
+    );
   };
 
-  // The autosave: a few seconds after the last change, and never while another save is running.
-  useEffect(() => {
-    if (!dirty || save.isPending) return undefined;
-    const timer = setTimeout(() => void write(draft), AUTOSAVE_MS);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `write` only reads this render's values and mutation
-  }, [dirty, draft, save.isPending]);
-
-  // Leaving the page keeps what was typed: the unsaved draft goes out when the editor closes.
-  useEffect(
-    () => () => {
-      const { draft: last, dirty: unsaved } = latest.current;
-      if (unsaved && !deleted.current) {
-        // The cache shows the typed text at once if the essay is opened again before the answer comes.
-        client.setQueryData(essayKey(essay.id), { ...essay, ...last });
-        void requestJson(`/api/essays/${essay.id}`, {
-          method: 'PATCH',
-          body: { ...last, title: last.title.trim() },
-        }).then(() => client.invalidateQueries({ queryKey: essaysKey }));
-      }
+  // The autosave (#329): a few seconds after the last change, never while another save runs.
+  const { dirty, flush } = useAutosave({
+    value: draft,
+    saved,
+    equal: same,
+    save: persist,
+    onError: error,
+    delay: AUTOSAVE_MS,
+    // Leaving the page keeps what was typed: the unsaved draft goes out when the editor closes.
+    onLeave: (last) => {
+      if (deleted.current) return;
+      // The cache shows the typed text at once if the essay is opened again before the answer comes.
+      client.setQueryData(essayKey(essay.id), { ...essay, ...last });
+      void requestJson(`/api/essays/${essay.id}`, {
+        method: 'PATCH',
+        body: { ...last, title: last.title.trim() },
+      }).then(() => client.invalidateQueries({ queryKey: essaysKey }));
     },
-    [client, essay],
-  );
+  });
 
   const change = (patch: Partial<Draft>) => {
     clear();
@@ -432,7 +422,7 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
       className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (dirty && !save.isPending) void write(draft);
+        void flush();
       }}
     >
       <div className="flex flex-col gap-2">
