@@ -1,5 +1,5 @@
 {
-  "centralSha": "1ef99769184152e931fbef13040c1241ccc66dc7",
+  "centralSha": "5b2da49aa86fc51d3c5370bb7ffb2f73972e637b",
   "profile": "app",
   "project": "life-journal",
   "files": {
@@ -301,7 +301,7 @@
     },
     "backend/src/standard/auth.ts": {
       "mode": "full",
-      "sha256": "7cb3e8eb7a319c56d5d89575dbbda06489bc5970b6c8f3ee1f9a1bfa312600e8",
+      "sha256": "25c5e3ae261b48d66f50f4445771ed3c46fd6d48a759fd76c4fd8608856e9db3",
       "source": "templates/app/backend/src/standard/auth.ts"
     },
     "backend/src/standard/db.ts": {
@@ -396,7 +396,7 @@
     },
     "CONTRIBUTING.md": {
       "mode": "full",
-      "sha256": "0c850cc994f1c9e6cf37c8ca50e558c6cb481e9eabea6dacf3d86176035c13ea",
+      "sha256": "0839e21bf3f81a31cd1bebe256f2efb4836efc420ba437f2619cac68bc7d7841",
       "source": "templates/app/CONTRIBUTING.md.tmpl"
     },
     "database/.gitignore": {
@@ -476,7 +476,7 @@
     },
     "deploy/report.sh": {
       "mode": "full",
-      "sha256": "ecb8b951508f03d925cfb3bb57d7f1a517d0184486aeab42e840b0b254ee5d42",
+      "sha256": "fb513817dc8a55d5cb4a3c3436f23e469a360a5b858c7d84b4b04f503e155601",
       "source": "templates/deploy/deploy/report.sh.tmpl"
     },
     "deploy/report.timer": {
