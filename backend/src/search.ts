@@ -38,18 +38,24 @@ export const wordPatterns = (query: string) =>
 
 const flat = (column: string) => `regexp_replace(${column}, '\\s+', ' ', 'g')`;
 
-// Each branch: a sort time, a title, a path, a snippet and the text the words are looked up in.
+// Each branch: a sort time, a title, a path, a snippet and the text the words are looked up in. The text comes from
+// the functions of migration 025, which have trigram indexes.
 const BRANCHES = `
   SELECT created_at AS recorded, title, '/table?q=' AS path, id::text AS key,
          concat_ws(' · ', category, subtype, left(${flat("coalesce(review, '')")}, 100)) AS snippet,
-         concat_ws(' ', title, subtype, review, array_to_string(tags, ' '), array_to_string(companions, ' '),
-           (SELECT string_agg(field.value, ' ') FROM jsonb_each_text(details) AS field)) AS haystack
+         items_search_text(title, subtype, review, tags, companions, details) AS haystack
     FROM items
   UNION ALL
   SELECT updated_at, title, '/essays/' || id, id::text,
          left(${flat('body')}, ${MAX_SNIPPET_LENGTH}),
-         concat_ws(' ', title, body, array_to_string(tags, ' '))
+         essays_search_text(title, body, tags)
     FROM essays`;
+
+/** One `haystack ILIKE $n` per word: a trigram index can answer that, but not `ILIKE ALL (array)` (#330). */
+export const searchSql = (words: number) =>
+  `SELECT title, path, snippet FROM (${BRANCHES}) AS records
+    WHERE ${Array.from({ length: words }, (_, index) => `haystack ILIKE $${index + 1}`).join(' AND ')}
+    ORDER BY recorded DESC, key DESC LIMIT ${MAX_RESULTS}`;
 
 type Row = { title: string; path: string; snippet: string | null };
 
@@ -57,12 +63,8 @@ export function createSearchRouter(pool: Pool) {
   const router = Router();
   router.get('/', async (req, res) => {
     const { q } = searchQuery.parse(req.query);
-    const { rows } = await pool.query<Row>(
-      `SELECT title, path, snippet FROM (${BRANCHES}) AS records
-        WHERE haystack ILIKE ALL ($1::text[])
-        ORDER BY recorded DESC, key DESC LIMIT ${MAX_RESULTS}`,
-      [wordPatterns(q)],
-    );
+    const patterns = wordPatterns(q);
+    const { rows } = await pool.query<Row>(searchSql(patterns.length), patterns);
     res.json({
       results: rows.map((row) => ({
         title:
