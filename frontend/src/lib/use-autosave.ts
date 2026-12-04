@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /** `saved`: nothing to send. `dirty`: changes wait for the timer. `saving`: a request is running. `failed`: the last try failed; the next change starts the timer again. */
-export type AutosaveStatus = 'saved' | 'dirty' | 'saving' | 'failed';
+type AutosaveStatus = 'saved' | 'dirty' | 'saving' | 'failed';
 
 type Options<T> = {
   /** What the person has typed. */
