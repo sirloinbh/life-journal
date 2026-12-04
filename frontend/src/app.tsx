@@ -1,6 +1,6 @@
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BookMarked, BookOpen, ChartLine, ListChecks, Milestone, Table2 } from 'lucide-react';
-import { type ReactNode, Suspense,useEffect, useState } from 'react';
+import { type ReactNode, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router';
 
 import { BookReport } from './book-report';
