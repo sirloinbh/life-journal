@@ -2,6 +2,15 @@ import { CircleCheckBig, Wallet } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from './components/table/table';
 import { Button } from './components/ui/button';
 import { Spinner } from './components/ui/spinner';
 import { StatCard } from './components/ui/stat-card';
@@ -49,8 +58,6 @@ const monthLabel = (month: string) => monthName.format(new Date(`${month}-01T00:
 const categoryLabel = (key: string) =>
   categories.find((category) => category.key === key)?.label ?? key;
 const average = (value: number | null) => (value === null ? 'No ratings' : `${value}/5`);
-
-const cell = 'px-3 py-2 whitespace-nowrap';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const id = `stats-${title.toLowerCase().replaceAll(' ', '-')}`;
@@ -123,92 +130,72 @@ function MonthBars({ months }: { months: YearStats['months'] }) {
 /** The table behind the bars, split by category. */
 function MonthTable({ stats }: { stats: YearStats }) {
   return (
-    <div
-      className="overflow-x-auto rounded-md border"
-      role="region"
-      aria-label="Completed per month and category"
-    >
-      <table className="w-full min-w-[36rem] text-left text-body-sm">
-        <thead className="border-b bg-muted/50">
-          <tr>
-            <th scope="col" className={cell}>
-              Month
-            </th>
-            {stats.categories.map(({ category }) => (
-              <th key={category} scope="col" className={`${cell} text-right`}>
-                {categoryLabel(category)}
-              </th>
-            ))}
-            <th scope="col" className={`${cell} text-right`}>
-              Total
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {stats.months.map(({ month, total, categories: counts }) => (
-            <tr key={month} className="border-b last:border-b-0">
-              <th scope="row" className={`${cell} font-normal`}>
-                {monthLabel(month)}
-              </th>
-              {stats.categories.map(({ category }) => (
-                <td key={category} className={`${cell} text-right tabular-nums`}>
-                  {counts[category] ?? 0}
-                </td>
-              ))}
-              <td className={`${cell} text-right font-medium tabular-nums`}>{total}</td>
-            </tr>
+    <Table label="Completed per month and category" className="min-w-[36rem]">
+      <TableCaption className="sr-only">Completed per month and category</TableCaption>
+      <TableHeader>
+        <TableRow>
+          <TableHead scope="col">Month</TableHead>
+          {stats.categories.map(({ category }) => (
+            <TableHead key={category} scope="col">
+              {categoryLabel(category)}
+            </TableHead>
           ))}
-        </tbody>
-      </table>
-    </div>
+          <TableHead scope="col">Total</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {stats.months.map(({ month, total, categories: counts }) => (
+          <TableRow key={month}>
+            <TableHead scope="row">{monthLabel(month)}</TableHead>
+            {stats.categories.map(({ category }) => (
+              <TableCell key={category}>{counts[category] ?? 0}</TableCell>
+            ))}
+            <TableCell>{total}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }
 
 // Tighter cells, and names and headings that may wrap, so the table fits a phone without scrolling.
 function CategoryTable({ rows }: { rows: CategoryStats[] }) {
   return (
-    <div
-      className="overflow-x-auto rounded-md border"
-      role="region"
-      aria-label="Completed, average rating, and spending by category"
-    >
-      <table className="w-full text-left text-body-sm">
-        <thead className="border-b bg-muted/50">
-          <tr>
-            <th scope="col" className="px-2 py-2">
-              Category
-            </th>
-            <th scope="col" className="px-2 py-2 text-right">
-              Completed
-            </th>
-            <th scope="col" className="px-2 py-2 text-right">
-              Average rating
-            </th>
-            <th scope="col" className="px-2 py-2 text-right">
-              Spending
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.category} className="border-b last:border-b-0">
-              <th scope="row" className="px-2 py-2 font-normal">
-                {categoryLabel(row.category)}
-              </th>
-              <td className="px-2 py-2 text-right whitespace-nowrap tabular-nums">
-                {row.completed}
-              </td>
-              <td className="px-2 py-2 text-right whitespace-nowrap tabular-nums">
-                {average(row.averageRating)}
-              </td>
-              <td className="px-2 py-2 text-right whitespace-nowrap tabular-nums">
-                {formatKrw(row.spendingKrw)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Table label="Completed, average rating, and spending by category">
+      <TableCaption className="sr-only">
+        Completed, average rating, and spending by category
+      </TableCaption>
+      <TableHeader>
+        <TableRow>
+          <TableHead scope="col">Category</TableHead>
+          <TableHead scope="col" numeric>
+            Completed
+          </TableHead>
+          <TableHead scope="col" numeric>
+            Average rating
+          </TableHead>
+          <TableHead scope="col" numeric>
+            Spending
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((row) => (
+          <TableRow key={row.category}>
+            <TableHead scope="row">{categoryLabel(row.category)}</TableHead>
+            <TableCell numeric className="whitespace-nowrap">
+              {row.completed}
+            </TableCell>
+            <TableCell numeric className="whitespace-nowrap">
+              {average(row.averageRating)}
+            </TableCell>
+            <TableCell numeric className="whitespace-nowrap">
+              {formatKrw(row.spendingKrw)}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }
 
