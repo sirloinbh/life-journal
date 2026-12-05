@@ -21,6 +21,7 @@ import {
   ItemsTable,
   LevelPage,
   preloadPages,
+  SharePage,
   Stats,
   TermsStudy,
   TwelveWeeks,
@@ -48,6 +49,8 @@ const pages = {
   terms: '/terms',
   // #300: the long-term goal as levels Lv0 to Lv11 (central module, project-standards#1268).
   level: '/level',
+  // #1318: the phone share sheet opens here (POST handled by the service worker, then a redirect).
+  share: '/share',
   settings: '/settings',
 } as const;
 
@@ -261,6 +264,14 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
                   element={
                     <Page title="Study terms" health={health}>
                       <TermsStudy path={pages.terms} />
+                    </Page>
+                  }
+                />
+                <Route
+                  path={pages.share}
+                  element={
+                    <Page title="Share" health={health}>
+                      <SharePage bucketListPath={pages.bucketList} />
                     </Page>
                   }
                 />

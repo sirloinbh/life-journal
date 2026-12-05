@@ -10,6 +10,7 @@ export const ItemsTable = lazyPage(() => import('./items-table').then((m) => m.I
 export const TwelveWeeks = lazyPage(() => import('./journal-weeks').then((m) => m.TwelveWeeks));
 export const Week = lazyPage(() => import('./journal-weeks').then((m) => m.Week));
 export const LevelPage = lazyPage(() => import('./level/level-page').then((m) => m.LevelPage));
+export const SharePage = lazyPage(() => import('./share-page').then((m) => m.SharePage));
 export const Stats = lazyPage(() => import('./stats').then((m) => m.Stats));
 export const TermsStudy = lazyPage(() => import('./terms-study').then((m) => m.TermsStudy));
 
@@ -23,6 +24,7 @@ const all = [
   TwelveWeeks,
   Week,
   LevelPage,
+  SharePage,
   Stats,
   TermsStudy,
 ];
