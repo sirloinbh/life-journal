@@ -6,7 +6,7 @@ import { calendarQuery } from './calendar.js';
 import { essayInput, essayListQuery, essayPatch } from './essays.js';
 import { logFields, logPatch } from './item-logs.js';
 import { quoteFields, quotePatch } from './item-quotes.js';
-import { itemFields, itemPatch, listQuery } from './items.js';
+import { itemFields, itemPatch, listQuery } from './items-schema.js';
 import { exportFile } from './restore.js';
 import { searchQuery } from './search.js';
 import { levelOperations } from './standard/level.js';

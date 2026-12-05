@@ -5,7 +5,8 @@ import express, { type Router } from 'express';
 import type { Pool } from 'pg';
 
 import { CATEGORIES, type CategoryRule, SCORES } from './contract.js';
-import { COLUMNS, insertItem, parseItem } from './items.js';
+import { parseItem } from './items-schema.js';
+import { COLUMNS, insertItem } from './items-store.js';
 import { withTransaction } from './standard/db.js';
 import { HttpError } from './standard/http.js';
 import { type Cell, readXlsx, type SheetInput, writeXlsx } from './xlsx.js';
