@@ -1,4 +1,4 @@
-import type { Db } from './items.js';
+import type { Db } from './items-store.js';
 
 // The `today_summary` tool (project-standards#1312, docs/ai-tools.md): one day's figures for the home screen.
 // It returns counts and totals only, never a name, title or note a person wrote.

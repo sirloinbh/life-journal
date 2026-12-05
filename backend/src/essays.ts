@@ -2,7 +2,7 @@ import { type Request, type Response, Router } from 'express';
 import type { Pool, PoolClient } from 'pg';
 import { z } from 'zod/v4';
 
-import { tagList } from './items.js';
+import { tagList } from './items-schema.js';
 import { auditContext, writeAudit } from './standard/audit.js';
 import { withTransaction } from './standard/db.js';
 import { HttpError, parseId } from './standard/http.js';

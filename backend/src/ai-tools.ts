@@ -2,7 +2,8 @@
 // /internal/tools; standard/tools.ts checks the signed call, the scope, and writes the audit row.
 import { z } from 'zod/v4';
 
-import { type Db, listItems, listQuery } from './items.js';
+import { listQuery } from './items-schema.js';
+import { type Db, listItems } from './items-store.js';
 import { serviceDate } from './standard/http.js';
 import { defineTool } from './standard/tools.js';
 import { todaySummary } from './today-summary.js';
