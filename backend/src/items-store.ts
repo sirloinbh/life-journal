@@ -23,7 +23,7 @@ const SHARED_COLUMNS = `id, category, subtype, title, status, cost_krw AS "costK
   created_at AS "createdAt", updated_at AS "updatedAt"`;
 export const COLUMNS = `${SHARED_COLUMNS}, companions`;
 
-export const notFound = () => new HttpError(404, 'Item not found');
+const notFound = () => new HttpError(404, 'Item not found');
 
 const SORT_COLUMNS = {
   title: 'title',
