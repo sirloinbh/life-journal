@@ -1,0 +1,140 @@
+import { type FormEvent, useId } from 'react';
+
+import { Label } from '../components/ui/label';
+import { Notice } from '../components/ui/notice';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../components/ui/select';
+import { ItemNamesField } from '../item-names-field';
+import { type Category, type Item, itemFields } from '../items';
+import { useNotice } from '../lib/use-notice';
+import { Field, FormButtons } from './form-parts';
+import { NameSuggestions, SaveItem } from './types';
+
+export function ItemForm({
+  category,
+  item,
+  pending,
+  save,
+  suggestions,
+}: {
+  category: Category;
+  item: Item | null;
+  pending: boolean;
+  save: SaveItem;
+  suggestions: NameSuggestions;
+}) {
+  const id = useId();
+  const { notice, error } = useNotice();
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const fields = itemFields(category, form);
+    try {
+      if (item === null) {
+        await save(null, { category: category.key, ...fields }, 'Saved');
+      } else {
+        const completedDate = form.get('completedDate') || null;
+        const body = item.status === 'done' ? { ...fields, completedDate } : fields;
+        await save(item.id, body, 'Saved');
+      }
+    } catch (cause) {
+      error(cause);
+    }
+  };
+
+  return (
+    <form noValidate className="flex flex-col gap-4" onSubmit={(event) => void submit(event)}>
+      <Field
+        id={`${id}-title`}
+        label="Title"
+        name="title"
+        defaultValue={item?.title}
+        autoComplete="off"
+      />
+      {category.subtypes.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`${id}-subtype`}>Subtype</Label>
+          <Select name="subtype" defaultValue={item?.subtype ?? undefined}>
+            <SelectTrigger id={`${id}-subtype`} className="w-full">
+              <SelectValue placeholder="Choose one" />
+            </SelectTrigger>
+            <SelectContent>
+              {category.subtypes.map(({ value, label }) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      ) : null}
+      {category.fields.map(({ key, label, numeric }) => (
+        <Field
+          key={key}
+          id={`${id}-${key}`}
+          label={`${label} (optional)`}
+          name={`details.${key}`}
+          defaultValue={item?.details[key]}
+          inputMode={numeric ? 'numeric' : undefined}
+          autoComplete="off"
+        />
+      ))}
+      <Field
+        id={`${id}-cost`}
+        label="Cost (KRW, optional)"
+        name="costKrw"
+        defaultValue={item?.costKrw ?? undefined}
+        inputMode="numeric"
+        autoComplete="off"
+      />
+      <Field
+        id={`${id}-planned`}
+        label="Planned date (optional)"
+        name="plannedDate"
+        type="date"
+        defaultValue={item?.plannedDate ?? undefined}
+      />
+      <Field
+        id={`${id}-link`}
+        label={`${category.linkLabel} (optional)`}
+        name="link"
+        defaultValue={item?.link ?? undefined}
+        inputMode="url"
+        autoComplete="off"
+      />
+      <ItemNamesField
+        id={`${id}-tags`}
+        label="Tags (optional)"
+        name="tags"
+        noun="tag"
+        initial={item?.tags ?? []}
+        suggestions={suggestions.tags}
+      />
+      <ItemNamesField
+        id={`${id}-companions`}
+        label="Companions (optional)"
+        name="companions"
+        noun="companion"
+        initial={item?.companions ?? []}
+        suggestions={suggestions.companions}
+      />
+      {item?.status === 'done' ? (
+        <Field
+          id={`${id}-completed`}
+          label="Completed date"
+          name="completedDate"
+          type="date"
+          defaultValue={item.completedDate ?? undefined}
+        />
+      ) : null}
+      <Notice notice={notice} />
+      <FormButtons pending={pending} submitLabel="Save" />
+    </form>
+  );
+}
