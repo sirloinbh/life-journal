@@ -1,5 +1,5 @@
 {
-  "centralSha": "990448ec97d8f431dd528b2ee1671639cbcc9350",
+  "centralSha": "968e2968658f209d5720c996bbf01cc8cc30288d",
   "profile": "app",
   "project": "life-journal",
   "files": {
@@ -145,7 +145,7 @@
     },
     ".github/workflows/ci.yml": {
       "mode": "full",
-      "sha256": "ad76801b4c6e45a47780c115499659d127145670a7b5a223fcd02e60733e604c",
+      "sha256": "4a48d4b5084f78e8d814438e70650952a15910771f371d755b92a479effdd3f0",
       "source": "templates/app/.github/workflows/ci.yml.tmpl"
     },
     ".gitignore": {
