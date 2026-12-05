@@ -1,5 +1,5 @@
 {
-  "centralSha": "1be55be3d2d4933fbc6305700a5e7b545f418ce1",
+  "centralSha": "990448ec97d8f431dd528b2ee1671639cbcc9350",
   "profile": "app",
   "project": "life-journal",
   "files": {
@@ -589,7 +589,7 @@
     },
     "frontend/public/manifest.webmanifest": {
       "mode": "full",
-      "sha256": "a931b491af53ceef4802eb87aa8236e4981732b8e1e83b9783f522143fec559e",
+      "sha256": "a2e81be97a84be6a04fc988f2a5ad1a1267d7c99fa752270db7dbb14b063f8a1",
       "source": "templates/app/frontend/public/manifest.webmanifest.tmpl"
     },
     "frontend/public/offline.html": {
@@ -599,7 +599,7 @@
     },
     "frontend/public/sw.js": {
       "mode": "full",
-      "sha256": "2f1fcd4cc1ff75fe95619ae5a9a86c2a91a4970119a41b4c56b2d8a30477fec7",
+      "sha256": "d7af18e0f8eb84455794655d589907eb415125b05a1d3ab9e5f3a9a55b60f7c2",
       "source": "templates/app/frontend/public/sw.js.tmpl"
     },
     "frontend/public/theme-init.js": {
@@ -1397,6 +1397,11 @@
       "sha256": "1cd5b1b4e56e3590547d3ab9c3154c666d138250ba0906be1c91680e5c2a8977",
       "source": "design-system/delivery/ui/frontend/src/lib/retry-keys.ts"
     },
+    "frontend/src/lib/share-target.ts": {
+      "mode": "full",
+      "sha256": "f2e8602b1b20b05670d327523a7b584d24d24043e9e329a06a32fb7987e85bf2",
+      "source": "templates/share-target/frontend/src/lib/share-target.ts"
+    },
     "frontend/src/lib/theme-config.ts": {
       "mode": "full",
       "sha256": "9808ff9bacdd5acf00e931a87d18b158325c6f9604e7fc6c5375511a04a45d8d",
@@ -1469,7 +1474,7 @@
     },
     "frontend/src/service-worker.test.tsx": {
       "mode": "full",
-      "sha256": "001906baa70c65f2bec7fb2b32882894817fd7f751e7a683cc4b0fd0452582b4",
+      "sha256": "81a91c52b93cff4946c2fe5b4acb018bb8ef29896de5ee68fc65b0f23eec72ea",
       "source": "templates/ui/frontend/src/service-worker.test.tsx"
     },
     "frontend/src/service-worker.ts": {
@@ -1524,7 +1529,7 @@
     },
     "knip.json": {
       "mode": "full",
-      "sha256": "6f40c126f9829f7b6b8a670e48a30492f6372a1835050c6c4e4edd87aa43d31d",
+      "sha256": "b4e9bbd661748f1022efda2b21d82df6605dc8cbd2b8031658a08e1934cb1440",
       "source": "templates/app/knip.json"
     },
     "LICENSE": {
