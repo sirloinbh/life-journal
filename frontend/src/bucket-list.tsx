@@ -9,6 +9,8 @@ import { ReviewForm } from './bucket-list/review-form';
 import { SaveItem } from './bucket-list/types';
 import { useItems, useItemWrites } from './bucket-list/use-items';
 import { CategoryTabs } from './category-tabs';
+import { NoFilterResults } from './components/empty-states/empty-states';
+import { ToggleChips } from './components/toggle-chips/toggle-chips';
 import { Button } from './components/ui/button';
 import {
   Dialog,
@@ -34,7 +36,9 @@ import {
 } from './items';
 import { ItemsExcel } from './items-excel';
 import { RequestError } from './lib/api';
+import { AddIcon } from './lib/icons';
 import { useNotice } from './lib/use-notice';
+import { useUrlParam } from './lib/use-url-param';
 import { LoadFailed } from './load-failed';
 
 type FormModal =
@@ -46,6 +50,12 @@ type FormModal =
   | { kind: 'quotes'; item: Item }
   | { kind: 'logs'; item: Item }
   | { kind: 'photos'; item: Item };
+
+const STATUS_CHIPS = [
+  { value: 'all', label: 'All' },
+  { value: 'wishlist', label: 'Want to do' },
+  { value: 'done', label: 'Done' },
+];
 
 const FORM_TITLES = {
   new: 'Add item',
@@ -90,7 +100,7 @@ function CategoryItems({
   reload: () => Promise<void>;
   update: (change: (current: Item[]) => Item[]) => void;
 }) {
-  const { notice, status, error } = useNotice();
+  const { notice, status: say, error } = useNotice();
   const writes = useItemWrites();
   // The last form stays in `modal` after closing, so the closing animation keeps its content.
   const [modal, setModal] = useState<FormModal>({ kind: 'new' });
@@ -98,7 +108,11 @@ function CategoryItems({
   const [saving, setSaving] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
-  const shown = items.filter((item) => item.category === category.key);
+  const inCategory = items.filter((item) => item.category === category.key);
+  // The status filter is kept in the address (?status=), like the table view filters (#334).
+  const [status, setStatus] = useUrlParam('status');
+  const filter = status === 'wishlist' || status === 'done' ? status : '';
+  const shown = filter ? inCategory.filter((item) => item.status === filter) : inCategory;
   const suggestions = useMemo(
     () => ({ tags: usedNames(items, 'tags'), companions: usedNames(items, 'companions') }),
     [items],
@@ -128,7 +142,7 @@ function CategoryItems({
       keepSaved(saved);
       // The list already shows the saved item, so the form closes without waiting for a full reload.
       void reload();
-      status(done);
+      say(done);
       setFormOpen(false);
     } catch (cause) {
       if (cause instanceof RequestError && cause.status === 404) void reload();
@@ -143,7 +157,7 @@ function CategoryItems({
   const changeFromDialog = async (change: () => Promise<unknown>, done: string) => {
     try {
       await change();
-      status(done);
+      say(done);
     } catch (cause) {
       error(cause);
     }
@@ -154,18 +168,33 @@ function CategoryItems({
     <>
       <div className="flex items-center justify-between gap-4">
         <p className="text-body-sm text-muted-foreground">{itemCount(shown.length)}</p>
-        <Button ref={addButton} onClick={(event) => openForm({ kind: 'new' }, event)}>
+        <Button
+          ref={addButton}
+          className="max-md:hidden"
+          onClick={(event) => openForm({ kind: 'new' }, event)}
+        >
           Add item
         </Button>
       </div>
+      <ToggleChips
+        aria-label="Show"
+        options={STATUS_CHIPS}
+        value={filter || 'all'}
+        onValueChange={(value) => {
+          // Pressing the chosen chip again clears a chip group; the filter then stays on All.
+          if (value) setStatus(value === 'all' ? '' : value);
+        }}
+      />
       <Notice notice={notice} className="wrap-anywhere" />
-      {shown.length === 0 ? (
+      {shown.length === 0 && filter && inCategory.length > 0 ? (
+        <NoFilterResults subject="items" onReset={() => setStatus('')} />
+      ) : shown.length === 0 ? (
         <EmptyState
           title={`No ${category.label} items`}
           description="Use the Add item button to add the first one."
         />
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-3 md:grid md:grid-cols-2 xl:grid-cols-3">
           {shown.map((item) => (
             <li
               key={item.id}
@@ -211,6 +240,16 @@ function CategoryItems({
           ))}
         </ul>
       )}
+      {/* A floating add button on a phone, above the bottom tab bar, so adding stays one tap away on a long list. */}
+      <Button
+        type="button"
+        size="icon"
+        aria-label="Add a new item"
+        className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[var(--z-sticky)] size-14 rounded-full shadow-lg md:hidden"
+        onClick={(event) => openForm({ kind: 'new' }, event)}
+      >
+        <AddIcon aria-hidden className="size-6" />
+      </Button>
       <Dialog
         open={formOpen}
         onOpenChange={(open) => {

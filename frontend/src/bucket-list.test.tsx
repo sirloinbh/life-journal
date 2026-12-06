@@ -975,3 +975,40 @@ test('tags and companions are added, suggested, saved, shown, and removed (#215)
   expect(api.requests.at(-1)?.body).toMatchObject({ tags: ['birthday'], companions: [] });
   await waitFor(() => expect(screen.queryByText('With 아빠')).toBeNull());
 });
+
+test('the status chips filter the items, are kept in the address, and reset from the empty state (#334)', async () => {
+  fakeApi([
+    { category: 'reading', title: '데미안', status: 'wishlist' },
+    { category: 'reading', title: '싯다르타', status: 'done', completedDate: TODAY },
+    { category: 'travel', title: '교토', status: 'wishlist' },
+  ]);
+  openAt('/bucket-list/reading');
+  expect(await screen.findByText('데미안')).toBeInTheDocument();
+  expect(screen.getByText('싯다르타')).toBeInTheDocument();
+  const show = screen.getByRole('radiogroup', { name: 'Show' });
+  fireEvent.click(within(show).getByRole('radio', { name: 'Done' }));
+  await waitFor(() => expect(window.location.search).toBe('?status=done'));
+  expect(screen.queryByText('데미안')).toBeNull();
+  expect(screen.getByText('싯다르타')).toBeInTheDocument();
+  fireEvent.click(within(show).getByRole('radio', { name: 'Want to do' }));
+  await waitFor(() => expect(window.location.search).toBe('?status=wishlist'));
+  expect(screen.getByText('데미안')).toBeInTheDocument();
+  expect(screen.queryByText('싯다르타')).toBeNull();
+  // Another category has no done item: the filter explains it and can be reset.
+  const tabs = screen.getByRole('navigation', { name: 'Category' });
+  fireEvent.click(within(tabs).getByRole('link', { name: 'Travel' }));
+  const travelShow = await screen.findByRole('radiogroup', { name: 'Show' });
+  fireEvent.click(within(travelShow).getByRole('radio', { name: 'Done' }));
+  expect(await screen.findByText('No items match these filters')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
+  expect(await screen.findByText('교토')).toBeInTheDocument();
+  expect(within(travelShow).getByRole('radio', { name: 'All' })).toBeChecked();
+});
+
+test('the floating add button opens the same add dialog as the page button (#334)', async () => {
+  fakeApi();
+  openAt('/bucket-list/reading');
+  await screen.findByRole('button', { name: 'Add item' });
+  const dialog = await openDialog('Add a new item');
+  expect(dialog.getByRole('heading', { name: 'Add item' })).toBeInTheDocument();
+});

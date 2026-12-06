@@ -373,7 +373,8 @@ test('an item title opens that item on the bucket list, scrolled to and focused'
   fireEvent.click(link);
   const item = (await screen.findByRole('heading', { name: /데미안/ })).closest('li');
   await waitFor(() => expect(document.activeElement).toBe(item));
-  expect(scrolled).toEqual([item]);
+  // The chosen category tab also scrolls into view (#334); the item itself scrolls once.
+  expect(scrolled.filter((element) => element === item)).toEqual([item]);
   expect(window.location.pathname + window.location.hash).toBe('/bucket-list/reading#item-2');
   scroll.mockRestore();
 });
