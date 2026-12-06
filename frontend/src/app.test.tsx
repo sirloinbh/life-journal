@@ -4,6 +4,7 @@ import { beforeAll, expect, test, vi } from 'vitest';
 import { App } from './app';
 import { preloadPages } from './pages';
 import { findLive } from './test/live';
+import { sidebarMenu } from './test/menu';
 
 // The pages are lazy chunks (#328); load them once so each test sees a page the moment it navigates.
 beforeAll(async () => {
@@ -74,7 +75,7 @@ test('a 200 answer without the date is not reported as connected', async () => {
 test('each page has its own address and is marked in the main menu', async () => {
   health({ today: '2026-10-26' });
   render(<App />);
-  const menu = screen.getByRole('navigation', { name: 'Main menu' });
+  const menu = sidebarMenu();
   fireEvent.click(within(menu).getByRole('link', { name: 'Settings' }));
   expect(window.location.pathname).toBe('/settings');
   expect(await screen.findByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument();
@@ -110,7 +111,8 @@ test('the app opens on the book report and the menu starts with it (#273)', asyn
   render(<App />);
   expect(await screen.findByRole('heading', { level: 1, name: 'Book report' })).toBeInTheDocument();
   expect(window.location.pathname).toMatch(/^\/book-report\/\d{4}-\d{2}-\d{2}$/);
-  const menu = screen.getByRole('navigation', { name: 'Main menu' });
+  // The shell has three menus (phone bar, tablet rail, sidebar); the sidebar lists every page.
+  const menu = sidebarMenu();
   const labels = within(menu)
     .getAllByRole('link')
     .map((link) => link.textContent);
@@ -118,14 +120,39 @@ test('the app opens on the book report and the menu starts with it (#273)', asyn
     'Book report',
     'Essays',
     'Bucket list',
-    'Table view',
     'Calendar',
+    'Table view',
     'Statistics',
     'Study terms',
     'Dashboard',
     'Level',
     'Settings',
   ]);
+});
+
+test('on a phone the bar holds the four most used pages and More opens the rest (#333)', async () => {
+  bookReportApi();
+  render(<App />);
+  await screen.findByRole('heading', { level: 1, name: 'Book report' });
+  const bar = screen
+    .getAllByRole('navigation', { name: 'Main menu' })
+    .find(
+      (nav) =>
+        nav.closest('[data-slot="bottom-tab-bar"]') ?? nav.matches('[data-slot="bottom-tab-bar"]'),
+    );
+  expect(bar).toBeDefined();
+  expect(
+    within(bar!)
+      .getAllByRole('link')
+      .map((link) => link.textContent),
+  ).toEqual(['Book report', 'Essays', 'Bucket list', 'Calendar']);
+  expect(within(bar!).getByRole('link', { name: 'Book report' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  fireEvent.click(within(bar!).getByRole('button', { name: 'More' }));
+  const sheet = await screen.findByRole('dialog', { name: 'Life Journal' });
+  expect(within(sheet).getAllByRole('link')).toHaveLength(10);
 });
 
 test('the removed day-log address (/journal) opens the book report', async () => {

@@ -5,6 +5,7 @@ import type { Item } from './items';
 import { allowSelect, gate, json, openAt } from './test/app';
 import { itemRow } from './test/items-api';
 import { findLive, queryLive } from './test/live';
+import { sidebarMenu } from './test/menu';
 
 beforeAll(allowSelect);
 
@@ -56,7 +57,7 @@ test('the main menu opens the table, which shows every column', async () => {
     }),
   );
   openAt('/');
-  const menu = screen.getByRole('navigation', { name: 'Main menu' });
+  const menu = sidebarMenu();
   fireEvent.click(within(menu).getByRole('link', { name: 'Table view' }));
   expect(await screen.findByRole('link', { name: '라 보엠' })).toHaveAttribute(
     'href',
@@ -489,7 +490,7 @@ test('leaving the table cancels a list request still on its way (#158)', async (
   openAt('/table');
   await waitFor(() => expect(signals).toHaveLength(1));
   expect(signals[0]?.aborted).toBe(false);
-  const menu = screen.getByRole('navigation', { name: 'Main menu' });
+  const menu = sidebarMenu();
   fireEvent.click(within(menu).getByRole('link', { name: 'Dashboard' }));
   await waitFor(() => expect(signals[0]?.aborted).toBe(true));
 });

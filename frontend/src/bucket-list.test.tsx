@@ -7,6 +7,7 @@ import { allowSelect, gate, json, openAt } from './test/app';
 import { choose, dialogClosed, openDialog, pressEscape, type } from './test/dialog';
 import { fakeItemsApi, itemRow } from './test/items-api';
 import { findLive, getLive, queryLive } from './test/live';
+import { sidebarMenu } from './test/menu';
 
 const TODAY = '2026-10-31';
 
@@ -146,7 +147,7 @@ test('each tab shows only the items of its category', async () => {
 test('the main menu link opens the first category', async () => {
   fakeApi();
   openAt('/');
-  const menu = screen.getByRole('navigation', { name: 'Main menu' });
+  const menu = sidebarMenu();
   fireEvent.click(within(menu).getByRole('link', { name: 'Bucket list' }));
   expect(await screen.findByRole('heading', { level: 1, name: 'Bucket list' })).toBeInTheDocument();
   await waitFor(() => expect(window.location.pathname).toBe('/bucket-list/reading'));
@@ -750,7 +751,7 @@ test('a change on the bucket list shows on the table at once, within the cache t
   fakeApi([{ title: 'Old title' }]);
   openAt('/table', { staleTime: 30_000 });
   expect(await screen.findByRole('link', { name: 'Old title' })).toBeInTheDocument();
-  const menu = screen.getByRole('navigation', { name: 'Main menu' });
+  const menu = sidebarMenu();
   fireEvent.click(within(menu).getByRole('link', { name: 'Bucket list' }));
   const dialog = await openDialog('Edit Old title');
   type(dialog, 'Title', 'New title');

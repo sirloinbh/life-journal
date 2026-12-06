@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest';
 
 import { json, openAt } from './test/app';
 import { findLive, queryLive } from './test/live';
+import { sidebarMenu } from './test/menu';
 
 // `original` comes only when it differs from the name; Montage's copy checks the screen still
 // prints the name once if the server sends one (#147).
@@ -92,7 +93,7 @@ const box = (name: string) => screen.findByRole('checkbox', { name });
 test('the main menu leads to the first domain', async () => {
   fakeApi();
   openAt('/');
-  const menu = screen.getByRole('navigation', { name: 'Main menu' });
+  const menu = sidebarMenu();
   fireEvent.click(within(menu).getByRole('link', { name: 'Study terms' }));
   expect(await screen.findByRole('heading', { level: 1, name: 'Study terms' })).toBeInTheDocument();
   expect(await screen.findByRole('heading', { level: 2, name: /Tannin/ })).toBeInTheDocument();
