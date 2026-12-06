@@ -54,15 +54,16 @@ const pages = {
   settings: '/settings',
 } as const;
 
-// Main menu (LNB) items, in display order: the book report, the other pages, Dashboard (with the Week and
+// Main menu (LNB) items, in display order. On a phone the first four are the bottom tab bar and the rest open from its
+// More tab (navigation="adaptive", #333), so the four most used pages come first: the book report, the other pages, Dashboard (with the Week and
 // 12 weeks views), Settings. The book report is the start page (user decision on #273, replacing the day log
 // of the shared rule #1128, see AGENTS.project.md): `/` opens this week's report at /book-report/<Sunday>.
 const nav: NavItem[] = [
   { to: pages.bookReport, label: 'Book report', icon: BookMarked },
   { to: pages.essays, label: 'Essays', icon: EditIcon },
   { to: pages.bucketList, label: 'Bucket list', icon: ListChecks },
-  { to: pages.table, label: 'Table view', icon: Table2 },
   { to: pages.calendar, label: 'Calendar', icon: CalendarIcon },
+  { to: pages.table, label: 'Table view', icon: Table2 },
   { to: pages.stats, label: 'Statistics', icon: ChartLine },
   { to: pages.terms, label: 'Study terms', icon: BookOpen },
   { to: pages.overview, label: 'Dashboard', icon: DashboardIcon },
@@ -167,6 +168,7 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
         <SignInGate>
           <AppShell
             appName="Life Journal"
+            navigation="adaptive"
             nav={nav}
             actions={<AccountActions />}
             searchContent={searchContent}
