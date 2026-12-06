@@ -8,6 +8,7 @@ import { Label } from './components/ui/label';
 import { Notice } from './components/ui/notice';
 import { Spinner } from './components/ui/spinner';
 import { Textarea } from './components/ui/textarea';
+import { logsKey, logsPath } from './item-keys';
 import {
   formatKrw,
   type Item,
@@ -17,7 +18,7 @@ import {
   numberOrText,
 } from './items';
 import { formatDate, serviceToday } from './lib/format';
-import { apiKey, useApiMutation, useApiQuery } from './lib/query';
+import { useApiMutation, useApiQuery } from './lib/query';
 import { useNotice } from './lib/use-notice';
 import { LoadFailed } from './load-failed';
 import { ScoreField } from './score-field';
@@ -32,11 +33,6 @@ export type Log = {
 };
 
 type Words = { one: string; many: string };
-
-const logsPath = (itemId: number) => `/api/items/${itemId}/logs`;
-
-// Under the item list key, so a change that refreshes the items also refreshes the logs.
-const logsKey = (itemId: number) => apiKey('/api/items', itemId, 'logs');
 
 /** The request body of the log form. Blank optional fields clear the stored value. */
 function logFields(form: FormData) {

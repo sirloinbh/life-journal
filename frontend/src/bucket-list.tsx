@@ -22,18 +22,8 @@ import {
 import { EmptyState } from './components/ui/empty-state';
 import { Notice } from './components/ui/notice';
 import { Spinner } from './components/ui/spinner';
-import { ItemLogs } from './item-logs';
-import { ItemPhotos } from './item-photos';
-import { ItemQuotes } from './item-quotes';
-import {
-  categories,
-  type Category,
-  type Item,
-  itemAnchor,
-  itemCount,
-  logWords,
-  usedNames,
-} from './items';
+import { type DetailTab, ItemDetail } from './item-detail';
+import { categories, type Category, type Item, itemAnchor, itemCount, usedNames } from './items';
 import { ItemsExcel } from './items-excel';
 import { RequestError } from './lib/api';
 import { AddIcon } from './lib/icons';
@@ -47,9 +37,7 @@ type FormModal =
   | { kind: 'complete'; item: Item }
   | { kind: 'rate'; item: Item }
   | { kind: 'review'; item: Item }
-  | { kind: 'quotes'; item: Item }
-  | { kind: 'logs'; item: Item }
-  | { kind: 'photos'; item: Item };
+  | { kind: 'detail'; item: Item; tab: DetailTab };
 
 const STATUS_CHIPS = [
   { value: 'all', label: 'All' },
@@ -63,9 +51,7 @@ const FORM_TITLES = {
   complete: 'Mark as done',
   rate: 'Rating',
   review: 'Review',
-  quotes: 'Quotes',
-  logs: 'Tastings and visits',
-  photos: 'Photos',
+  detail: 'Details',
 };
 
 /**
@@ -210,9 +196,9 @@ function CategoryItems({
                 onRate={(event) => openForm({ kind: 'rate', item }, event)}
                 onReview={(event) => openForm({ kind: 'review', item }, event)}
                 onComplete={(event) => openForm({ kind: 'complete', item }, event)}
-                onQuotes={(event) => openForm({ kind: 'quotes', item }, event)}
-                onLogs={(event) => openForm({ kind: 'logs', item }, event)}
-                onPhotos={(event) => openForm({ kind: 'photos', item }, event)}
+                onQuotes={(event) => openForm({ kind: 'detail', item, tab: 'quotes' }, event)}
+                onLogs={(event) => openForm({ kind: 'detail', item, tab: 'logs' }, event)}
+                onPhotos={(event) => openForm({ kind: 'detail', item, tab: 'photos' }, event)}
                 onReopen={() =>
                   changeFromDialog(async () => {
                     keepSaved(
@@ -257,6 +243,7 @@ function CategoryItems({
         }}
       >
         <DialogContent
+          layout={modal.kind === 'detail' ? 'sheet' : 'center'}
           onCloseAutoFocus={(event) => {
             // These dialogs have no trigger for Radix to return to. A marked-done item has lost its button.
             event.preventDefault();
@@ -264,20 +251,19 @@ function CategoryItems({
           }}
         >
           <DialogHeader>
-            <DialogTitle>
-              {(modal.kind === 'logs' ? logWords(modal.item.category)?.many : null) ??
-                FORM_TITLES[modal.kind]}
-            </DialogTitle>
+            <DialogTitle>{FORM_TITLES[modal.kind]}</DialogTitle>
             <DialogDescription className="wrap-anywhere">
               {modal.kind === 'new' ? category.label : modal.item.title}
             </DialogDescription>
           </DialogHeader>
-          {modal.kind === 'quotes' ? (
-            <ItemQuotes key={modal.item.id} item={modal.item} />
-          ) : modal.kind === 'logs' ? (
-            <ItemLogs key={modal.item.id} item={modal.item} />
-          ) : modal.kind === 'photos' ? (
-            <ItemPhotos key={modal.item.id} item={modal.item} />
+          {modal.kind === 'detail' ? (
+            <ItemDetail
+              key={modal.item.id}
+              item={modal.item}
+              category={category}
+              tab={modal.tab}
+              onTabChange={(tab) => setModal({ ...modal, tab })}
+            />
           ) : modal.kind === 'complete' ? (
             <CompleteForm item={modal.item} pending={pending} save={save} />
           ) : modal.kind === 'review' ? (

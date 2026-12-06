@@ -121,6 +121,10 @@ export function fakeItemsApi(initial: Partial<Item>[] = [], today = '2026-10-31'
         const logId = logPath[2] === undefined ? null : Number(logPath[2]);
         return logsApi(method, Number(logPath[1]), logId, body);
       }
+      // The item panel counts the photos (#335); this fake keeps none.
+      if (method === 'GET' && path.startsWith('/api/items/') && path.endsWith('/photos')) {
+        return json({ photos: [], enabled: true });
+      }
       if (method === 'GET') {
         const items = api.items;
         if (api.listGate) {
