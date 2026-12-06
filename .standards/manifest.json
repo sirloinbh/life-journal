@@ -1,5 +1,5 @@
 {
-  "centralSha": "97df7ae3b8cb66667ebed1b1a1f015f91cc363a6",
+  "centralSha": "fa6c35fb2880d2a139c91cafdc1bf99142b0eedc",
   "profile": "app",
   "project": "life-journal",
   "files": {
@@ -145,7 +145,7 @@
     },
     ".github/workflows/ci.yml": {
       "mode": "full",
-      "sha256": "4a48d4b5084f78e8d814438e70650952a15910771f371d755b92a479effdd3f0",
+      "sha256": "b61299797063f6eff5e725834b982efa256a1f0f3f0681bc4dab4eb6ff8ba585",
       "source": "templates/app/.github/workflows/ci.yml.tmpl"
     },
     ".gitignore": {
@@ -486,7 +486,7 @@
     },
     "deploy/report.sh": {
       "mode": "full",
-      "sha256": "fb513817dc8a55d5cb4a3c3436f23e469a360a5b858c7d84b4b04f503e155601",
+      "sha256": "e55881e9fe558df107bd11726f209e555cdcd367e55ff8be807d84a56ca9e8a1",
       "source": "templates/deploy/deploy/report.sh.tmpl"
     },
     "deploy/report.timer": {
