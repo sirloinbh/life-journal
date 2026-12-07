@@ -161,7 +161,8 @@ function DomainTerms({
 export function TermsStudy({ path }: { path: string }) {
   const params = useParams();
   const { data, loadError, reload, keepLearned } = useLearned();
-  const domain = TERM_DOMAINS.find(({ key }) => key === params['domain']);
+  const domainParam = params['domain'];
+  const domain = TERM_DOMAINS.find(({ key }) => key === domainParam);
   const chunk = useDomainTerms(domain?.key);
   const { notice, error, clear } = useNotice();
   // A mark on its way ignores more clicks, so the answers cannot arrive out of order. The box stays
@@ -173,7 +174,7 @@ export function TermsStudy({ path }: { path: string }) {
   }));
 
   // A message about one domain's term does not belong on another domain's tab.
-  useEffect(() => clear(), [params['domain'], clear]);
+  useEffect(() => clear(), [domainParam, clear]);
 
   const changeLearned = async (term: Term, learned: boolean) => {
     if (saving.current.has(term.id)) return;
