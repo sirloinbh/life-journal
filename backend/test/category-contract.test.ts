@@ -9,7 +9,8 @@ const migrations = new URL('../../database/migrations/', import.meta.url);
 // #146: a category added to shared/contract.ts also needs a migration, and the other way round.
 test('the latest items.category CHECK lists the same keys as the shared table', () => {
   const checks = readdirSync(migrations)
-    .filter((file) => file.endsWith('.sql'))
+    // 026_feedback.sql has its own feedback.category CHECK (bug, idea, other); only items migrations count.
+    .filter((file) => file.endsWith('.sql') && !file.includes('feedback'))
     .sort()
     .flatMap((file) => [
       ...readFileSync(new URL(file, migrations), 'utf8').matchAll(/category IN \(([^)]*)\)/g),
