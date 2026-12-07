@@ -1,5 +1,5 @@
 {
-  "centralSha": "f3b020315272d48af65cbf610e1e570da5ac5420",
+  "centralSha": "fc814b5a4f032faca5da4adb53cd0d40edbc1f60",
   "profile": "app",
   "project": "life-journal",
   "files": {
@@ -321,7 +321,7 @@
     },
     "backend/src/standard/feedback.ts": {
       "mode": "full",
-      "sha256": "bdf1bf9b2c0b4084e9e6d88625302fb2c93ab8f16ac5df605e82037ea5c9d87b",
+      "sha256": "59fdae434a9bd2e59ea1a601c2ca5954e78931c755d09e9d428090a102a171ef",
       "source": "templates/feedback/backend/src/standard/feedback.ts"
     },
     "backend/src/standard/http.ts": {
@@ -401,7 +401,7 @@
     },
     "backend/tsconfig.json": {
       "mode": "full",
-      "sha256": "2804b496db891a1a8e72bbbe12fcc44e9e7e302ad80c77057fa2308583291e2d",
+      "sha256": "b66063af1cdb1b006124bdf26ecef5122be5b3fa37b8dee3aba5a236c9594b2d",
       "source": "templates/app/backend/tsconfig.json.tmpl"
     },
     "CLAUDE.md": {
@@ -2385,7 +2385,7 @@
     },
     "frontend/tsconfig.json": {
       "mode": "full",
-      "sha256": "e41dcca13115bee1ce0e7702c00a376d463969a59f638d067f1f6429bb26efe4",
+      "sha256": "b352f19d374e762b730573e4f54aaf44cbc2b98c254e695389a8e37d26a4a5bb",
       "source": "templates/app/frontend/tsconfig.json.tmpl"
     },
     "frontend/vite.config.ts": {
