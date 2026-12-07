@@ -142,7 +142,7 @@ export function fakeItemsApi(initial: Partial<Item>[] = [], today = '2026-10-31'
         api.failNext = null;
         return json({ error }, status);
       }
-      if (body.title === '') return json({ error: 'Title is required' }, 400);
+      if (body['title'] === '') return json({ error: 'Title is required' }, 400);
       if (method === 'POST') {
         const created = row(body);
         api.items.push(created);

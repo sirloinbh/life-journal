@@ -7,7 +7,7 @@ import type { Pool } from 'pg';
 import { connectPool } from '../src/pool.js';
 import { testPool, withApi } from './helpers.js';
 
-const url = process.env.TEST_DATABASE_URL;
+const url = process.env['TEST_DATABASE_URL'];
 const TODAY = '2026-10-31';
 
 // Requires a dedicated test DB with database/migrations applied. Skipped (not passed) without it.
@@ -24,7 +24,7 @@ test(
     await withApi(pool, async (call) => {
       const { status, data } = await call('/api/health');
       assert.equal(status, 200);
-      assert.equal(data.ok, true);
+      assert.equal(data['ok'], true);
     });
   },
 );
@@ -155,7 +155,7 @@ test('a learned mark on a term is stored, repeatable, and cleared', { skip: !url
     const learned = async () => {
       const { status, data } = await call('/api/terms');
       assert.equal(status, 200);
-      return data.learned as string[];
+      return data['learned'] as string[];
     };
     const mark = (method: string) => call('/api/terms/wine-tannin/learned', { method });
     assert.deepEqual(await learned(), []);
@@ -179,7 +179,7 @@ test('a learned mark on a term that no longer exists is ignored', { skip: !url }
   await withApi(pool, async (call) => {
     const { status, data } = await call('/api/terms');
     assert.equal(status, 200);
-    assert.deepEqual(data.learned, []);
+    assert.deepEqual(data['learned'], []);
   });
 });
 
@@ -251,13 +251,13 @@ test('items of all six categories are stored and read back', { skip: !url }, asy
       for (const sample of samples) {
         const created = await call('/api/items', { method: 'POST', body: sample });
         assert.equal(created.status, 201, sample.category);
-        assert.equal(typeof created.data.id, 'number');
-        ids.push(created.data.id);
-        const read = await call(`/api/items/${String(created.data.id)}`);
+        assert.equal(typeof created.data['id'], 'number');
+        ids.push(created.data['id']);
+        const read = await call(`/api/items/${String(created.data['id'])}`);
         assert.equal(read.status, 200);
         assert.deepEqual(read.data, created.data);
         assert.deepEqual(read.data, {
-          id: created.data.id,
+          id: created.data['id'],
           subtype: null,
           status: 'wishlist',
           costKrw: null,
@@ -269,14 +269,14 @@ test('items of all six categories are stored and read back', { skip: !url }, asy
           link: null,
           tags: [],
           companions: [],
-          createdAt: created.data.createdAt,
-          updatedAt: created.data.updatedAt,
+          createdAt: created.data['createdAt'],
+          updatedAt: created.data['updatedAt'],
           ...sample,
         });
       }
       const list = await call('/api/items');
       assert.equal(list.status, 200);
-      const listed = (list.data.items as { id: unknown }[]).map((item) => item.id);
+      const listed = (list.data['items'] as { id: unknown }[]).map((item) => item.id);
       assert.deepEqual(listed, [...ids].reverse());
     },
     { today: () => TODAY },
@@ -299,16 +299,16 @@ test('items are updated, checked as a whole, and deleted', { skip: !url }, async
           details: { director: '김원석' },
         },
       });
-      assert.equal(created.data.title, '시그널');
-      const path = `/api/items/${String(created.data.id)}`;
+      assert.equal(created.data['title'], '시그널');
+      const path = `/api/items/${String(created.data['id'])}`;
       const patch = (body: unknown) => call(path, { method: 'PATCH', body });
 
       const edited = await patch({ title: '비밀의 숲', costKrw: null });
       assert.equal(edited.status, 200);
-      assert.equal(edited.data.title, '비밀의 숲');
-      assert.equal(edited.data.costKrw, null);
-      assert.equal(edited.data.subtype, 'drama');
-      assert.deepEqual(edited.data.details, { director: '김원석' });
+      assert.equal(edited.data['title'], '비밀의 숲');
+      assert.equal(edited.data['costKrw'], null);
+      assert.equal(edited.data['subtype'], 'drama');
+      assert.deepEqual(edited.data['details'], { director: '김원석' });
 
       const noDate = await patch({ status: 'done' });
       assert.equal(noDate.status, 400);
@@ -316,7 +316,7 @@ test('items are updated, checked as a whole, and deleted', { skip: !url }, async
 
       const done = await patch({ status: 'done', completedDate: '2026-10-30' });
       assert.equal(done.status, 200);
-      assert.equal(done.data.completedDate, '2026-10-30');
+      assert.equal(done.data['completedDate'], '2026-10-30');
 
       const keptDate = await patch({ status: 'wishlist' });
       assert.equal(keptDate.status, 400);
@@ -326,14 +326,14 @@ test('items are updated, checked as a whole, and deleted', { skip: !url }, async
 
       const reopened = await patch({ status: 'wishlist', completedDate: null });
       assert.equal(reopened.status, 200);
-      assert.equal(reopened.data.completedDate, null);
+      assert.equal(reopened.data['completedDate'], null);
 
       // The old subtype and details do not fit the new category, so nothing may change.
       const moved = await patch({ category: 'travel' });
       assert.equal(moved.status, 400);
       const unchanged = await call(path);
-      assert.equal(unchanged.data.category, 'screen');
-      assert.equal(unchanged.data.title, '비밀의 숲');
+      assert.equal(unchanged.data['category'], 'screen');
+      assert.equal(unchanged.data['title'], '비밀의 숲');
 
       const movedWhole = await patch({
         category: 'travel',
@@ -341,7 +341,7 @@ test('items are updated, checked as a whole, and deleted', { skip: !url }, async
         details: { city: '교토' },
       });
       assert.equal(movedWhole.status, 200);
-      assert.equal(movedWhole.data.category, 'travel');
+      assert.equal(movedWhole.data['category'], 'travel');
 
       const removed = await call(path, { method: 'DELETE' });
       assert.equal(removed.status, 204);
@@ -378,17 +378,21 @@ test('ratings of a done item are stored, kept, and cleared with it', { skip: !ur
         },
       });
       assert.equal(created.status, 201);
-      assert.equal(created.data.rating, 4.5);
-      assert.deepEqual(created.data.subRatings, { aroma: 4, value: 5 });
-      const path = `/api/items/${String(created.data.id)}`;
+      assert.equal(created.data['rating'], 4.5);
+      assert.deepEqual(created.data['subRatings'], { aroma: 4, value: 5 });
+      const path = `/api/items/${String(created.data['id'])}`;
       const patch = (body: unknown) => call(path, { method: 'PATCH', body });
 
       const edited = await patch({ title: '샤블리 2019' });
-      assert.equal(edited.data.rating, 4.5, 'Another edit keeps the rating');
+      assert.equal(edited.data['rating'], 4.5, 'Another edit keeps the rating');
       // zod 4 applies a default inside .optional(), which would overwrite these on every PATCH.
-      assert.equal(edited.data.status, created.data.status, 'Another edit keeps the status');
-      assert.deepEqual(edited.data.details, created.data.details, 'Another edit keeps the details');
-      assert.deepEqual(edited.data.subRatings, created.data.subRatings);
+      assert.equal(edited.data['status'], created.data['status'], 'Another edit keeps the status');
+      assert.deepEqual(
+        edited.data['details'],
+        created.data['details'],
+        'Another edit keeps the details',
+      );
+      assert.deepEqual(edited.data['subRatings'], created.data['subRatings']);
 
       const empty = await patch({});
       assert.equal(empty.status, 400);
@@ -414,7 +418,7 @@ test('ratings of a done item are stored, kept, and cleared with it', { skip: !ur
         subRatings: { food: 3 },
       });
       assert.equal(moved.status, 200);
-      assert.deepEqual(moved.data.subRatings, { food: 3 });
+      assert.deepEqual(moved.data['subRatings'], { food: 3 });
 
       const reopened = await patch({
         status: 'wishlist',
@@ -423,8 +427,8 @@ test('ratings of a done item are stored, kept, and cleared with it', { skip: !ur
         subRatings: {},
       });
       assert.equal(reopened.status, 200);
-      assert.equal(reopened.data.rating, null);
-      assert.deepEqual(reopened.data.subRatings, {});
+      assert.equal(reopened.data['rating'], null);
+      assert.deepEqual(reopened.data['subRatings'], {});
     },
     { today: () => TODAY },
   );
@@ -454,12 +458,12 @@ test('a review of a done item is stored, kept, edited, and cleared', { skip: !ur
         },
       });
       assert.equal(created.status, 201);
-      assert.equal(created.data.review, '첫 줄\n둘째 줄');
-      const path = `/api/items/${String(created.data.id)}`;
+      assert.equal(created.data['review'], '첫 줄\n둘째 줄');
+      const path = `/api/items/${String(created.data['id'])}`;
       const patch = (body: unknown) => call(path, { method: 'PATCH', body });
 
       const edited = await patch({ title: '데미안 2' });
-      assert.equal(edited.data.review, '첫 줄\n둘째 줄', 'Another edit keeps the review');
+      assert.equal(edited.data['review'], '첫 줄\n둘째 줄', 'Another edit keeps the review');
 
       const longer = await patch({ review: '줄\n줄\n줄\n줄\n줄\n줄' });
       assert.equal(longer.status, 400);
@@ -473,11 +477,11 @@ test('a review of a done item is stored, kept, edited, and cleared', { skip: !ur
 
       const rewritten = await patch({ review: '고친 감상문' });
       assert.equal(rewritten.status, 200);
-      assert.equal(rewritten.data.review, '고친 감상문');
+      assert.equal(rewritten.data['review'], '고친 감상문');
 
       await assert.rejects(
         pool.query("UPDATE items SET status = 'wishlist', completed_date = NULL WHERE id = $1", [
-          rewritten.data.id,
+          rewritten.data['id'],
         ]),
         { code: '23514' },
         'The database refuses a review on a wishlist item',
@@ -485,13 +489,13 @@ test('a review of a done item is stored, kept, edited, and cleared', { skip: !ur
 
       const blanked = await patch({ review: '   ' });
       assert.equal(blanked.status, 200);
-      assert.equal(blanked.data.review, null);
+      assert.equal(blanked.data['review'], null);
 
       await patch({ review: '다시 쓴 감상문' });
       const reopened = await patch({ status: 'wishlist', completedDate: null, review: null });
       assert.equal(reopened.status, 200);
-      assert.equal(reopened.data.status, 'wishlist');
-      assert.equal(reopened.data.review, null);
+      assert.equal(reopened.data['status'], 'wishlist');
+      assert.equal(reopened.data['review'], null);
     },
     { today: () => TODAY },
   );
@@ -552,7 +556,7 @@ test('search, filters, and sorting return the right items', { skip: !url }, asyn
       const titles = async (query: string) => {
         const { status, data } = await call(`/api/items?${query}`);
         assert.equal(status, 200, query);
-        return (data.items as { title: string }[]).map((item) => item.title);
+        return (data['items'] as { title: string }[]).map((item) => item.title);
       };
       const sameItems = async (query: string, expected: string[]) => {
         assert.deepEqual((await titles(query)).sort(), [...expected].sort(), query);
@@ -631,9 +635,9 @@ test(
           const { status, data } = await call(`/api/items?${query}`);
           assert.equal(status, 200, query);
           return {
-            titles: (data.items as { title: string }[]).map((item) => item.title),
-            nextOffset: data.nextOffset,
-            total: data.total,
+            titles: (data['items'] as { title: string }[]).map((item) => item.title),
+            nextOffset: data['nextOffset'],
+            total: data['total'],
           };
         };
 
@@ -700,18 +704,18 @@ test('a link is stored, kept by other edits, and cleared', { skip: !url }, async
       },
     });
     assert.equal(created.status, 201);
-    assert.equal(created.data.link, 'https://example.com/wine');
-    const path = `/api/items/${String(created.data.id)}`;
+    assert.equal(created.data['link'], 'https://example.com/wine');
+    const path = `/api/items/${String(created.data['id'])}`;
     const patch = (body: unknown) => call(path, { method: 'PATCH', body });
 
-    assert.equal((await patch({ title: '샤블리 2019' })).data.link, 'https://example.com/wine');
+    assert.equal((await patch({ title: '샤블리 2019' })).data['link'], 'https://example.com/wine');
     assert.equal((await patch({ link: 'javascript:alert(1)' })).status, 400);
-    assert.equal((await call(path)).data.link, 'https://example.com/wine');
+    assert.equal((await call(path)).data['link'], 'https://example.com/wine');
     assert.equal(
-      (await patch({ link: 'http://example.com/new' })).data.link,
+      (await patch({ link: 'http://example.com/new' })).data['link'],
       'http://example.com/new',
     );
-    assert.equal((await patch({ link: '' })).data.link, null);
+    assert.equal((await patch({ link: '' })).data['link'], null);
   });
   for (const sql of [
     "INSERT INTO items (category, title, link) VALUES ('reading', '데미안', 'javascript:alert(1)')",
@@ -735,14 +739,14 @@ test('tags and companions are trimmed, merged, kept, and replaced', { skip: !url
       },
     });
     assert.equal(created.status, 201);
-    assert.deepEqual(created.data.tags, ['With family', 'birthday']);
-    assert.deepEqual(created.data.companions, ['엄마', '아빠']);
-    const path = `/api/items/${String(created.data.id)}`;
+    assert.deepEqual(created.data['tags'], ['With family', 'birthday']);
+    assert.deepEqual(created.data['companions'], ['엄마', '아빠']);
+    const path = `/api/items/${String(created.data['id'])}`;
     const patch = (body: unknown) => call(path, { method: 'PATCH', body });
 
     const renamed = await patch({ title: '교토 가을' });
     assert.deepEqual(
-      [renamed.data.tags, renamed.data.companions],
+      [renamed.data['tags'], renamed.data['companions']],
       [
         ['With family', 'birthday'],
         ['엄마', '아빠'],
@@ -750,9 +754,9 @@ test('tags and companions are trimmed, merged, kept, and replaced', { skip: !url
     );
     const rejected = await patch({ tags: ['ok', ' '] });
     assert.deepEqual([rejected.status, rejected.data], [400, { error: 'Tag cannot be empty' }]);
-    assert.deepEqual((await call(path)).data.tags, ['With family', 'birthday']);
+    assert.deepEqual((await call(path)).data['tags'], ['With family', 'birthday']);
     const replaced = await patch({ tags: ['단풍'], companions: [] });
-    assert.deepEqual([replaced.data.tags, replaced.data.companions], [['단풍'], []]);
+    assert.deepEqual([replaced.data['tags'], replaced.data['companions']], [['단풍'], []]);
   });
   for (const value of [
     "ARRAY[' padded']",
@@ -799,9 +803,9 @@ test(
           const { status, data } = await call(`/api/items?${query}`);
           assert.equal(status, 200, query);
           return {
-            titles: (data.items as { title: string }[]).map((item) => item.title).sort(),
-            total: data.total,
-            nextOffset: data.nextOffset,
+            titles: (data['items'] as { title: string }[]).map((item) => item.title).sort(),
+            total: data['total'],
+            nextOffset: data['nextOffset'],
           };
         };
         const titles = async (query: string) => (await list(query)).titles;
@@ -881,8 +885,8 @@ test('concurrent patches of different fields both survive', { skip: !url }, asyn
       holder.release();
     }
     const { data } = await call(`/api/items/${id}`);
-    assert.equal(data.title, '새 제목');
-    assert.equal(data.costKrw, 2000);
+    assert.equal(data['title'], '새 제목');
+    assert.equal(data['costKrw'], 2000);
   });
 });
 
@@ -945,7 +949,7 @@ test(
         }
         const { status, data } = await call(`/api/items/${id}`);
         assert.equal(status, 200);
-        assert.equal(data.title, '원래 제목');
+        assert.equal(data['title'], '원래 제목');
       });
     } finally {
       console.error = original;

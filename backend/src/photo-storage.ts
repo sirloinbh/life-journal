@@ -58,7 +58,7 @@ export function createS3PhotoStorage(
 
 /** The bucket named by PHOTO_BUCKET, or null when photos are not set up (the photo routes then answer 503). */
 export function photoStorageFromEnv(env: NodeJS.ProcessEnv = process.env): PhotoStorage | null {
-  const bucket = env.PHOTO_BUCKET?.trim();
+  const bucket = env['PHOTO_BUCKET']?.trim();
   if (!bucket) return null;
-  return createS3PhotoStorage(bucket, env.AWS_REGION?.trim() || 'ap-northeast-2');
+  return createS3PhotoStorage(bucket, env['AWS_REGION']?.trim() || 'ap-northeast-2');
 }

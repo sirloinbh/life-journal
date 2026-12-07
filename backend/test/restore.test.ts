@@ -233,7 +233,7 @@ test('a file with a Level section restores it in the same transaction', async ()
       body: { ...exportFile(), level: { version: 1, tables } },
     });
     assert.equal(status, 200);
-    assert.equal((data.restored as { level: { restored: boolean } }).level.restored, true);
+    assert.equal((data['restored'] as { level: { restored: boolean } }).level.restored, true);
   });
   assert.ok(asked.some((sql) => sql.startsWith('LOCK TABLE goal_settings')));
   assert.equal(asked.at(-2), 'COMMIT');
@@ -409,11 +409,11 @@ for (const [name, body, message, path] of refused) {
     await withApi(createApp(noDatabase), async (call) => {
       const { status, data } = await call('/api/restore', { method: 'POST', body });
       assert.equal(status, 400);
-      assert.match(String(data.error), /^The file was not restored\. /);
-      assert.match(String(data.error), message);
+      assert.match(String(data['error']), /^The file was not restored\. /);
+      assert.match(String(data['error']), message);
       assert.ok(
-        (data.fields as { path: string }[]).some((field) => field.path === path),
-        JSON.stringify(data.fields),
+        (data['fields'] as { path: string }[]).some((field) => field.path === path),
+        JSON.stringify(data['fields']),
       );
     });
   });
@@ -425,7 +425,7 @@ test('a row the database refuses is a 400 that names the rule, after a rollback'
     const { status, data } = await call('/api/restore', { method: 'POST', body: exportFile() });
     assert.equal(status, 400);
     assert.equal(
-      data.error,
+      data['error'],
       'The file was not restored. A row breaks a database rule (items_rating_check)',
     );
   });
@@ -515,17 +515,17 @@ test('two book reports for one week are refused before anything changes', async 
       }),
     });
     assert.equal(status, 400);
-    assert.match(String(data.error), /book_reports/);
+    assert.match(String(data['error']), /book_reports/);
   });
 });
 
 test('a file from before the book reports restores with none of them', async () => {
   const { pool } = fakePool();
   const older = exportFile();
-  delete (older.tables as Record<string, unknown>).book_reports;
+  delete (older.tables as Record<string, unknown>)['book_reports'];
   await withApi(createApp(pool), async (call) => {
     const { status, data } = await call('/api/restore', { method: 'POST', body: older });
     assert.equal(status, 200);
-    assert.equal((data.restored as Record<string, number>).book_reports, 0);
+    assert.equal((data['restored'] as Record<string, number>)['book_reports'], 0);
   });
 });

@@ -106,7 +106,7 @@ function fakeApi() {
         api.failNext = null;
         return json({ error }, status);
       }
-      const id = path.split('/')[3];
+      const id = path.split('/')[3] ?? '';
       if (method === 'PUT') api.learned.add(id);
       else api.learned.delete(id);
       return json(undefined, 204);

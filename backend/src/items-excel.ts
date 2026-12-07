@@ -74,7 +74,7 @@ function columnsOf(rule: CategoryRule): Column[] {
     {
       header: 'Title',
       kind: 'text',
-      read: (cell, request) => (request.title = text(cell)),
+      read: (cell, request) => (request['title'] = text(cell)),
       write: (item) => item.title,
       example: `Example ${rule.label} item`,
     },
@@ -90,10 +90,10 @@ function columnsOf(rule: CategoryRule): Column[] {
           (subtype) =>
             header(subtype.label) === header(value) || header(subtype.value) === header(value),
         );
-        request.subtype = value === '' ? null : (match?.value ?? value);
+        request['subtype'] = value === '' ? null : (match?.value ?? value);
       },
       write: (item) => rule.subtypes.find(({ value }) => value === item.subtype)?.label ?? null,
-      example: rule.subtypes[0].label,
+      example: rule.subtypes[0]?.label ?? null,
     });
   }
   columns.push(
@@ -107,7 +107,7 @@ function columnsOf(rule: CategoryRule): Column[] {
         const found = Object.entries(STATUS_LABELS).find(
           ([key, label]) => value === key || value === header(label),
         );
-        request.status = found?.[0] ?? text(cell);
+        request['status'] = found?.[0] ?? text(cell);
       },
       write: (item) => STATUS_LABELS[item.status],
       example: STATUS_LABELS.wishlist,
@@ -115,42 +115,42 @@ function columnsOf(rule: CategoryRule): Column[] {
     {
       header: 'Planned date',
       kind: 'date',
-      read: (cell, request) => (request.plannedDate = isBlank(cell) ? null : text(cell)),
+      read: (cell, request) => (request['plannedDate'] = isBlank(cell) ? null : text(cell)),
       write: (item) => item.plannedDate,
       example: null,
     },
     {
       header: 'Completed date',
       kind: 'date',
-      read: (cell, request) => (request.completedDate = isBlank(cell) ? null : text(cell)),
+      read: (cell, request) => (request['completedDate'] = isBlank(cell) ? null : text(cell)),
       write: (item) => item.completedDate,
       example: null,
     },
     {
       header: 'Cost (KRW)',
       kind: 'number',
-      read: (cell, request) => (request.costKrw = isBlank(cell) ? null : numberOrText(cell)),
+      read: (cell, request) => (request['costKrw'] = isBlank(cell) ? null : numberOrText(cell)),
       write: (item) => item.costKrw,
       example: null,
     },
     {
       header: rule.linkLabel ?? 'Link',
       kind: 'text',
-      read: (cell, request) => (request.link = isBlank(cell) ? null : text(cell)),
+      read: (cell, request) => (request['link'] = isBlank(cell) ? null : text(cell)),
       write: (item) => item.link,
       example: null,
     },
     {
       header: 'Tags',
       kind: 'text',
-      read: (cell, request) => (request.tags = names(cell)),
+      read: (cell, request) => (request['tags'] = names(cell)),
       write: (item) => (item.tags.length > 0 ? item.tags.join(', ') : null),
       example: null,
     },
     {
       header: 'Companions',
       kind: 'text',
-      read: (cell, request) => (request.companions = names(cell)),
+      read: (cell, request) => (request['companions'] = names(cell)),
       write: (item) => (item.companions.length > 0 ? item.companions.join(', ') : null),
       example: null,
     },
@@ -158,14 +158,14 @@ function columnsOf(rule: CategoryRule): Column[] {
       header: 'Rating',
       kind: 'list',
       values: SCORES.map(String),
-      read: (cell, request) => (request.rating = isBlank(cell) ? null : numberOrText(cell)),
+      read: (cell, request) => (request['rating'] = isBlank(cell) ? null : numberOrText(cell)),
       write: (item) => item.rating,
       example: null,
     },
     {
       header: 'Review',
       kind: 'text',
-      read: (cell, request) => (request.review = isBlank(cell) ? null : text(cell)),
+      read: (cell, request) => (request['review'] = isBlank(cell) ? null : text(cell)),
       write: (item) => item.review,
       example: null,
     },
@@ -176,7 +176,7 @@ function columnsOf(rule: CategoryRule): Column[] {
       kind: 'text',
       read: (cell, request) => {
         if (isBlank(cell)) return;
-        (request.details as Record<string, unknown>)[field.key] =
+        (request['details'] as Record<string, unknown>)[field.key] =
           field.type === 'year' ? numberOrText(cell) : text(cell);
       },
       write: (item) => {
@@ -193,7 +193,7 @@ function columnsOf(rule: CategoryRule): Column[] {
       values: SCORES.map(String),
       read: (cell, request) => {
         if (isBlank(cell)) return;
-        (request.subRatings as Record<string, unknown>)[criterion.key] = numberOrText(cell);
+        (request['subRatings'] as Record<string, unknown>)[criterion.key] = numberOrText(cell);
       },
       write: (item) => {
         const value = item.subRatings[criterion.key];
@@ -304,7 +304,7 @@ export function parseWorkbook(bytes: Uint8Array, today: string) {
       errors.push({
         sheet: sheet.name,
         row: 1,
-        message: `The column "${text(sheet.rows[0][unknown])}" is not known`,
+        message: `The column "${text(sheet.rows[0]?.[unknown] ?? null)}" is not known`,
       });
       continue;
     }
@@ -318,7 +318,10 @@ export function parseWorkbook(bytes: Uint8Array, today: string) {
       };
       layout.columns.forEach((column, index) => {
         const position = positions[index];
-        column.read(position === -1 ? null : (cells[position] ?? null), request);
+        column.read(
+          position === undefined || position === -1 ? null : (cells[position] ?? null),
+          request,
+        );
       });
       try {
         items.push({ sheet: sheet.name, row, item: parseItem(request, today) });
@@ -362,7 +365,7 @@ export function addExcelRoutes(router: Router, pool: Pool, today: () => string) 
         const more =
           errors.length > shown.length ? ` (and ${errors.length - shown.length} more)` : '';
         res.status(400).json({
-          error: `Nothing was imported. ${describe(shown[0])}${more}`,
+          error: `Nothing was imported. ${shown[0] ? describe(shown[0]) : ''}${more}`,
           errors: shown,
         });
         return;

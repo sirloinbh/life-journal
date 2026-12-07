@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { Pool, type PoolClient } from 'pg';
 
-const url = process.env.TEST_DATABASE_URL;
+const url = process.env['TEST_DATABASE_URL'];
 
 // #145: the names later migrations can rely on.
 const NAMES = [

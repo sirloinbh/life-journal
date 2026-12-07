@@ -73,6 +73,7 @@ async function yearStats(db: Pick<Pool, 'query'>, year: string) {
   }));
   for (const { month, category, count, spending } of byMonth.rows) {
     const entry = months[month - 1];
+    if (!entry) continue;
     entry.total += count;
     entry.spendingKrw += Number(spending);
     entry.categories[category] = (entry.categories[category] ?? 0) + count;

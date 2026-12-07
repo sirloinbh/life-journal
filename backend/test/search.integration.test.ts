@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { searchSql } from '../src/search.js';
 import { testPool, withApi } from './helpers.js';
 
-const url = process.env.TEST_DATABASE_URL;
+const url = process.env['TEST_DATABASE_URL'];
 const SCHEMA = 'test_search';
 
 const migration = (file: string) =>
@@ -45,17 +45,17 @@ test(
       `INSERT INTO essays (title, body, written_date) VALUES ('Morning', 'A walk with zebra stripes', '2026-11-01')`,
     );
     await withApi(pool, async (call) => {
-      const zebra = (await call('/api/search?q=ZEBRA')).data.results as {
+      const zebra = (await call('/api/search?q=ZEBRA')).data['results'] as {
         title: string;
         href: string;
       }[];
       assert.deepEqual(zebra.map((r) => r.href).sort(), ['/essays/1']);
-      const dune = (await call('/api/search?q=scifi%20dune')).data.results as { href: string }[];
+      const dune = (await call('/api/search?q=scifi%20dune')).data['results'] as { href: string }[];
       assert.deepEqual(
         dune.map((r) => r.href),
         ['/table?q=Dune'],
       );
-      assert.deepEqual((await call('/api/search?q=%25')).data.results, []);
+      assert.deepEqual((await call('/api/search?q=%25')).data['results'], []);
     });
   },
 );
@@ -97,7 +97,11 @@ test(
     );
     await withApi(pool, async (call) => {
       const hrefs = async (q: string) =>
-        ((await call(`/api/search?q=${encodeURIComponent(q)}`)).data.results as { href: string }[])
+        (
+          (await call(`/api/search?q=${encodeURIComponent(q)}`)).data['results'] as {
+            href: string;
+          }[]
+        )
           .map((r) => r.href)
           .sort();
       assert.deepEqual(await hrefs('파친코'), [`/table?q=${encodeURIComponent('파친코')}`]);

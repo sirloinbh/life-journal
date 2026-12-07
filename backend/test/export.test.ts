@@ -7,6 +7,7 @@ import { createApp } from '../src/app.js';
 import { EXPORT_TABLES, seoulTime, toCsv } from '../src/export.js';
 import { LEVEL_TABLES } from '../src/standard/level.js';
 import { parseCsv } from './csv.js';
+import { defined } from './helpers.js';
 import { withApi } from './standard/api.js';
 
 test('CSV keeps commas, quotes, line breaks, empty text, and null apart', () => {
@@ -161,10 +162,10 @@ test('GET /api/export answers a dated JSON download of every table from one snap
     );
     assert.match(String(headers.get('content-type')), /^application\/json/);
     assert.equal(headers.get('cache-control'), 'no-store');
-    assert.equal(data.format, 'life-journal-export');
-    assert.equal(data.version, 1);
-    assert.match(String(data.exportedAt), /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}\+09:00$/);
-    assert.deepEqual(data.tables, {
+    assert.equal(data['format'], 'life-journal-export');
+    assert.equal(data['version'], 1);
+    assert.match(String(data['exportedAt']), /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}\+09:00$/);
+    assert.deepEqual(data['tables'], {
       items: [item],
       item_quotes: [quote],
       item_logs: [log],
@@ -175,7 +176,7 @@ test('GET /api/export answers a dated JSON download of every table from one snap
       audit_log: [audit],
     });
     // The Level data (project-standards#1283) is its own section; the fake database has no rows in it.
-    assert.deepEqual(data.level, {
+    assert.deepEqual(data['level'], {
       version: 1,
       tables: Object.fromEntries(LEVEL_TABLES.map((table) => [table, []])),
     });
@@ -216,11 +217,11 @@ test('GET /api/export/items.csv answers a dated CSV download of the items', asyn
     assert.equal(headers.get('cache-control'), 'no-store');
     const [header, values] = parseCsv(bytes.toString('utf8'));
     assert.deepEqual(header, EXPORT_TABLES.items.columns);
-    assert.equal(values[header.indexOf('title')], 'A, "B"');
-    assert.equal(values[header.indexOf('details')], '{"author":"Kim"}');
-    assert.equal(values[header.indexOf('sub_ratings')], '{}');
-    assert.deepEqual(JSON.parse(values[header.indexOf('tags')]!), ['gift', 'a, "b"']);
-    assert.equal(values[header.indexOf('companions')], '[]');
-    assert.equal(values[header.indexOf('review')], null);
+    assert.equal(defined(values)[header.indexOf('title')], 'A, "B"');
+    assert.equal(defined(values)[header.indexOf('details')], '{"author":"Kim"}');
+    assert.equal(defined(values)[header.indexOf('sub_ratings')], '{}');
+    assert.deepEqual(JSON.parse(defined(values)[header.indexOf('tags')]!), ['gift', 'a, "b"']);
+    assert.equal(defined(values)[header.indexOf('companions')], '[]');
+    assert.equal(defined(values)[header.indexOf('review')], null);
   });
 });

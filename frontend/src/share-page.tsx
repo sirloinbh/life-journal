@@ -18,6 +18,8 @@ import { useNotice } from './lib/use-notice';
 // wish list item. Nothing is written until the person presses Save. Photos are not attached to items from here.
 
 function ShareForm({ share, bucketListPath }: { share: Share; bucketListPath: string }) {
+  const firstCategory = categories[0];
+  if (firstCategory === undefined) throw new Error('The app has no categories');
   const navigate = useNavigate();
   const { save } = useItemWrites();
   const { notice, error, clear } = useNotice();
@@ -25,8 +27,8 @@ function ShareForm({ share, bucketListPath }: { share: Share; bucketListPath: st
     (share.title || share.text || share.url).slice(0, MAX_ITEM_NAME_LENGTH),
   );
   const [link, setLink] = useState(share.url);
-  const [categoryKey, setCategoryKey] = useState(categories[0].key);
-  const category = categories.find(({ key }) => key === categoryKey) ?? categories[0];
+  const [categoryKey, setCategoryKey] = useState(firstCategory.key);
+  const category = categories.find(({ key }) => key === categoryKey) ?? firstCategory;
   const [subtype, setSubtype] = useState('');
   const [saving, setSaving] = useState(false);
 

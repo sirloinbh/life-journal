@@ -12,7 +12,9 @@ const isRealMonth = (value: string) => {
   const match = /^(\d{4})-(\d{2})$/.exec(value);
   if (!match) return false;
   const [, year, month] = match;
-  return year >= '0001' && month >= '01' && month <= '12';
+  return (
+    year !== undefined && month !== undefined && year >= '0001' && month >= '01' && month <= '12'
+  );
 };
 
 export const calendarQuery = z.strictObject(

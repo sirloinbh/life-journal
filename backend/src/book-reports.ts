@@ -141,7 +141,9 @@ export function createBookReportsRouter(pool: Pool, today: () => string) {
        RETURNING ${COLUMNS}, (xmax = 0) AS created`,
       [week, itemId, bookTitle, body],
     );
-    const { created, ...report } = rows[0];
+    const row = rows[0];
+    if (!row) throw new Error('The upserted book report was not returned');
+    const { created, ...report } = row;
     res.status(created ? 201 : 200).json(report);
   });
 

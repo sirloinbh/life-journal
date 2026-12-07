@@ -31,7 +31,7 @@ export const date = (label: string) => {
 };
 
 const scores: readonly number[] = SCORES;
-const scoreRange = `from ${scores[0]} to ${scores.at(-1)} in steps of ${scores[1] - scores[0]}`;
+const scoreRange = `from ${scores[0]} to ${scores.at(-1)} in steps of ${(scores[1] ?? 0) - (scores[0] ?? 0)}`;
 
 export const score = (label: string) => {
   const message = `${label} must be ${scoreRange}`;

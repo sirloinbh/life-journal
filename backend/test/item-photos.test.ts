@@ -89,7 +89,7 @@ function fakes(options: { failInsert?: boolean } = {}) {
       const id = Number(params[0]);
       const had = items.delete(id);
       for (let i = photos.length - 1; i >= 0; i--)
-        if (photos[i].item_id === id) photos.splice(i, 1);
+        if (photos[i]?.item_id === id) photos.splice(i, 1);
       return Promise.resolve({ rows: [], rowCount: had ? 1 : 0 });
     }
     return Promise.reject(new Error(`Unexpected query: ${sql}`));
@@ -136,7 +136,7 @@ async function withServer(
   run: (
     call: (
       path: string,
-      init?: { method?: string; type?: string; body?: Buffer },
+      init?: { method?: string; type?: string | undefined; body?: Buffer },
     ) => Promise<Answer>,
   ) => Promise<void>,
 ) {
@@ -188,16 +188,16 @@ test('a JPEG, a PNG and a WebP are stored under a random key and listed', async 
     ] as const) {
       const { status, json } = await call('/api/items/1/photos', { method: 'POST', type, body });
       assert.equal(status, 201);
-      assert.equal(json.contentType, type);
-      assert.equal(json.sizeBytes, body.length);
+      assert.equal(json['contentType'], type);
+      assert.equal(json['sizeBytes'], body.length);
       const key = [...objects.keys()].find((k) => k.endsWith(`.${ext}`));
       assert.match(String(key), new RegExp(`^photos/1/[0-9a-f-]{36}\\.${ext}$`));
       assert.deepEqual(objects.get(String(key))?.body, body);
     }
     const listed = await call('/api/items/1/photos');
     assert.equal(listed.status, 200);
-    assert.equal((listed.json.photos as unknown[]).length, 3);
-    assert.equal(listed.json.enabled, true);
+    assert.equal((listed.json['photos'] as unknown[]).length, 3);
+    assert.equal(listed.json['enabled'], true);
   });
 });
 
@@ -308,7 +308,7 @@ test('a photo is read back with its type, and only through its own item', async 
       type: 'image/png',
       body: PNG,
     });
-    const id = created.json.id;
+    const id = created.json['id'];
     const read = await call(`/api/items/1/photos/${String(id)}`);
     assert.equal(read.status, 200);
     assert.equal(read.headers['content-type'], 'image/png');
@@ -329,12 +329,15 @@ test('deleting a photo removes its row and its object', async () => {
       type: 'image/jpeg',
       body: JPEG,
     });
-    const del = await call(`/api/items/1/photos/${String(created.json.id)}`, { method: 'DELETE' });
+    const del = await call(`/api/items/1/photos/${String(created.json['id'])}`, {
+      method: 'DELETE',
+    });
     assert.equal(del.status, 204);
     assert.equal(photos.length, 0);
     assert.equal(objects.size, 0);
     assert.equal(
-      (await call(`/api/items/1/photos/${String(created.json.id)}`, { method: 'DELETE' })).status,
+      (await call(`/api/items/1/photos/${String(created.json['id'])}`, { method: 'DELETE' }))
+        .status,
       404,
     );
   });
@@ -381,7 +384,7 @@ test('the S3 storage sends put, get and delete for one bucket and treats a missi
     send: (command: { constructor: { name: string }; input: Record<string, unknown> }) => {
       sent.push({ name: command.constructor.name, input: command.input });
       if (command.constructor.name === 'GetObjectCommand') {
-        if (command.input.Key === 'photos/1/missing.jpg') {
+        if (command.input['Key'] === 'photos/1/missing.jpg') {
           return Promise.reject(Object.assign(new Error('x'), { name: 'NoSuchKey' }));
         }
         return Promise.resolve({
@@ -401,7 +404,7 @@ test('the S3 storage sends put, get and delete for one bucket and treats a missi
   assert.equal(await storage.get('photos/1/missing.jpg'), null);
   await storage.delete('photos/1/a.jpg');
   assert.deepEqual(
-    sent.map(({ name, input }) => [name, input.Bucket, input.Key]),
+    sent.map(({ name, input }) => [name, input['Bucket'], input['Key']]),
     [
       ['PutObjectCommand', 'bucket-x', 'photos/1/a.jpg'],
       ['GetObjectCommand', 'bucket-x', 'photos/1/a.jpg'],

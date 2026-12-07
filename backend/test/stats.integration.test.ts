@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { testPool, withApi } from './helpers.js';
 
-const url = process.env.TEST_DATABASE_URL;
+const url = process.env['TEST_DATABASE_URL'];
 const SCHEMA = 'test_stats';
 
 const migration = (file: string) =>
@@ -117,13 +117,13 @@ test(
     await withApi(pool, async (call) => {
       const { status, data } = await call('/api/stats?year=2026');
       assert.equal(status, 200);
-      assert.equal(data.year, '2026');
+      assert.equal(data['year'], '2026');
       // Jan 1 and Dec 31 count; Dec 31 of last year, Jan 1 of next year, and the wishlist item do not.
-      assert.equal(data.completed, 10);
+      assert.equal(data['completed'], 10);
       // Items with no cost add nothing; the wishlist wine's cost is left out.
-      assert.equal(data.spendingKrw, 10000 + 15000 + 12000 + 120000 + 6000 + 300000);
+      assert.equal(data['spendingKrw'], 10000 + 15000 + 12000 + 120000 + 6000 + 300000);
 
-      const months = data.months as {
+      const months = data['months'] as {
         month: string;
         total: number;
         spendingKrw: number;
@@ -153,10 +153,10 @@ test(
           shopping: 0,
         },
       });
-      assert.equal(months[11]!.categories.reading, 1);
+      assert.equal(months[11]!.categories['reading'], 1);
 
       // Unrated items are left out of the average; the average is rounded to two decimals.
-      assert.deepEqual(data.categories, [
+      assert.deepEqual(data['categories'], [
         { category: 'reading', completed: 2, rated: 2, averageRating: 4.5, spendingKrw: 10000 },
         { category: 'screen', completed: 2, rated: 1, averageRating: 3, spendingKrw: 27000 },
         { category: 'stage', completed: 2, rated: 2, averageRating: 5, spendingKrw: 120000 },
@@ -168,7 +168,7 @@ test(
       ]);
 
       // Ties go to the later completion, then the higher id; only five are listed.
-      const top = data.topRated as { id: number; title: string }[];
+      const top = data['topRated'] as { id: number; title: string }[];
       assert.deepEqual(
         top.map(({ title }) => title),
         ['Year-end book', 'Opera B', 'Opera A', 'Coffee', 'New Year book'],
@@ -183,12 +183,12 @@ test(
       });
 
       const lastYear = await call('/api/stats?year=2025');
-      assert.equal(lastYear.data.completed, 1);
-      assert.equal(lastYear.data.spendingKrw, 50000);
+      assert.equal(lastYear.data['completed'], 1);
+      assert.equal(lastYear.data['spendingKrw'], 50000);
       // The year after 9999 is still a date PostgreSQL can compare with.
       const farEnd = await call('/api/stats?year=9999');
       assert.equal(farEnd.status, 200);
-      assert.equal(farEnd.data.completed, 0);
+      assert.equal(farEnd.data['completed'], 0);
     });
   },
 );

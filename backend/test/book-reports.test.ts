@@ -126,7 +126,7 @@ for (const { name, method, path, body, error } of refused) {
         const url = path.startsWith('?') ? `/api/book-reports${path}` : `/api/book-reports/${path}`;
         const { status, data } = await call(url, { method, body });
         assert.equal(status, 400);
-        assert.equal(data.error, error);
+        assert.equal(data['error'], error);
       },
       { today: () => TODAY },
     );
@@ -160,7 +160,7 @@ test('a text of 20,000 characters with CRLF line breaks reaches the database as 
         body: { bookTitle: `  ${'t'.repeat(200)} `, body: `  ${text}\r\n` },
       });
       assert.equal(status, 201);
-      assert.equal(data.body, `${'a'.repeat(9_999)}\n${'b'.repeat(10_000)}`);
+      assert.equal(data['body'], `${'a'.repeat(9_999)}\n${'b'.repeat(10_000)}`);
       assert.equal('created' in data, false);
     },
     { today: () => TODAY },
@@ -186,7 +186,7 @@ test('a link to an item that is not a reading item is refused', async () => {
         body: { ...valid, itemId: 7 },
       });
       assert.equal(status, 400);
-      assert.equal(data.error, 'Item must be an existing reading item');
+      assert.equal(data['error'], 'Item must be an existing reading item');
     },
     { today: () => TODAY },
   );

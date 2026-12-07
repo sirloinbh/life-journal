@@ -109,7 +109,7 @@ const audit = (req: Request, res: Response, client: PoolClient) => ({
       ...auditContext(req, res),
       action,
       entity: 'essay',
-      entityId: (after ?? before)?.id,
+      entityId: (after ?? before)?.id ?? null,
       before: before && { ...before },
       after: after && { ...after },
       omit: ['body'],
@@ -196,8 +196,10 @@ export function createEssaysRouter(pool: Pool, today: () => string) {
           input.tags ?? [],
         ],
       );
-      await audit(req, res, client).write('create', null, summaryOf(rows[0]));
-      return rows[0];
+      const row = rows[0];
+      if (!row) throw new Error('The inserted essay was not returned');
+      await audit(req, res, client).write('create', null, summaryOf(row));
+      return row;
     });
     res.status(201).json(created);
   });
@@ -220,14 +222,17 @@ export function createEssaysRouter(pool: Pool, today: () => string) {
         `SELECT ${COLUMNS} FROM essays WHERE id = $1 FOR UPDATE`,
         [id],
       );
-      if (before.rows.length === 0) throw notFound();
+      const previous = before.rows[0];
+      if (!previous) throw notFound();
       const { rows } = await client.query<Row>(
         `UPDATE essays SET ${columns.map(([, column], index) => `${column} = $${index + 2}`).join(', ')},
            updated_at = now() WHERE id = $1 RETURNING ${COLUMNS}`,
         [id, ...columns.map(([key]) => patch[key])],
       );
-      await audit(req, res, client).write('update', summaryOf(before.rows[0]), summaryOf(rows[0]));
-      return rows[0];
+      const row = rows[0];
+      if (!row) throw notFound();
+      await audit(req, res, client).write('update', summaryOf(previous), summaryOf(row));
+      return row;
     });
     res.json(updated);
   });
@@ -239,8 +244,9 @@ export function createEssaysRouter(pool: Pool, today: () => string) {
         `DELETE FROM essays WHERE id = $1 RETURNING ${COLUMNS}`,
         [id],
       );
-      if (rows.length === 0) throw notFound();
-      await audit(req, res, client).write('delete', summaryOf(rows[0]), null);
+      const row = rows[0];
+      if (!row) throw notFound();
+      await audit(req, res, client).write('delete', summaryOf(row), null);
     });
     res.status(204).end();
   });

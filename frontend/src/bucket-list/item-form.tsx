@@ -60,7 +60,7 @@ export function ItemForm({
       {category.subtypes.length > 0 ? (
         <div className="flex flex-col gap-2">
           <Label htmlFor={`${id}-subtype`}>Subtype</Label>
-          <Select name="subtype" defaultValue={item?.subtype ?? undefined}>
+          <Select name="subtype" {...(item?.subtype ? { defaultValue: item.subtype } : {})}>
             <SelectTrigger id={`${id}-subtype`} className="w-full">
               <SelectValue placeholder="Choose one" />
             </SelectTrigger>

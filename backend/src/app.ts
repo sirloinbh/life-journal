@@ -23,9 +23,9 @@ export function createApp(
   pool: Pool,
   options: {
     today?: () => string;
-    auth?: express.RequestHandler;
+    auth?: express.RequestHandler | undefined;
     /** shared-ai's public key (PEM); without it the AI tool routes are off (project-standards#711). */
-    toolsPublicKey?: string;
+    toolsPublicKey?: string | undefined;
     /** #29: where item photos are kept. Default: the bucket in PHOTO_BUCKET; null or no bucket turns photos off (503). */
     photoStorage?: PhotoStorage | null;
   } = {},

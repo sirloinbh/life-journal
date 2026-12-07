@@ -49,8 +49,8 @@ test('without the sign-in the API listens on 127.0.0.1 only and says so', async 
   });
   t.after(server.stop);
   const line = await server.line;
-  assert.equal(line.host, '127.0.0.1');
-  assert.equal(line.signIn, false);
-  assert.equal(typeof line.port, 'number');
-  assert.notEqual(line.port, 0);
+  assert.equal(line['host'], '127.0.0.1');
+  assert.equal(line['signIn'], false);
+  assert.equal(typeof line['port'], 'number');
+  assert.notEqual(line['port'], 0);
 });

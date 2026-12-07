@@ -64,7 +64,7 @@ export function RestoreRecords() {
         logs: restored.item_logs,
         learnedTerms: restored.learned_terms,
         history: restored.audit_log,
-        essays: restored.essays,
+        ...(restored.essays === undefined ? {} : { essays: restored.essays }),
       });
       status(`Restored ${counts} from ${chosen.name}.`);
       setChosen(null);

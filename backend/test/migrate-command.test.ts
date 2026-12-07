@@ -21,7 +21,7 @@ const migrate = (db: Parameters<typeof runMigrate>[0], files: Migration[]) =>
 
 // The migration runner against a real database (#83). deploy/remote-deploy.sh runs the built
 // command as `node dist/migrate.js`; these tests run its source the same way through tsx.
-const url = process.env.TEST_DATABASE_URL;
+const url = process.env['TEST_DATABASE_URL'];
 const backendDir = fileURLToPath(new URL('..', import.meta.url));
 const repoMigrations = fileURLToPath(new URL('../../database/migrations/', import.meta.url));
 

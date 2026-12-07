@@ -3,6 +3,7 @@ import { beforeAll, expect, test, vi } from 'vitest';
 
 import type { Item } from './items';
 import { allowSelect, gate, json, openAt } from './test/app';
+import { at } from './test/at';
 import { itemRow } from './test/items-api';
 import { findLive, queryLive } from './test/live';
 import { sidebarMenu } from './test/menu';
@@ -63,7 +64,7 @@ test('the main menu opens the table, which shows every column', async () => {
     'href',
     '/bucket-list/stage#item-1',
   );
-  const cells = within(rows()[1])
+  const cells = within(at(rows(), 1))
     .getAllByRole('cell')
     .map((cell) => cell.textContent);
   expect(cells).toEqual([

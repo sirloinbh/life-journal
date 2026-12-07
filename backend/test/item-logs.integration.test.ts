@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { testPool, withApi } from './helpers.js';
 
-const url = process.env.TEST_DATABASE_URL;
+const url = process.env['TEST_DATABASE_URL'];
 const TODAY = '2026-10-31';
 const SCHEMA = 'test_item_logs';
 
@@ -64,7 +64,7 @@ test(
       pool,
       async (call) => {
         const item = await call('/api/items', { method: 'POST', body: wine });
-        const base = `/api/items/${String(item.data.id)}/logs`;
+        const base = `/api/items/${String(item.data['id'])}/logs`;
         const add = (body: unknown) => call(base, { method: 'POST', body });
 
         const first = await add({
@@ -78,7 +78,7 @@ test(
           { ...first.data, id: 0, createdAt: 0, updatedAt: 0 },
           {
             id: 0,
-            itemId: item.data.id,
+            itemId: item.data['id'],
             date: '2026-03-01',
             rating: 3.5,
             note: '아직 닫혀 있음',
@@ -91,31 +91,31 @@ test(
         assert.equal((await add({ date: '2026-06-15' })).status, 201);
 
         const dates = async () =>
-          ((await call(base)).data.logs as { date: string }[]).map((log) => log.date);
+          ((await call(base)).data['logs'] as { date: string }[]).map((log) => log.date);
         assert.deepEqual(await dates(), [TODAY, '2026-06-15', '2026-03-01']);
 
-        const path = `${base}/${String(first.data.id)}`;
+        const path = `${base}/${String(first.data['id'])}`;
         const edited = await call(path, {
           method: 'PATCH',
           body: { date: '2026-07-01', note: null, rating: 4 },
         });
         assert.equal(edited.status, 200);
         assert.deepEqual(
-          [edited.data.date, edited.data.rating, edited.data.note, edited.data.costKrw],
+          [edited.data['date'], edited.data['rating'], edited.data['note'], edited.data['costKrw']],
           ['2026-07-01', 4, null, 90000],
         );
         assert.deepEqual(await dates(), [TODAY, '2026-07-01', '2026-06-15']);
 
         // The item's own completion stays as it was: logs never change it.
-        const stored = await call(`/api/items/${String(item.data.id)}`);
-        assert.deepEqual([stored.data.status, stored.data.rating], ['wishlist', null]);
+        const stored = await call(`/api/items/${String(item.data['id'])}`);
+        assert.deepEqual([stored.data['status'], stored.data['rating']], ['wishlist', null]);
 
         // A log is reached only through its own item.
         const other = await call('/api/items', {
           method: 'POST',
           body: { ...wine, title: '다른 와인' },
         });
-        const wrongItem = `/api/items/${String(other.data.id)}/logs/${String(first.data.id)}`;
+        const wrongItem = `/api/items/${String(other.data['id'])}/logs/${String(first.data['id'])}`;
         assert.deepEqual((await call(wrongItem, { method: 'PATCH', body: { rating: 1 } })).data, {
           error: 'Log not found',
         });
@@ -142,7 +142,7 @@ test(
           method: 'POST',
           body: { category: 'reading', title: '데미안' },
         });
-        const refused = await call(`/api/items/${String(book.data.id)}/logs`, {
+        const refused = await call(`/api/items/${String(book.data['id'])}/logs`, {
           method: 'POST',
           body: { date: TODAY },
         });
@@ -161,7 +161,7 @@ test(
           method: 'POST',
           body: { category: 'travel', title: '교토' },
         });
-        const path = `/api/items/${String(trip.data.id)}`;
+        const path = `/api/items/${String(trip.data['id'])}`;
         const visit = await call(`${path}/logs`, { method: 'POST', body: { date: TODAY } });
         assert.equal(visit.status, 201);
         const move = () =>
@@ -169,14 +169,14 @@ test(
         assert.deepEqual((await move()).data, {
           error: 'Delete the tastings and visits of this item before moving it to another category',
         });
-        assert.equal((await call(path)).data.category, 'travel');
+        assert.equal((await call(path)).data['category'], 'travel');
         // Other edits of a logged item still work, including completing it.
         const done = await call(path, {
           method: 'PATCH',
           body: { status: 'done', completedDate: TODAY, rating: 5 },
         });
         assert.equal(done.status, 200);
-        await call(`${path}/logs/${String(visit.data.id)}`, { method: 'DELETE' });
+        await call(`${path}/logs/${String(visit.data['id'])}`, { method: 'DELETE' });
         assert.equal((await move()).status, 200);
       },
       { today: () => TODAY },
@@ -190,7 +190,7 @@ test('logs go with their item, and the table refuses bad rows', { skip: !url }, 
     pool,
     async (call) => {
       const item = await call('/api/items', { method: 'POST', body: wine });
-      const id = item.data.id as number;
+      const id = item.data['id'] as number;
       await call(`/api/items/${String(id)}/logs`, { method: 'POST', body: { date: TODAY } });
       await call(`/api/items/${String(id)}/logs`, { method: 'POST', body: { date: TODAY } });
       assert.equal((await call(`/api/items/${String(id)}`, { method: 'DELETE' })).status, 204);

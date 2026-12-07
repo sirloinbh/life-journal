@@ -300,8 +300,8 @@ function CategoryItems({
 export function BucketList({ path }: { path: string }) {
   const params = useParams();
   const { items, loadError, reload, update } = useItems();
-  const category = categories.find(({ key }) => key === params.category);
-  if (!category) return <Navigate to={`${path}/${categories[0].key}`} replace />;
+  const category = categories.find(({ key }) => key === params['category']);
+  if (!category) return <Navigate to={`${path}/${categories[0]?.key ?? ''}`} replace />;
 
   return (
     <div className="flex flex-col gap-4">

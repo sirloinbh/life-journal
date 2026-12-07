@@ -65,8 +65,9 @@ async function lockedCategory(client: PoolClient, id: number) {
     'SELECT category FROM items WHERE id = $1 FOR SHARE',
     [id],
   );
-  if (rows.length === 0) throw itemNotFound();
-  return rows[0].category;
+  const row = rows[0];
+  if (!row) throw itemNotFound();
+  return row.category;
 }
 
 /** Adds the quote routes to the items router (mounted at /api/items). */

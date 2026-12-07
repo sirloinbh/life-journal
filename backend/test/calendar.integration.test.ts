@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { testPool, withApi } from './helpers.js';
 
-const url = process.env.TEST_DATABASE_URL;
+const url = process.env['TEST_DATABASE_URL'];
 const SCHEMA = 'test_calendar';
 
 const migration = (file: string) =>
@@ -69,8 +69,8 @@ test(
       async (call) => {
         const { status, data } = await call('/api/calendar?month=2026-11');
         assert.equal(status, 200);
-        assert.equal(data.month, '2026-11');
-        const items = data.items as {
+        assert.equal(data['month'], '2026-11');
+        const items = data['items'] as {
           id: number;
           plannedDate: string | null;
           completedDate: string | null;
@@ -94,18 +94,18 @@ test(
         // December starts on the first and the year rolls over after it.
         const december = await call('/api/calendar?month=2026-12');
         assert.deepEqual(
-          (december.data.items as { title: string }[]).map(({ title }) => title),
+          (december.data['items'] as { title: string }[]).map(({ title }) => title),
           ['planned on the first day of December'],
         );
         const lastYear = await call('/api/calendar?month=2025-12');
         assert.deepEqual(
-          (lastYear.data.items as { title: string }[]).map(({ title }) => title),
+          (lastYear.data['items'] as { title: string }[]).map(({ title }) => title),
           ['completed in December last year'],
         );
         // The last month PostgreSQL's dates reach in four digits still has a next month to stop at.
         const farEnd = await call('/api/calendar?month=9999-12');
         assert.equal(farEnd.status, 200);
-        assert.deepEqual(farEnd.data.items, []);
+        assert.deepEqual(farEnd.data['items'], []);
       },
       { today: () => '2026-11-30' },
     );

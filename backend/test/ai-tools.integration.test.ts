@@ -9,7 +9,7 @@ import { listenLocally } from './standard/api.js';
 
 // project-standards#711: shared-ai calls the AI tool with a signed token; each call is checked for
 // its scope and leaves one audit_log row. Needs the dedicated test DB with the migrations applied.
-const skip = process.env.TEST_DATABASE_URL ? false : 'TEST_DATABASE_URL is not set';
+const skip = process.env['TEST_DATABASE_URL'] ? false : 'TEST_DATABASE_URL is not set';
 const { publicKey, privateKey } = generateKeyPairSync('ed25519');
 const b64 = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
 // One owner per run, so the audit rows of an earlier run on the same DB do not count.
@@ -85,7 +85,7 @@ test('AI tools: list_items with scopes, signatures and audit rows', { skip }, as
     assert.ok(result.items.every((item) => item.title.startsWith(marker)));
     // #215: companion names are personal data and never reach shared-ai; tags do.
     for (const item of result.items as Record<string, unknown>[]) {
-      assert.deepEqual(item.tags, ['book club']);
+      assert.deepEqual(item['tags'], ['book club']);
       assert.equal('companions' in item, false);
     }
 

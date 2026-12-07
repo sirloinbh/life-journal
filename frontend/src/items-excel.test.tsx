@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { allowSelect, gate, json, openAt } from './test/app';
+import { at } from './test/at';
 import { fakeItemsApi } from './test/items-api';
 import { findLive } from './test/live';
 
@@ -116,9 +117,11 @@ test('an import sends the file as it is and shows how many items were added and 
     'Imported 3 items from my-list.xlsx; skipped 2 rows that are already in the list.',
   );
   expect(asked).toHaveLength(1);
-  expect(asked[0].method).toBe('POST');
-  expect(asked[0].type).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-  expect(asked[0].body).toBeInstanceOf(File);
+  expect(at(asked, 0).method).toBe('POST');
+  expect(at(asked, 0).type).toBe(
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  );
+  expect(at(asked, 0).body).toBeInstanceOf(File);
 });
 
 test('one added item and no skipped rows read naturally', async () => {
