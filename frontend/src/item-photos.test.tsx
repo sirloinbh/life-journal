@@ -82,13 +82,13 @@ test('the photos of an item are shown as thumbnails and one opens large', async 
 test('an item without photos says so', async () => {
   fakeApi([]);
   show();
-  expect(await screen.findByText('No photos yet.')).toBeInTheDocument();
+  expect(await screen.findByText('No photos yet')).toBeInTheDocument();
 });
 
 test('a chosen photo is sent as the raw file with its type and then listed', async () => {
   const calls = fakeApi([]);
   show();
-  await screen.findByText('No photos yet.');
+  await screen.findByText('No photos yet');
   pick(file('wine.jpg', 'image/jpeg'));
   await waitFor(() => expect(screen.getByText('Added the photo')).toBeInTheDocument());
   expect(calls.find(({ method }) => method === 'POST')).toEqual({
@@ -102,7 +102,7 @@ test('a chosen photo is sent as the raw file with its type and then listed', asy
 test('a file of another type or over 5 MB is refused before any upload', async () => {
   const calls = fakeApi([]);
   show();
-  await screen.findByText('No photos yet.');
+  await screen.findByText('No photos yet');
   pick(file('doc.pdf', 'application/pdf'));
   expect(await screen.findByText(/doc.pdf: This type of file is not accepted/)).toBeInTheDocument();
   pick(file('big.jpg', 'image/jpeg', MAX_PHOTO_BYTES + 1));
@@ -113,7 +113,7 @@ test('a file of another type or over 5 MB is refused before any upload', async (
 test('the server refusing a photo shows its message', async () => {
   fakeApi([]);
   show();
-  await screen.findByText('No photos yet.');
+  await screen.findByText('No photos yet');
   vi.stubGlobal(
     'fetch',
     vi.fn(() => Promise.resolve(json({ error: 'Photo storage is not set up' }, 503))),
@@ -127,7 +127,7 @@ test('the server refusing a photo shows its message', async () => {
 test('a failed upload is retried from the queue and then listed (#335)', async () => {
   fakeApi([]);
   show();
-  await screen.findByText('No photos yet.');
+  await screen.findByText('No photos yet');
   const real = globalThis.fetch;
   vi.stubGlobal(
     'fetch',
@@ -150,7 +150,7 @@ test('a photo is deleted after confirming', async () => {
   expect(
     calls.some(({ path, method }) => method === 'DELETE' && path === '/api/items/5/photos/1'),
   ).toBe(true);
-  expect(await screen.findByText('No photos yet.')).toBeInTheDocument();
+  expect(await screen.findByText('No photos yet')).toBeInTheDocument();
 });
 
 test('with photo storage off the screen says so and offers no upload', async () => {

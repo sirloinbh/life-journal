@@ -72,6 +72,13 @@ test('a 200 answer without the date is not reported as connected', async () => {
   expect(screen.queryByText(/Server connected/)).toBeNull();
 });
 
+test('a failed health check shows the offline state instead of the page content (#339)', async () => {
+  health({});
+  render(<App />);
+  expect(await screen.findByText('The server cannot be reached')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Check again' })).toBeInTheDocument();
+});
+
 test('each page has its own address and is marked in the main menu', async () => {
   health({ today: '2026-10-26' });
   render(<App />);

@@ -4,6 +4,7 @@ import { type ReactNode, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router';
 
 import { BookReport } from './book-report';
+import { OfflineState } from './components/error-screens/error-screens';
 import { AppShell, type NavItem } from './components/layout/app-shell';
 import { NavTabs } from './components/nav-tabs/nav-tabs';
 import { EmptyState } from './components/ui/empty-state';
@@ -125,7 +126,15 @@ function Page({
           </p>
         )}
       </header>
-      {children ?? <EmptyState title="No features yet" />}
+      {health.state === 'error' ? (
+        <OfflineState
+          title="The server cannot be reached"
+          onRetry={() => window.location.reload()}
+          retryLabel="Check again"
+        />
+      ) : (
+        (children ?? <EmptyState title="No features yet" />)
+      )}
     </section>
   );
 }
@@ -231,7 +240,11 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
                   path={`${pages.weeks}/:date?`}
                   element={
                     <DashboardPage health={health}>
-                      <TwelveWeeks path={pages.weeks} weekPath={pages.week} />
+                      <TwelveWeeks
+                        path={pages.weeks}
+                        weekPath={pages.week}
+                        reportPath={pages.bookReport}
+                      />
                     </DashboardPage>
                   }
                 />

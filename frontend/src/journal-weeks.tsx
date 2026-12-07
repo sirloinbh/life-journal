@@ -1,9 +1,9 @@
 import { Link, Navigate, useParams } from 'react-router';
 
 import { useAllReports, useReport } from './book-report-data';
+import { LoadingRegion } from './components/load-state/load-state';
 import { addDays, lastWeeks, weekDays, weekStart } from './components/period-nav/periods';
 import { Button } from './components/ui/button';
-import { Spinner } from './components/ui/spinner';
 import { itemAnchor } from './items';
 import { formatDate, serviceToday } from './lib/format';
 import { NextIcon, PreviousIcon } from './lib/icons';
@@ -138,7 +138,7 @@ export function Week({
           )}
         </section>
       ) : reportError ? null : (
-        <Spinner label="Loading the week" />
+        <LoadingRegion label="Loading the week" shape="card" />
       )}
       {report.data !== undefined && (done.ready || done.failed) ? (
         <ol aria-label="Days of the week" className="flex flex-col gap-2">
@@ -173,7 +173,15 @@ export function Week({
   );
 }
 
-export function TwelveWeeks({ path, weekPath }: { path: string; weekPath: string }) {
+export function TwelveWeeks({
+  path,
+  weekPath,
+  reportPath,
+}: {
+  path: string;
+  weekPath: string;
+  reportPath: string;
+}) {
   const { date } = useParams();
   const today = serviceToday();
   const valid = date !== undefined && isDate(date);
@@ -229,6 +237,7 @@ export function TwelveWeeks({ path, weekPath }: { path: string; weekPath: string
           reports={reports.data.reports}
           endDate={valid ? date : today}
           weekPath={weekPath}
+          writePath={`${reportPath}/${weekStart(today)}`}
         />
       ) : null}
       {reports.data ? (
@@ -253,7 +262,7 @@ export function TwelveWeeks({ path, weekPath }: { path: string; weekPath: string
           })}
         </ol>
       ) : loadError ? null : (
-        <Spinner label="Loading the weeks" />
+        <LoadingRegion label="Loading the weeks" />
       )}
     </div>
   );

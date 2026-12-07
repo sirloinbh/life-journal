@@ -2,6 +2,7 @@ import { CalendarClock, CircleCheck } from 'lucide-react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 
 import { daysOf, isMonth, shiftMonth } from './calendar-month';
+import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import {
   Dialog,
@@ -10,7 +11,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from './components/ui/dialog';
-import { Spinner } from './components/ui/spinner';
 import { categories, type Item, itemAnchor } from './items';
 import { formatDate, serviceToday } from './lib/format';
 import { NextIcon, PreviousIcon } from './lib/icons';
@@ -336,7 +336,7 @@ function Month({
           </ol>
         </>
       ) : loadError ? null : (
-        <Spinner label="Loading the calendar" />
+        <LoadingRegion label="Loading the calendar" shape="card" />
       )}
       {openDay ? (
         <DayDialog

@@ -9,6 +9,7 @@ import {
   useAllReports,
   useReport,
 } from './book-report-data';
+import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import { ConfirmDialog } from './components/ui/confirm-dialog';
 import { Input } from './components/ui/input';
@@ -235,7 +236,7 @@ function Week({ week, thisWeek, path }: { week: string; thisWeek: string; path: 
         // A new editor for each week, so one week's unsaved text never shows on another.
         <Editor key={week} week={week} report={query.data} />
       ) : loadError ? null : (
-        <Spinner label="Loading the report" />
+        <LoadingRegion label="Loading the report" shape="card" />
       )}
     </div>
   );
