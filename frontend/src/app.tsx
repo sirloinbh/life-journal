@@ -12,7 +12,7 @@ import { EmptyState } from './components/ui/empty-state';
 import { Skeleton } from './components/ui/skeleton';
 import { Toaster } from './components/ui/sonner';
 import { type Health, healthText } from './health';
-import { sendFeedback } from './lib/feedback';
+import { currentPath, sendFeedback, trackAction } from './lib/feedback';
 import { CalendarIcon, DashboardIcon, EditIcon, SettingsIcon } from './lib/icons';
 import { createQueryClient } from './lib/query';
 import {
@@ -298,7 +298,13 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
                   element={
                     <Page title="Settings" health={health}>
                       <DataBackup />
-                      <FeedbackButton onSend={sendFeedback} className="self-start" />
+                      <FeedbackButton
+                        onSend={async ({ category, message }) => {
+                          await sendFeedback({ category, message, path: currentPath() });
+                          trackAction('send-feedback');
+                        }}
+                        className="self-start"
+                      />
                     </Page>
                   }
                 />
