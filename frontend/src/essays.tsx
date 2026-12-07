@@ -1,7 +1,8 @@
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useId, useRef, useState } from 'react';
+import { type FormEvent, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 
+import { AutosaveIndicator } from './components/inline-edit/autosave-indicator';
 import { Markdown } from './components/markdown/markdown';
 import { Badge } from './components/ui/badge';
 import { Button } from './components/ui/button';
@@ -20,6 +21,8 @@ import {
 } from './components/ui/select';
 import { Spinner } from './components/ui/spinner';
 import { Textarea } from './components/ui/textarea';
+import { UnsavedChangesDialog } from './components/unsaved-changes/unsaved-changes-dialog';
+import { useUnsavedChanges } from './components/unsaved-changes/use-unsaved-changes';
 import { addName, MAX_ITEM_NAME_LENGTH } from './items';
 import { RequestError, requestJson } from './lib/api';
 import { formatDate } from './lib/format';
@@ -28,6 +31,7 @@ import { apiKey, useApiMutation, useApiQuery } from './lib/query';
 import { useAutosave } from './lib/use-autosave';
 import { useNotice } from './lib/use-notice';
 import { LoadFailed } from './load-failed';
+import { applyFormat, type Format } from './markdown-format';
 import { useSettledError } from './settled-error';
 
 // #239: essays. The list at /essays and the editor at /essays/<id>. The editor saves a draft by itself a few
@@ -355,6 +359,9 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
   const [draft, setDraft] = useState<Draft>(() => draftOf(essay));
   const [saved, setSaved] = useState<Draft>(() => draftOf(essay));
   const [mode, setMode] = useState<'write' | 'preview'>('write');
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
+  // The selection to restore after a formatting button changed the text (the textarea re-renders with the new value).
+  const selection = useRef<{ start: number; end: number } | null>(null);
   const { notice, error, clear } = useNotice();
   const save = useApiMutation<Essay, Draft>(
     (input) => ({
@@ -369,19 +376,22 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
     { invalidate: [listKey, tagsKey] },
   );
   const deleted = useRef(false);
+  // Set when the person chose to leave after a failed save: the unsent text is dropped on purpose.
+  const discarded = useRef(false);
 
   // Sends the draft; only what was sent counts as saved: text typed while the request ran stays unsaved.
   const persist = async (input: Draft) => {
     const result = await save.mutateAsync(input);
     client.setQueryData(essayKey(essay.id), result);
     setSaved({ ...input, title: result.title });
+    setSavedAt(new Date());
     setDraft((current) =>
       current.title.trim() === input.title.trim() ? { ...current, title: result.title } : current,
     );
   };
 
   // The autosave (#329): a few seconds after the last change, never while another save runs.
-  const { dirty, flush } = useAutosave({
+  const { status, dirty, flush } = useAutosave({
     value: draft,
     saved,
     equal: same,
@@ -390,7 +400,7 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
     delay: AUTOSAVE_MS,
     // Leaving the page keeps what was typed: the unsaved draft goes out when the editor closes.
     onLeave: (last) => {
-      if (deleted.current) return;
+      if (deleted.current || discarded.current) return;
       // The cache shows the typed text at once if the essay is opened again before the answer comes.
       client.setQueryData(essayKey(essay.id), { ...essay, ...last });
       void requestJson(`/api/essays/${essay.id}`, {
@@ -416,6 +426,25 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
     }
   };
 
+  // A failed save keeps the text and the editor: leaving asks first instead of dropping it silently (#336).
+  const failed = status === 'failed';
+  const { guard, dialogProps } = useUnsavedChanges({ dirty: failed, onSave: flush });
+  const format = (kind: Format) => {
+    const area = field.current;
+    if (!area) return;
+    const edit = applyFormat(kind, draft.body, area.selectionStart, area.selectionEnd);
+    selection.current = { start: edit.start, end: edit.end };
+    change({ body: edit.text });
+  };
+  useLayoutEffect(() => {
+    const area = field.current;
+    const range = selection.current;
+    if (!area || !range) return;
+    selection.current = null;
+    area.focus();
+    area.setSelectionRange(range.start, range.end);
+  }, [draft.body]);
+
   const words = countWords(draft.body);
   return (
     <form
@@ -425,6 +454,27 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
         void flush();
       }}
     >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <AutosaveIndicator
+          status={
+            status === 'saving'
+              ? 'saving'
+              : status === 'failed'
+                ? 'error'
+                : status === 'saved' && savedAt
+                  ? 'saved'
+                  : 'idle'
+          }
+          onRetry={() => void flush()}
+        />
+        <span className="text-caption text-muted-foreground">
+          {status === 'dirty'
+            ? 'Unsaved changes, saved automatically'
+            : savedAt
+              ? `Last saved at ${savedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Seoul' })}`
+              : 'No changes yet'}
+        </span>
+      </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor={ids.title}>Title</Label>
         <Input
@@ -473,6 +523,29 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
           />
         </div>
         {mode === 'write' ? (
+          <div role="toolbar" aria-label="Formatting" className="flex flex-wrap gap-2">
+            {(
+              [
+                ['heading', 'Heading'],
+                ['bold', 'Bold'],
+                ['list', 'List'],
+                ['link', 'Link'],
+              ] as const
+            ).map(([kind, label]) => (
+              <Button
+                key={kind}
+                type="button"
+                variant="outline"
+                size="sm"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => format(kind)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+        ) : null}
+        {mode === 'write' ? (
           <Textarea
             id={ids.text}
             ref={field}
@@ -514,17 +587,28 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
           }
         />
         <Button asChild variant="ghost">
-          <Link to={path}>All essays</Link>
+          <Link
+            to={path}
+            onClick={(event) => {
+              if (!failed) return;
+              event.preventDefault();
+              guard(() => {
+                discarded.current = true;
+                void navigate(path);
+              });
+            }}
+          >
+            All essays
+          </Link>
         </Button>
-        <span role="status" className="text-caption text-muted-foreground">
-          {save.isPending
-            ? 'Saving…'
-            : dirty
-              ? 'Unsaved changes, saved automatically'
-              : 'All changes saved'}
-        </span>
       </div>
       <Notice notice={notice} />
+      <UnsavedChangesDialog
+        {...dialogProps}
+        title="This essay could not be saved. Leave anyway?"
+        discardLabel="Leave without saving"
+        saveLabel="Try saving again"
+      />
     </form>
   );
 }
