@@ -155,9 +155,7 @@ test('a learned mark on a term is stored, repeatable, and cleared', { skip: !url
     const learned = async () => {
       const { status, data } = await call('/api/terms');
       assert.equal(status, 200);
-      return (data['terms'] as { id: string; learned: boolean }[])
-        .filter((term) => term.learned)
-        .map(({ id }) => id);
+      return data['learned'] as string[];
     };
     const mark = (method: string) => call('/api/terms/wine-tannin/learned', { method });
     assert.deepEqual(await learned(), []);
@@ -181,9 +179,7 @@ test('a learned mark on a term that no longer exists is ignored', { skip: !url }
   await withApi(pool, async (call) => {
     const { status, data } = await call('/api/terms');
     assert.equal(status, 200);
-    const terms = data['terms'] as { id: string; learned: boolean }[];
-    assert.ok(terms.length > 0);
-    assert.ok(terms.every((term) => !term.learned && term.id !== 'wine-removed-term'));
+    assert.deepEqual(data['learned'], []);
   });
 });
 

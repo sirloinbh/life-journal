@@ -1,4 +1,4 @@
-// The musical study terms. Ids are never renamed or removed (backend/test/term-ids.txt pins them).
+// The musical study terms. Ids are never renamed or removed (backend/src/term-ids.ts pins them).
 import type { StudyTerm } from './types.js';
 
 export const MUSICAL_TERMS: readonly Readonly<StudyTerm>[] = [

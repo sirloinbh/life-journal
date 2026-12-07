@@ -1,6 +1,8 @@
 // The API's operation table. The document is built by the managed standard/openapi.ts from Zod schemas
 // (z.toJSONSchema). `npm run openapi -w backend` writes docs/openapi.json; a test fails when it is out of date or
 // when the table and the registered routes differ.
+import { z } from 'zod/v4';
+
 import { reportInput, reportListQuery, reportWeek } from './book-reports.js';
 import { calendarQuery } from './calendar.js';
 import { essayInput, essayListQuery, essayPatch } from './essays.js';
@@ -9,9 +11,17 @@ import { quoteFields, quotePatch } from './item-quotes.js';
 import { itemFields, itemPatch, listQuery } from './items-schema.js';
 import { exportFile } from './restore.js';
 import { searchQuery } from './search.js';
+import { CATEGORIES, MAX_MESSAGE } from './standard/feedback.js';
 import { levelOperations } from './standard/level.js';
 import { buildOpenApi, type Operation } from './standard/openapi.js';
 import { statsQuery } from './stats.js';
+
+const feedbackInput = z.object({
+  category: z.enum(CATEGORIES),
+  message: z.string().min(1).max(MAX_MESSAGE),
+  path: z.string().startsWith('/').max(100),
+});
+const usageInput = z.object({ action: z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/) });
 
 // Every registered route must appear here exactly once (checked in test/openapi.test.ts).
 export const operations: Record<string, Operation> = {
@@ -20,6 +30,22 @@ export const operations: Record<string, Operation> = {
     summary: 'Check that the server and database respond',
     status: [200, 500],
     public: true,
+  },
+  'POST /api/feedback': {
+    summary:
+      'Send in-app feedback (category bug, idea or other; message 1 to 2000 characters; the page path without query); answers { id }; at most 20 an hour',
+    body: ['FeedbackInput', feedbackInput],
+    status: [201, 400, 401, 413, 429, 500, 503],
+  },
+  'GET /api/feedback': {
+    summary: "List the owner's newest 100 feedback messages; answers { feedback }",
+    status: [200, 401, 500, 503],
+  },
+  'POST /api/usage': {
+    summary:
+      'Count one use of a key action for today (lower-case letters, digits and hyphens, at most 40); no user, session or page is stored',
+    body: ['UsageInput', usageInput],
+    status: [204, 400, 401, 413, 500, 503],
   },
   'GET /api/items': {
     summary:
@@ -104,7 +130,8 @@ export const operations: Record<string, Operation> = {
     status: [204, 400, 401, 404, 500, 503],
   },
   'GET /api/terms': {
-    summary: 'List the study terms with whether each one is learned',
+    summary:
+      'List the ids of the terms marked as learned (the terms themselves are a frontend chunk)',
     status: [200, 401, 500, 503],
   },
   'PUT /api/terms/:termId/learned': {

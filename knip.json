@@ -9,8 +9,6 @@
     "shared/contract.ts",
     "backend/src/contract.ts",
     "e2e/support/**",
-    "frontend/src/lib/feedback.ts",
-    "backend/src/standard/feedback.ts",
     "frontend/src/auth-origin.test.ts",
     "frontend/src/auth-origin.ts",
     "frontend/src/components/achievement/**",

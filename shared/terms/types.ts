@@ -12,7 +12,7 @@ export const TERM_DOMAINS = [
 type DomainKey = (typeof TERM_DOMAINS)[number]['key'];
 
 export type StudyTerm = {
-  // Never rename or remove an id: learned_terms rows refer to it (backend/test/term-ids.txt pins them).
+  // Never rename or remove an id: learned_terms rows refer to it (backend/src/term-ids.ts pins them).
   id: string;
   domain: DomainKey;
   // The group the term belongs to inside its domain, such as Grapes or Tasting.
