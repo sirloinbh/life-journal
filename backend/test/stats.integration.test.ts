@@ -126,15 +126,22 @@ test(
       const months = data.months as {
         month: string;
         total: number;
+        spendingKrw: number;
         categories: Record<string, number>;
       }[];
       assert.deepEqual(
         months.map(({ total }) => total),
         [1, 0, 2, 0, 0, 2, 1, 3, 0, 0, 0, 1],
       );
+      // The spending of each month is the sum of the costs of its done items (#338).
+      assert.deepEqual(
+        months.map((entry) => entry.spendingKrw),
+        [10000, 0, 27000, 0, 0, 120000, 6000, 300000, 0, 0, 0, 0],
+      );
       assert.deepEqual(months[0], {
         month: '2026-01',
         total: 1,
+        spendingKrw: 10000,
         categories: {
           reading: 1,
           screen: 0,

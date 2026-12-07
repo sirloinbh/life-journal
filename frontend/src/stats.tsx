@@ -1,7 +1,11 @@
-import { CircleCheckBig, Wallet } from 'lucide-react';
+import { CircleCheckBig, Star, Wallet } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 
+import { BarChart } from './components/chart/chart';
+import { DonutChart } from './components/chart/share-chart';
+import { Disclosure } from './components/disclosure/disclosure';
+import { KpiCard } from './components/kpi-card/kpi-card';
 import {
   Table,
   TableBody,
@@ -13,7 +17,6 @@ import {
 } from './components/table/table';
 import { Button } from './components/ui/button';
 import { Spinner } from './components/ui/spinner';
-import { StatCard } from './components/ui/stat-card';
 import { categories, formatKrw, itemAnchor } from './items';
 import { formatDate, serviceToday } from './lib/format';
 import { NextIcon, PreviousIcon } from './lib/icons';
@@ -42,7 +45,12 @@ type YearStats = {
   year: string;
   completed: number;
   spendingKrw: number;
-  months: { month: string; total: number; categories: Record<string, number> }[];
+  months: {
+    month: string;
+    total: number;
+    spendingKrw?: number;
+    categories: Record<string, number>;
+  }[];
   categories: CategoryStats[];
   topRated: TopItem[];
 };
@@ -101,30 +109,33 @@ function YearNav({ year, path }: { year: string; path: string }) {
   );
 }
 
-/** Completed items per month as bars, each with its number written next to it. */
+/** Completed items per month as a bar chart (its values are also a table for screen readers). */
 function MonthBars({ months }: { months: YearStats['months'] }) {
-  const most = Math.max(1, ...months.map(({ total }) => total));
   return (
-    <ol aria-label="Completed items per month" className="flex max-w-2xl flex-col gap-2">
-      {months.map(({ month, total }) => (
-        <li key={month} className="grid grid-cols-[2.5rem_1fr_3rem] items-center gap-2">
-          <span className="text-body-sm text-muted-foreground">{monthLabel(month)}</span>
-          <span aria-hidden="true" className="h-3">
-            {total > 0 ? (
-              <span
-                className="block h-full rounded-r-[4px] bg-primary"
-                style={{ width: `${(total / most) * 100}%` }}
-              />
-            ) : null}
-          </span>
-          <span className="text-right text-body-sm tabular-nums">
-            {total}
-            <span className="sr-only"> {total === 1 ? 'item' : 'items'}</span>
-          </span>
-        </li>
-      ))}
-    </ol>
+    <BarChart
+      title="Completed items per month"
+      valueLabel="Completed"
+      data={months.map(({ month, total }) => ({ label: monthLabel(month), value: total }))}
+    />
   );
+}
+
+/** The share of each category in the completed items. */
+function CategoryShare({ rows }: { rows: CategoryStats[] }) {
+  return (
+    <DonutChart
+      title="Completed items by category"
+      data={rows.map((row) => ({ label: categoryLabel(row.category), value: row.completed }))}
+    />
+  );
+}
+
+/** The overall average rating, weighted by how many items each category rated. */
+function overallAverage(rows: CategoryStats[]) {
+  const rated = rows.reduce((sum, row) => sum + row.rated, 0);
+  if (rated === 0) return null;
+  const total = rows.reduce((sum, row) => sum + (row.averageRating ?? 0) * row.rated, 0);
+  return Math.round((total / rated) * 100) / 100;
 }
 
 /** The table behind the bars, split by category. */
@@ -248,19 +259,32 @@ function Year({
       {loadError ? <LoadFailed cause={loadError} reload={reload} /> : null}
       {stats ? (
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <StatCard
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <KpiCard
               label="Completed"
               value={String(stats.completed)}
               unit={stats.completed === 1 ? 'item' : 'items'}
               icon={<CircleCheckBig aria-hidden="true" className="size-4" />}
               foot={`Done in ${Number(year)}`}
             />
-            <StatCard
+            <KpiCard
+              label="Average rating"
+              value={average(overallAverage(stats.categories))}
+              unit=""
+              icon={<Star aria-hidden="true" className="size-4" />}
+              foot="Rated items only"
+            />
+            <KpiCard
               label="Spending"
               value={formatKrw(stats.spendingKrw)}
               unit=""
               icon={<Wallet aria-hidden="true" className="size-4" />}
+              trend={
+                stats.months.every((month) => month.spendingKrw !== undefined)
+                  ? stats.months.map((month) => month.spendingKrw ?? 0)
+                  : undefined
+              }
+              trendLabel="Spending per month, January to December"
               foot="Total cost of the items done"
             />
           </div>
@@ -272,10 +296,19 @@ function Year({
             <>
               <Section title="Completed per month">
                 <MonthBars months={stats.months} />
-                <MonthTable stats={stats} />
+                <Disclosure summary="Show the table: completed per month and category">
+                  <div className="p-3">
+                    <MonthTable stats={stats} />
+                  </div>
+                </Disclosure>
               </Section>
               <Section title="By category">
-                <CategoryTable rows={stats.categories} />
+                <CategoryShare rows={stats.categories} />
+                <Disclosure summary="Show the table: completed, rating and spending by category">
+                  <div className="p-3">
+                    <CategoryTable rows={stats.categories} />
+                  </div>
+                </Disclosure>
               </Section>
               <Section title="Top rated">
                 <TopRated items={stats.topRated} bucketListPath={bucketListPath} />
