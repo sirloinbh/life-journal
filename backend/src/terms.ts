@@ -17,7 +17,8 @@ export function createTermsRouter(pool: Pool) {
   router.get('/', async (_req, res) => {
     const { rows } = await pool.query<{ term_id: string }>('SELECT term_id FROM learned_terms');
     // Only the ids: the terms are static and the screen loads them as a cacheable chunk (#327).
-    res.json({ learned: rows.map(({ term_id }) => term_id) });
+    // An id this build does not know (a removed term) is left out.
+    res.json({ learned: rows.map(({ term_id }) => term_id).filter((id) => termIds.has(id)) });
   });
 
   router.put('/:termId/learned', async (req, res) => {
