@@ -11,6 +11,7 @@ import { createItemsRouter } from './items.js';
 import { type PhotoStorage, photoStorageFromEnv } from './photo-storage.js';
 import { createRestoreRouter, RESTORE_PATH } from './restore.js';
 import { createSearchRouter } from './search.js';
+import { registerFeedbackRoutes } from './standard/feedback.js';
 import { errorHandler, notFound, requestLog, serviceDate } from './standard/http.js';
 import { registerLevelRoutes } from './standard/level.js';
 import { apiRateLimit } from './standard/rate-limit.js';
@@ -68,6 +69,8 @@ export function createApp(
     publicKey: options.toolsPublicKey,
     requireBinding: true,
   });
+  // #1328 pilot: in-app feedback (POST and GET /api/feedback) and usage counts (POST /api/usage), behind the same sign-in.
+  registerFeedbackRoutes(app, { db: pool });
   app.use('/api', notFound);
   app.use(errorHandler);
   return app;
