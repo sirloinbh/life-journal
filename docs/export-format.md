@@ -84,7 +84,7 @@ Restore replaces the Level tables with the section in the same transaction as th
 
 `essays` (ordered by `id`, #239, #253): `id`, `title`, `body`, `written_date`, `status`, `tags`, `created_at`, `updated_at`. `status` is `draft` or `done`; `tags` is an array of strings. See `database/migrations/015_essays.sql`.
 
-`learned_terms` (ordered by `term_id`): `term_id`, `learned_at`. A `term_id` refers to a term in `backend/src/terms-data.ts` (the data is in `backend/src/terms-data/<domain>.ts`); ids are never renamed (`backend/test/term-ids.txt`).
+`learned_terms` (ordered by `term_id`): `term_id`, `learned_at`. A `term_id` refers to a study term (the data is in `shared/terms/<domain>.ts`); ids are never renamed (`backend/src/term-ids.ts` pins them).
 
 `audit_log` (ordered by `id`): `id`, `at`, `actor_type`, `actor_id`, `client`, `tool`, `action`, `entity`, `entity_id`, `result`, `before`, `after`, `request_id`. The change history of AI tool calls and routes; it is in the export so a restore keeps it (owner decision on #208, option B, 2026-11-26). See `database/migrations/008_audit_log.sql`. The nightly backup deletes rows older than a year, so the file holds only what is left.
 
