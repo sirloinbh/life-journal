@@ -43,8 +43,9 @@ type CategoryRow = {
 async function yearStats(db: Pick<Pool, 'query'>, year: string) {
   const params = [`${year}-01-01`];
   const [byMonth, byCategory, top] = await Promise.all([
-    db.query<{ month: number; category: string; count: number }>(
-      `SELECT extract(month FROM completed_date)::int AS month, category, count(*)::int AS count
+    db.query<{ month: number; category: string; count: number; spending: number }>(
+      `SELECT extract(month FROM completed_date)::int AS month, category, count(*)::int AS count,
+         COALESCE(sum(cost_krw), 0)::bigint AS spending
        FROM items WHERE ${IN_YEAR} GROUP BY 1, 2`,
       params,
     ),
@@ -67,11 +68,13 @@ async function yearStats(db: Pick<Pool, 'query'>, year: string) {
   const months = Array.from({ length: 12 }, (_, index) => ({
     month: `${year}-${String(index + 1).padStart(2, '0')}`,
     total: 0,
+    spendingKrw: 0,
     categories: Object.fromEntries(CATEGORY_KEYS.map((key) => [key, 0])),
   }));
-  for (const { month, category, count } of byMonth.rows) {
+  for (const { month, category, count, spending } of byMonth.rows) {
     const entry = months[month - 1];
     entry.total += count;
+    entry.spendingKrw += Number(spending);
     entry.categories[category] = (entry.categories[category] ?? 0) + count;
   }
   const categories = CATEGORY_KEYS.map(
