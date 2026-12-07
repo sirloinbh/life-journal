@@ -37,7 +37,14 @@ export const allReportsKey = apiKey('/api/book-reports', 'all');
 export function useAllReports() {
   return useQuery<{ reports: ReportSummary[] }, RequestError>({
     queryKey: allReportsKey,
-    queryFn: ({ signal }) =>
-      requestJson<{ reports: ReportSummary[] }>('/api/book-reports?from=2000-01-01', { signal }),
+    queryFn: async ({ signal }) => {
+      const data = await requestJson<{ reports?: ReportSummary[] }>(
+        '/api/book-reports?from=2000-01-01',
+        {
+          signal,
+        },
+      );
+      return { reports: data.reports ?? [] };
+    },
   });
 }
