@@ -30,3 +30,14 @@ export function useReport(week: string) {
     },
   });
 }
+
+/** Every weekly report, newest first (the server caps the list at 500 weeks): the streak and the 12 weeks read this one list. */
+export type ReportSummary = Pick<Report, 'weekStart' | 'bookTitle' | 'body'>;
+export const allReportsKey = apiKey('/api/book-reports', 'all');
+export function useAllReports() {
+  return useQuery<{ reports: ReportSummary[] }, RequestError>({
+    queryKey: allReportsKey,
+    queryFn: ({ signal }) =>
+      requestJson<{ reports: ReportSummary[] }>('/api/book-reports?from=2000-01-01', { signal }),
+  });
+}

@@ -1,6 +1,6 @@
 import { Link, Navigate, useParams } from 'react-router';
 
-import { useReport } from './book-report-data';
+import { useAllReports, useReport } from './book-report-data';
 import { addDays, lastWeeks, weekDays, weekStart } from './components/period-nav/periods';
 import { Button } from './components/ui/button';
 import { Spinner } from './components/ui/spinner';
@@ -9,13 +9,13 @@ import { formatDate, serviceToday } from './lib/format';
 import { NextIcon, PreviousIcon } from './lib/icons';
 import { apiKey, useApiQuery } from './lib/query';
 import { LoadFailed } from './load-failed';
+import { ReportStreak, ReportTimeline, WeekHeatmap } from './report-weeks';
 import { useSettledError } from './settled-error';
 import { isDate } from './week-dates';
 
 // #235, #273: the Week and 12-week views. They read the weekly book reports (GET /api/book-reports) and, for
 // the week, the items completed on each day (the calendar).
 
-type ReportSummary = { weekStart: string; bookTitle: string };
 type DoneItem = { id: number; category: string; title: string; completedDate: string | null };
 
 const excerpt = (body: string) => {
@@ -180,12 +180,7 @@ export function TwelveWeeks({ path, weekPath }: { path: string; weekPath: string
   const weeks = lastWeeks(valid ? date : today, 12);
   const first = weeks[0];
   const lastStart = weeks[11];
-  const from = first;
-  const to = addDays(lastStart, 6);
-  const reports = useApiQuery<{ reports: ReportSummary[] }>(
-    apiKey('/api/book-reports', 'range', from, to),
-    `/api/book-reports?from=${from}&to=${to}`,
-  );
+  const reports = useAllReports();
   const loadError = useSettledError(reports);
   if (date !== undefined && !valid) return <Navigate to={path} replace />;
 
@@ -219,6 +214,21 @@ export function TwelveWeeks({ path, weekPath }: { path: string; weekPath: string
           reload={async () => {
             await reports.refetch();
           }}
+        />
+      ) : null}
+      {reports.data ? <ReportStreak reports={reports.data.reports} today={today} /> : null}
+      {reports.data ? (
+        <WeekHeatmap
+          reports={reports.data.reports}
+          endDate={valid ? date : today}
+          weekPath={weekPath}
+        />
+      ) : null}
+      {reports.data ? (
+        <ReportTimeline
+          reports={reports.data.reports}
+          endDate={valid ? date : today}
+          weekPath={weekPath}
         />
       ) : null}
       {reports.data ? (

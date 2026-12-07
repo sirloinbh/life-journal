@@ -2,7 +2,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useId, useRef, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 
-import { type Report, reportKey, useReport } from './book-report-data';
+import {
+  allReportsKey,
+  type Report,
+  reportKey,
+  useAllReports,
+  useReport,
+} from './book-report-data';
 import { Button } from './components/ui/button';
 import { ConfirmDialog } from './components/ui/confirm-dialog';
 import { Input } from './components/ui/input';
@@ -17,6 +23,7 @@ import { NextIcon, PreviousIcon } from './lib/icons';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
 import { useNotice } from './lib/use-notice';
 import { LoadFailed } from './load-failed';
+import { ReportStreak } from './report-weeks';
 import { useSettledError } from './settled-error';
 import { isDate, shiftWeeks, weekStartOf } from './week-dates';
 
@@ -78,11 +85,12 @@ function Editor({ week, report }: { week: string; report: Report | null }) {
 
   const save = useApiMutation<Report, { itemId: number | null; bookTitle: string; body: string }>(
     (input) => ({ path: `/api/book-reports/${week}`, method: 'PUT', body: input }),
+    { invalidate: [allReportsKey] },
   );
-  const remove = useApiMutation<void, void>(() => ({
-    path: `/api/book-reports/${week}`,
-    method: 'DELETE',
-  }));
+  const remove = useApiMutation<void, void>(
+    () => ({ path: `/api/book-reports/${week}`, method: 'DELETE' }),
+    { invalidate: [allReportsKey] },
+  );
   const changed =
     text.trim() !== (report?.body ?? '') ||
     title.trim() !== (report?.bookTitle ?? '') ||
@@ -208,6 +216,7 @@ function Editor({ week, report }: { week: string; report: Report | null }) {
 
 function Week({ week, thisWeek, path }: { week: string; thisWeek: string; path: string }) {
   const query = useReport(week);
+  const all = useAllReports();
   const loadError = useSettledError(query);
   const reload = async () => {
     await query.refetch();
@@ -220,6 +229,7 @@ function Week({ week, thisWeek, path }: { week: string; thisWeek: string; path: 
         {` to ${formatDate(saturday)}`}
       </p>
       <WeekNav week={week} thisWeek={thisWeek} path={path} />
+      {all.data ? <ReportStreak reports={all.data.reports} today={serviceToday()} /> : null}
       {loadError ? <LoadFailed cause={loadError} reload={reload} /> : null}
       {query.data !== undefined ? (
         // A new editor for each week, so one week's unsaved text never shows on another.
