@@ -90,7 +90,7 @@ export function addPhotoRoutes(router: Router, pool: Pool, storage: PhotoStorage
       if (!storage) throw noStorage();
       const declared = String(req.headers['content-type'] ?? '')
         .split(';')[0]
-        .trim()
+        ?.trim()
         .toLowerCase();
       // The type to store is one of our own constants, never the header text itself.
       const contentType = (Object.keys(TYPES) as PhotoType[]).find((known) => known === declared);
@@ -114,7 +114,7 @@ export function addPhotoRoutes(router: Router, pool: Pool, storage: PhotoStorage
             'SELECT count(*)::int AS count FROM item_photos WHERE item_id = $1',
             [id],
           );
-          if (counted[0].count >= MAX_PHOTOS_PER_ITEM) {
+          if ((counted[0]?.count ?? 0) >= MAX_PHOTOS_PER_ITEM) {
             throw new HttpError(400, `An item can have ${MAX_PHOTOS_PER_ITEM} photos at most`);
           }
           const { rows } = await client.query(
@@ -141,12 +141,13 @@ export function addPhotoRoutes(router: Router, pool: Pool, storage: PhotoStorage
        WHERE id = $1 AND item_id = $2`,
       [photoId, id],
     );
-    if (rows.length === 0) throw photoNotFound();
-    const stored = await storage.get(rows[0].objectKey);
+    const photo = rows[0];
+    if (!photo) throw photoNotFound();
+    const stored = await storage.get(photo.objectKey);
     if (!stored) throw photoNotFound();
     // The key never changes its picture, so the browser may keep it; private: only this signed-in user.
     res.set({
-      'Content-Type': rows[0].contentType,
+      'Content-Type': photo.contentType,
       'Cache-Control': 'private, max-age=86400',
       'X-Content-Type-Options': 'nosniff',
       'Content-Disposition': 'inline',
@@ -162,8 +163,9 @@ export function addPhotoRoutes(router: Router, pool: Pool, storage: PhotoStorage
       `DELETE FROM item_photos WHERE id = $1 AND item_id = $2 RETURNING object_key AS "objectKey"`,
       [photoId, id],
     );
-    if (rows.length === 0) throw photoNotFound();
-    await deletePhotoObjects(storage, [rows[0].objectKey]);
+    const deleted = rows[0];
+    if (!deleted) throw photoNotFound();
+    await deletePhotoObjects(storage, [deleted.objectKey]);
     res.status(204).end();
   });
 }

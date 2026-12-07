@@ -78,7 +78,7 @@ for (const { name, method, path, body, error } of refused) {
     await withApi(untouched, async (call) => {
       const { status, data } = await call(path, { method, body });
       assert.equal(status, 400);
-      assert.equal(data.error, error);
+      assert.equal(data['error'], error);
     });
   });
 }

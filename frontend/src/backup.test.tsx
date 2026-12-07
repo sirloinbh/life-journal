@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { attachmentName } from './backup-download';
 import { gate, json, openAt } from './test/app';
+import { at } from './test/at';
 import { findLive } from './test/live';
 
 // The downloads the screen started: the file name and the text of the file.
@@ -64,7 +65,7 @@ test('the settings page downloads every record as a dated JSON file', async () =
   );
   expect(asked).toEqual(['/api/export']);
   expect(saved.map(({ name }) => name)).toEqual(['life-journal-2026-11-26.json']);
-  expect(await saved[0].blob.text()).toBe(body);
+  expect(await at(saved, 0).blob.text()).toBe(body);
 });
 
 test('the settings page downloads the items as a dated CSV file', async () => {
@@ -78,9 +79,9 @@ test('the settings page downloads the items as a dated CSV file', async () => {
   expect(asked).toEqual(['/api/export/items.csv']);
   expect(saved.map(({ name }) => name)).toEqual(['life-journal-items-2026-11-26.csv']);
   // The BOM stays in the file, so Excel reads Korean text as UTF-8 (text() would drop it).
-  const bytes = new Uint8Array(await saved[0].blob.arrayBuffer());
+  const bytes = new Uint8Array(await at(saved, 0).blob.arrayBuffer());
   expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
-  expect(await saved[0].blob.text()).toBe(body.slice(1));
+  expect(await at(saved, 0).blob.text()).toBe(body.slice(1));
 });
 
 test('a failed download shows the server message and saves nothing', async () => {

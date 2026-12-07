@@ -19,7 +19,7 @@ type Photo = { id: number; contentType: string; sizeBytes: number };
 
 function fakeApi(initial: Photo[], enabled = true) {
   let photos = [...initial];
-  const calls: { path: string; method: string; type?: string }[] = [];
+  const calls: { path: string; method: string; type?: string | undefined }[] = [];
   vi.stubGlobal(
     'fetch',
     vi.fn((path: string, init: { method?: string; headers?: Record<string, string> } = {}) => {

@@ -2,6 +2,7 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 
 import { json, openAt } from './test/app';
+import { at } from './test/at';
 import { findLive } from './test/live';
 
 // #1318: the phone share sheet opens /share with the shared text. The service worker keeps a POST in IndexedDB; a
@@ -36,8 +37,8 @@ test('shared text fills the form and nothing is written until Save', async () =>
   expect(writes).toEqual([]);
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   await waitFor(() => expect(writes).toHaveLength(1));
-  expect(writes[0].path).toBe('/api/items');
-  expect(writes[0].body).toMatchObject({
+  expect(at(writes, 0).path).toBe('/api/items');
+  expect(at(writes, 0).body).toMatchObject({
     title: 'A good book',
     status: 'wishlist',
     link: 'https://example.com/book',

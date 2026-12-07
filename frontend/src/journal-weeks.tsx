@@ -81,7 +81,7 @@ export function Week({
   const today = serviceToday();
   const start = weekStart(date !== undefined && isDate(date) ? date : today);
   const days = weekDays(start);
-  const last = days[6];
+  const last = days[6] ?? start;
   const report = useReport(start);
   const done = useDoneItems(start, last);
   const reportError = useSettledError(report);
@@ -186,8 +186,8 @@ export function TwelveWeeks({
   const today = serviceToday();
   const valid = date !== undefined && isDate(date);
   const weeks = lastWeeks(valid ? date : today, 12);
-  const first = weeks[0];
-  const lastStart = weeks[11];
+  const first = weeks[0] ?? today;
+  const lastStart = weeks[11] ?? today;
   const reports = useAllReports();
   const loadError = useSettledError(reports);
   if (date !== undefined && !valid) return <Navigate to={path} replace />;

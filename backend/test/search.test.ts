@@ -37,7 +37,7 @@ for (const { name, query, error } of refused) {
     await withApi(untouchedPool(), async (call) => {
       const { status, data } = await call(`/api/search?${query}`);
       assert.equal(status, 400);
-      assert.equal(data.error, error);
+      assert.equal(data['error'], error);
     });
   });
 }
@@ -66,7 +66,7 @@ test('the search asks for the word patterns and answers { results } of content r
     assert.deepEqual(asked[0]?.params, ['%Coffee%', '%beans%']);
     assert.match(asked[0]?.text ?? '', /haystack ILIKE \$1 AND haystack ILIKE \$2/);
     assert.match(asked[0]?.text ?? '', /LIMIT 20/);
-    assert.deepEqual(data.results, [
+    assert.deepEqual(data['results'], [
       { title: 'Coffee notes', href: '/essays/7', kind: 'content', snippet: 'Beans from Ethiopia' },
       { title: `${'x'.repeat(79)}…`, href: '/essays/8', kind: 'content' },
       {

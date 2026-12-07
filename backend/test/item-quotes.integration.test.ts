@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { testPool, withApi } from './helpers.js';
 
-const url = process.env.TEST_DATABASE_URL;
+const url = process.env['TEST_DATABASE_URL'];
 const TODAY = '2026-10-31';
 const SCHEMA = 'test_item_quotes';
 
@@ -65,7 +65,7 @@ test(
           method: 'POST',
           body: { category: 'reading', title: '데미안' },
         });
-        const base = `/api/items/${String(book.data.id)}/quotes`;
+        const base = `/api/items/${String(book.data['id'])}/quotes`;
         const add = (body: unknown) => call(base, { method: 'POST', body });
 
         const late = await add({ text: '새는 알에서 나오려고 투쟁한다.', page: 120, note: '핵심' });
@@ -74,7 +74,7 @@ test(
           { ...late.data, id: 0, createdAt: 0, updatedAt: 0 },
           {
             id: 0,
-            itemId: book.data.id,
+            itemId: book.data['id'],
             text: '새는 알에서 나오려고 투쟁한다.',
             page: 120,
             note: '핵심',
@@ -86,18 +86,18 @@ test(
         assert.equal((await add({ text: '앞부분', page: 3 })).status, 201);
 
         const texts = async () =>
-          ((await call(base)).data.quotes as { text: string }[]).map((quote) => quote.text);
+          ((await call(base)).data['quotes'] as { text: string }[]).map((quote) => quote.text);
         assert.deepEqual(await texts(), [
           '앞부분',
           '새는 알에서 나오려고 투쟁한다.',
           '페이지 없는 메모',
         ]);
 
-        const path = `${base}/${String(late.data.id)}`;
+        const path = `${base}/${String(late.data['id'])}`;
         const edited = await call(path, { method: 'PATCH', body: { note: null, page: 1 } });
         assert.equal(edited.status, 200);
         assert.deepEqual(
-          [edited.data.text, edited.data.page, edited.data.note],
+          [edited.data['text'], edited.data['page'], edited.data['note']],
           ['새는 알에서 나오려고 투쟁한다.', 1, null],
         );
         assert.equal((await texts())[0], '새는 알에서 나오려고 투쟁한다.');
@@ -107,7 +107,7 @@ test(
           method: 'POST',
           body: { category: 'reading', title: '싯다르타' },
         });
-        const wrongItem = `/api/items/${String(other.data.id)}/quotes/${String(late.data.id)}`;
+        const wrongItem = `/api/items/${String(other.data['id'])}/quotes/${String(late.data['id'])}`;
         assert.deepEqual((await call(wrongItem, { method: 'DELETE' })).data, {
           error: 'Quote not found',
         });
@@ -133,7 +133,7 @@ test(
           method: 'POST',
           body: { category: 'screen', subtype: 'movie', title: '기생충' },
         });
-        const refused = await call(`/api/items/${String(film.data.id)}/quotes`, {
+        const refused = await call(`/api/items/${String(film.data['id'])}/quotes`, {
           method: 'POST',
           body: { text: '아들아, 너는 계획이 다 있구나' },
         });
@@ -152,20 +152,20 @@ test(
           method: 'POST',
           body: { category: 'reading', title: '데미안' },
         });
-        const path = `/api/items/${String(book.data.id)}`;
+        const path = `/api/items/${String(book.data['id'])}`;
         const quoted = await call(`${path}/quotes`, { method: 'POST', body: { text: '알' } });
         const move = () =>
           call(path, { method: 'PATCH', body: { category: 'travel', title: '데미안 여행' } });
         assert.deepEqual((await move()).data, {
           error: 'Delete the quotes of this item before moving it out of Reading',
         });
-        assert.equal((await call(path)).data.category, 'reading');
+        assert.equal((await call(path)).data['category'], 'reading');
         // Other edits of a quoted book still work.
         assert.equal(
           (await call(path, { method: 'PATCH', body: { title: '데미안 2' } })).status,
           200,
         );
-        await call(`${path}/quotes/${String(quoted.data.id)}`, { method: 'DELETE' });
+        await call(`${path}/quotes/${String(quoted.data['id'])}`, { method: 'DELETE' });
         assert.equal((await move()).status, 200);
       },
       { today: () => TODAY },
@@ -180,7 +180,7 @@ test('quotes go with their item, and the table refuses bad rows', { skip: !url }
       method: 'POST',
       body: { category: 'reading', title: '데미안' },
     });
-    const id = book.data.id as number;
+    const id = book.data['id'] as number;
     await call(`/api/items/${String(id)}/quotes`, { method: 'POST', body: { text: '하나' } });
     await call(`/api/items/${String(id)}/quotes`, { method: 'POST', body: { text: '둘' } });
     assert.equal((await call(`/api/items/${String(id)}`, { method: 'DELETE' })).status, 204);

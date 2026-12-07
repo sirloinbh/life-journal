@@ -4,9 +4,9 @@ import { test } from 'node:test';
 import { readExport } from '../src/export.js';
 import { exportFile, replaceRecords } from '../src/restore.js';
 import { LEVEL_TABLES, readLevelView } from '../src/standard/level.js';
-import { testPool } from './helpers.js';
+import { defined, testPool } from './helpers.js';
 
-const url = process.env.TEST_DATABASE_URL;
+const url = process.env['TEST_DATABASE_URL'];
 
 // Everything runs in one transaction that is rolled back, so other test files that use the same tables
 // at the same time see none of it. setval is not transactional, so the sequence is put back at the end.
@@ -33,7 +33,7 @@ test(
         const { rows } = await client.query<{ value: number }>(
           `SELECT COALESCE(pg_sequence_last_value(${sequence(table)}::regclass), 0) AS value`,
         );
-        started.set(table, rows[0].value);
+        started.set(table, defined(rows[0]).value);
       }
       await client.query('BEGIN');
       // Other test files write these tables at the same time; the lock makes them wait until the
@@ -58,23 +58,23 @@ test(
         `INSERT INTO item_quotes (item_id, text, page, note, created_at, updated_at)
          VALUES ($1, E'First line, "quoted"
 second line', 12, '메모', '2026-11-21 10:00:00.000007+09', now())`,
-        [seeded[0].id],
+        [defined(seeded[0]).id],
       );
       await client.query(
         `INSERT INTO item_logs (item_id, logged_on, rating, note, cost_krw, created_at, updated_at)
          VALUES ($1, '2026-11-10', 3.5, '두 번째 잔', 30000, '2026-11-10 22:00:00+09', now())`,
-        [seeded[2].id],
+        [defined(seeded[2]).id],
       );
       await client.query(
         `INSERT INTO item_photos (item_id, object_key, content_type, size_bytes)
          VALUES ($1::bigint, 'photos/' || $1::text || '/123e4567-e89b-42d3-a456-426614174001.png', 'image/png', 4096)`,
-        [seeded[2].id],
+        [defined(seeded[2]).id],
       );
       await client.query(
         `INSERT INTO book_reports (week_start, item_id, book_title, body, created_at, updated_at)
          VALUES ('2026-11-01', $1, '채식주의자', E'첫 줄\n둘째 줄', '2026-11-07 10:00:00.000007+09', now()),
                 ('2026-11-08', NULL, 'No item', 'Plain', now(), now())`,
-        [seeded[0].id],
+        [defined(seeded[0]).id],
       );
       await client.query(
         `INSERT INTO essays (title, body, written_date, status, tags, created_at, updated_at)
@@ -88,7 +88,7 @@ second line', 12, '메모', '2026-11-21 10:00:00.000007+09', now())`,
         `INSERT INTO audit_log (at, actor_type, client, tool, action, entity, entity_id, before, after)
          VALUES ('2026-11-25 23:59:59.000009+09', 'ai-tool', 'shared-ai', 'life_journal__update_item',
            'update', 'items', $1, '{"title": "옛 제목"}', NULL)`,
-        [String(seeded[0].id)],
+        [String(defined(seeded[0]).id)],
       );
 
       // Through JSON, as the file travels: export, then parse the text the way the route does.
@@ -126,9 +126,9 @@ second line', 12, '메모', '2026-11-21 10:00:00.000007+09', now())`,
       // One invalid row (a rating the CHECK refuses) rolls the whole restore back.
       await client.query('SAVEPOINT broken');
       const broken = structuredClone(file);
-      broken.tables.items[0].title = 'Changed before the bad row';
+      defined(broken.tables.items[0]).title = 'Changed before the bad row';
       broken.tables.items.push({
-        ...broken.tables.items[0],
+        ...defined(broken.tables.items[0]),
         id: Math.max(...broken.tables.items.map(({ id }) => id)) + 1,
         status: 'done',
         completed_date: '2026-11-01',
@@ -143,34 +143,34 @@ second line', 12, '메모', '2026-11-21 10:00:00.000007+09', now())`,
       const { rows: item } = await client.query<{ id: number }>(
         "INSERT INTO items (category, title) VALUES ('reading', 'After the restore') RETURNING id",
       );
-      assert.equal(item[0].id, largest(file.tables.items) + 1);
+      assert.equal(defined(item[0]).id, largest(file.tables.items) + 1);
       const { rows: quote } = await client.query<{ id: number }>(
         "INSERT INTO item_quotes (item_id, text) VALUES ($1, 'After the restore') RETURNING id",
-        [item[0].id],
+        [defined(item[0]).id],
       );
-      assert.equal(quote[0].id, largest(file.tables.item_quotes) + 1);
+      assert.equal(defined(quote[0]).id, largest(file.tables.item_quotes) + 1);
       const { rows: log } = await client.query<{ id: number }>(
         "INSERT INTO item_logs (item_id, logged_on) VALUES ($1, '2026-11-26') RETURNING id",
-        [item[0].id],
+        [defined(item[0]).id],
       );
-      assert.equal(log[0].id, largest(file.tables.item_logs) + 1);
+      assert.equal(defined(log[0]).id, largest(file.tables.item_logs) + 1);
       const { rows: photo } = await client.query<{ id: number }>(
         "INSERT INTO item_photos (item_id, object_key, content_type, size_bytes) VALUES ($1::bigint, 'photos/' || $1::text || '/123e4567-e89b-42d3-a456-426614174002.webp', 'image/webp', 1) RETURNING id",
-        [item[0].id],
+        [defined(item[0]).id],
       );
-      assert.equal(photo[0].id, largest(file.tables.item_photos) + 1);
+      assert.equal(defined(photo[0]).id, largest(file.tables.item_photos) + 1);
       const { rows: essay } = await client.query<{ id: number }>(
         "INSERT INTO essays (title, written_date) VALUES ('After', '2026-11-27') RETURNING id",
       );
-      assert.equal(essay[0].id, largest(file.tables.essays) + 1);
+      assert.equal(defined(essay[0]).id, largest(file.tables.essays) + 1);
       const { rows: report } = await client.query<{ id: number }>(
         "INSERT INTO book_reports (week_start, book_title, body) VALUES ('2000-01-02', 'After', 'After the restore') RETURNING id",
       );
-      assert.equal(report[0].id, largest(file.tables.book_reports) + 1);
+      assert.equal(defined(report[0]).id, largest(file.tables.book_reports) + 1);
       const { rows: entry } = await client.query<{ id: number }>(
         "INSERT INTO audit_log (actor_type, action, entity) VALUES ('user', 'create', 'items') RETURNING id",
       );
-      assert.equal(entry[0].id, largest(file.tables.audit_log) + 1);
+      assert.equal(defined(entry[0]).id, largest(file.tables.audit_log) + 1);
     } finally {
       // Released here, not in t.after: pool.end() waits for every client, so the run would never end.
       try {
@@ -204,7 +204,7 @@ test(
         const { rows } = await client.query<{ value: number }>(
           `SELECT COALESCE(pg_sequence_last_value(pg_get_serial_sequence('${table}', 'id')::regclass), 0) AS value`,
         );
-        started.set(table, rows[0].value);
+        started.set(table, defined(rows[0]).value);
       }
       await client.query('BEGIN');
       await client.query(
@@ -224,22 +224,22 @@ test(
       await client.query(
         `INSERT INTO level_plans (version, metric_id, level, start_date, end_date, target, items)
          VALUES (1, $1, 1, '2021-01-01', '2021-04-01', 110, '[]'), (1, $1, 2, '2021-04-01', '2021-07-01', 120, '[]')`,
-        [metric.id],
+        [defined(metric).id],
       );
       await client.query(
         `INSERT INTO level_results (metric_id, level, value, measured_on)
          VALUES ($1, 1, 112.5, '2021-02-01')`,
-        [metric.id],
+        [defined(metric).id],
       );
       await client.query(
         `INSERT INTO plan_revisions (version, metric_id, level, field, old_value, new_value, reason, revised_on)
          VALUES (2, $1, 2, 'target', '120', '125', 'Test change', '2021-03-01')`,
-        [metric.id],
+        [defined(metric).id],
       );
       await client.query(
         `INSERT INTO sub_goals (level, title, start_date, deadline, metric_id, target)
          VALUES (1, 'Test block', '2021-01-01', '2021-02-01', $1, 105)`,
-        [metric.id],
+        [defined(metric).id],
       );
       await client.query(
         "INSERT INTO goal_links (level, target_project, target_level, kind, label) VALUES (1, 'workout-memo', 2, 'related', 'Test link')",

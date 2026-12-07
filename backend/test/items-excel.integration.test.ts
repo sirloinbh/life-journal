@@ -10,7 +10,7 @@ import { type Cell, readXlsx, writeXlsx } from '../src/xlsx.js';
 import { testPool } from './helpers.js';
 import { listenLocally } from './standard/api.js';
 
-const url = process.env.TEST_DATABASE_URL;
+const url = process.env['TEST_DATABASE_URL'];
 const SCHEMA = 'test_items_excel';
 const TODAY = '2026-11-29';
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';

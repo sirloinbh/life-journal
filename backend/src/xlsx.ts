@@ -149,6 +149,7 @@ function attributes(source: string) {
   for (const [, name, quoted, single] of source.matchAll(
     /([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g,
   )) {
+    if (name === undefined) continue;
     found[name] = unescapeXml(quoted ?? single ?? '');
   }
   return found;
@@ -170,12 +171,16 @@ function dateStyles(styles: string | undefined) {
   if (!styles) return found;
   const custom = new Map<number, string>();
   for (const [, source] of styles.matchAll(/<numFmt\b([^>]*?)\/?>/g)) {
-    const attrs = attributes(source);
-    if (attrs.numFmtId && attrs.formatCode) custom.set(Number(attrs.numFmtId), attrs.formatCode);
+    const attrs = attributes(source ?? '');
+    const { numFmtId, formatCode } = {
+      numFmtId: attrs['numFmtId'],
+      formatCode: attrs['formatCode'],
+    };
+    if (numFmtId && formatCode) custom.set(Number(numFmtId), formatCode);
   }
   const xfs = /<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(styles)?.[1] ?? '';
   [...xfs.matchAll(/<xf\b([^>]*?)(?:\/>|>)/g)].forEach(([, source], index) => {
-    const id = Number(attributes(source).numFmtId ?? 0);
+    const id = Number(attributes(source ?? '')['numFmtId'] ?? 0);
     const code = custom.get(id);
     // A custom date format has a year or a day outside quotes and brackets and no "General".
     const isDate =
@@ -226,9 +231,11 @@ export function readXlsx(data: Uint8Array): SheetData[] {
   for (const [, source] of (part('xl/_rels/workbook.xml.rels') ?? '').matchAll(
     /<Relationship\b([^>]*?)\/?>/g,
   )) {
-    const attrs = attributes(source);
-    if (attrs.Id && attrs.Target) {
-      targets.set(attrs.Id, attrs.Target.replace(/^\/?(xl\/)?/, 'xl/'));
+    const attrs = attributes(source ?? '');
+    const id = attrs['Id'];
+    const target = attrs['Target'];
+    if (id && target) {
+      targets.set(id, target.replace(/^\/?(xl\/)?/, 'xl/'));
     }
   }
   const strings = [
@@ -239,13 +246,14 @@ export function readXlsx(data: Uint8Array): SheetData[] {
 
   const sheets: SheetData[] = [];
   for (const [, source] of workbook.matchAll(/<sheet\b([^>]*?)\/?>/g)) {
-    const attrs = attributes(source);
+    const attrs = attributes(source ?? '');
     const path = targets.get(attrs['r:id'] ?? '');
     const xml = path ? part(path) : undefined;
-    if (attrs.name === undefined || xml === undefined) throw invalidFile();
+    const sheetName = attrs['name'];
+    if (sheetName === undefined || xml === undefined) throw invalidFile();
     const rows: Cell[][] = [];
     for (const [, rowSource, body] of xml.matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
-      const rowNumber = Number(attributes(rowSource).r ?? rows.length + 1);
+      const rowNumber = Number(attributes(rowSource ?? '')['r'] ?? rows.length + 1);
       if (!Number.isInteger(rowNumber) || rowNumber < 1 || rowNumber > MAX_ROWS) {
         throw new HttpError(400, `A sheet has more than ${MAX_ROWS} rows`);
       }
@@ -254,8 +262,9 @@ export function readXlsx(data: Uint8Array): SheetData[] {
       for (const [, cellSource, inner] of (body ?? '').matchAll(
         /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g,
       )) {
-        const cell = attributes(cellSource);
-        const column = cell.r ? columnIndex(cell.r) : next;
+        const cell = attributes(cellSource ?? '');
+        const ref = cell['r'];
+        const column = ref ? columnIndex(ref) : next;
         next = column + 1;
         if (column < 0 || column >= MAX_COLUMNS) {
           if (column >= MAX_COLUMNS)
@@ -264,7 +273,7 @@ export function readXlsx(data: Uint8Array): SheetData[] {
         }
         const raw = /<v\b[^>]*>([\s\S]*?)<\/v>/.exec(inner ?? '')?.[1];
         let value: Cell = null;
-        switch (cell.t) {
+        switch (cell['t']) {
           case 's':
             value = raw === undefined ? null : (strings[Number(raw)] ?? null);
             break;
@@ -284,7 +293,7 @@ export function readXlsx(data: Uint8Array): SheetData[] {
           default: {
             const number = raw === undefined ? NaN : Number(raw);
             if (Number.isNaN(number)) break;
-            value = dates.has(Number(cell.s ?? 0))
+            value = dates.has(Number(cell['s'] ?? 0))
               ? serialToDate(date1904 ? number + 1462 : number)
               : number;
           }
@@ -295,7 +304,7 @@ export function readXlsx(data: Uint8Array): SheetData[] {
       while (rows.length < rowNumber - 1) rows.push([]);
       rows[rowNumber - 1] = cells;
     }
-    sheets.push({ name: attrs.name, rows });
+    sheets.push({ name: sheetName, rows });
   }
   return sheets;
 }

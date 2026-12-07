@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { beforeAll, expect, test, vi } from 'vitest';
 
 import { allowSelect, json, openAt } from './test/app';
+import { at } from './test/at';
 
 type Essay = {
   id: number;
@@ -19,7 +20,7 @@ beforeAll(allowSelect);
 // An in-memory essays API. Its essays outlive a render, like the server's do across a reload.
 function fakeApi(initial: Essay[] = []) {
   const essays = new Map(initial.map((essay) => [essay.id, essay]));
-  const calls: { method: string; path: string; body?: Record<string, unknown> }[] = [];
+  const calls: { method: string; path: string; body?: Record<string, unknown> | undefined }[] = [];
   let nextId = 100;
   const words = (body: string) => (body.trim() ? body.trim().split(/\s+/).length : 0);
   vi.stubGlobal(
@@ -200,7 +201,7 @@ test('deleting an essay goes back to the list, hides it, and deletes only when U
   expect(api.calls.some((call) => call.method === 'DELETE')).toBe(false);
 
   // Without an Undo the request goes out when the toast ends.
-  fireEvent.click(within(screen.getByRole('list', { name: 'Essays' })).getAllByRole('link')[0]);
+  fireEvent.click(at(within(screen.getByRole('list', { name: 'Essays' })).getAllByRole('link'), 0));
   fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
   await waitFor(() => expect(window.location.pathname).toBe('/essays'));
   act(() => {

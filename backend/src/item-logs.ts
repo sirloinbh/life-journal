@@ -80,8 +80,9 @@ export function addLogRoutes(router: Router, pool: Pool, today: () => string) {
         'SELECT category FROM items WHERE id = $1 FOR SHARE',
         [id],
       );
-      if (rows.length === 0) throw itemNotFound();
-      if (!logCategories.includes(rows[0].category)) {
+      const locked = rows[0];
+      if (!locked) throw itemNotFound();
+      if (!logCategories.includes(locked.category)) {
         throw new HttpError(400, 'Only drink and travel items can have tastings and visits');
       }
       const { rows: inserted } = await client.query(

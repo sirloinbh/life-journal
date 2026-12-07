@@ -4,9 +4,9 @@ import { test } from 'node:test';
 import { EXPORT_TABLES, readExport, toCsv } from '../src/export.js';
 import { LEVEL_TABLES } from '../src/standard/level.js';
 import { parseCsv } from './csv.js';
-import { testPool } from './helpers.js';
+import { defined, testPool } from './helpers.js';
 
-const url = process.env.TEST_DATABASE_URL;
+const url = process.env['TEST_DATABASE_URL'];
 
 // The rows are written and read inside one transaction that is rolled back, so other test files that
 // clear the tables at the same time cannot change what this test sees, and nothing is left behind.
@@ -46,7 +46,7 @@ Line two', 'https://example.com/a?b=c,d', ARRAY['birthday', 'with "quotes", comm
          VALUES ($1, 'First line, "quoted"
 second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.000007+09')
          RETURNING id`,
-        [inserted[0].id],
+        [defined(inserted[0]).id],
       );
       const {
         rows: [log],
@@ -54,7 +54,7 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
         `INSERT INTO item_logs (item_id, logged_on, rating, note, cost_krw, created_at, updated_at)
          VALUES ($1, '2026-11-10', 3.5, '두 번째 관람', 90000, '2026-11-10 22:00:00+09', '2026-11-11 08:00:00.25+09')
          RETURNING id`,
-        [inserted[1].id],
+        [defined(inserted[1]).id],
       );
       const {
         rows: [photo],
@@ -63,7 +63,7 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
          VALUES ($1::bigint, 'photos/' || $1::text || '/123e4567-e89b-42d3-a456-426614174000.jpg', 'image/jpeg', 2048,
            '2026-11-12 09:00:00.000006+09')
          RETURNING id`,
-        [inserted[1].id],
+        [defined(inserted[1]).id],
       );
       await client.query(
         `INSERT INTO learned_terms (term_id, learned_at) VALUES
@@ -75,7 +75,7 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
          VALUES ('2026-11-01', $1, '채식주의자, "책"', E'첫 줄\n둘째 줄',
            '2026-11-07 10:00:00.000007+09', '2026-11-08 10:00:00.5+09'),
            ('2026-11-08', NULL, 'No item', 'Plain', now(), now())`,
-        [inserted[0].id],
+        [defined(inserted[0]).id],
       );
       await client.query(
         `INSERT INTO essays (title, body, written_date, status, tags, created_at, updated_at)
@@ -90,7 +90,7 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
          VALUES ('2026-11-25 23:59:59.000009+09', 'ai-tool', NULL, 'shared-ai', 'life_journal__update_item',
            'update', 'items', $1, 'ok', '{"title": "옛 제목, \\"a\\""}', '{"title": "New"}', 'req-7')
          RETURNING id`,
-        [String(inserted[0].id)],
+        [String(defined(inserted[0]).id)],
       );
 
       const file = await readExport(client, new Date('2026-11-26T00:00:00Z'));
@@ -103,11 +103,11 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
       assert.deepEqual(Object.keys(file.level.tables), [...LEVEL_TABLES]);
 
       assert.deepEqual(
-        file.tables.item_photos.find((row) => row.id === photo!.id),
+        file.tables.item_photos.find((row) => row['id'] === photo!.id),
         {
           id: photo!.id,
-          item_id: inserted[1].id,
-          object_key: `photos/${inserted[1].id}/123e4567-e89b-42d3-a456-426614174000.jpg`,
+          item_id: defined(inserted[1]).id,
+          object_key: `photos/${defined(inserted[1]).id}/123e4567-e89b-42d3-a456-426614174000.jpg`,
           content_type: 'image/jpeg',
           size_bytes: 2048,
           created_at: '2026-11-12T00:00:00.000006Z',
@@ -127,12 +127,14 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
         const { rows } = await client.query<{ total: number }>(
           `SELECT count(*)::int AS total FROM ${table}`,
         );
-        assert.equal(file.tables[table].length, rows[0].total, table);
+        assert.equal(file.tables[table].length, defined(rows[0]).total, table);
       }
 
-      const [wish, done] = inserted.map(({ id }) => file.tables.items.find((row) => row.id === id));
+      const [wish, done] = inserted.map(({ id }) =>
+        file.tables.items.find((row) => row['id'] === id),
+      );
       assert.deepEqual(wish, {
-        id: inserted[0].id,
+        id: defined(inserted[0]).id,
         category: 'reading',
         subtype: null,
         title: 'Wish, with "quotes"',
@@ -151,7 +153,7 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
         updated_at: '2026-11-20T15:00:00.000001Z',
       });
       assert.deepEqual(done, {
-        id: inserted[1].id,
+        id: defined(inserted[1]).id,
         category: 'stage',
         subtype: 'musical',
         title: 'Done\n on two lines',
@@ -170,10 +172,10 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
         updated_at: '2026-11-02T23:30:00.500000Z',
       });
       assert.deepEqual(
-        file.tables.item_quotes.find((row) => row.id === quote!.id),
+        file.tables.item_quotes.find((row) => row['id'] === quote!.id),
         {
           id: quote!.id,
-          item_id: inserted[0].id,
+          item_id: defined(inserted[0]).id,
           text: 'First line, "quoted"\nsecond line',
           page: 12,
           note: null,
@@ -182,10 +184,10 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
         },
       );
       assert.deepEqual(
-        file.tables.item_logs.find((row) => row.id === log!.id),
+        file.tables.item_logs.find((row) => row['id'] === log!.id),
         {
           id: log!.id,
-          item_id: inserted[1].id,
+          item_id: defined(inserted[1]).id,
           logged_on: '2026-11-10',
           rating: 3.5,
           note: '두 번째 관람',
@@ -195,9 +197,9 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
         },
       );
       assert.deepEqual(
-        file.tables.essays.find((row) => row.title === '와인, "글"'),
+        file.tables.essays.find((row) => row['title'] === '와인, "글"'),
         {
-          id: file.tables.essays.find((row) => row.title === '와인, "글"')!.id,
+          id: file.tables.essays.find((row) => row['title'] === '와인, "글"')!['id'],
           title: '와인, "글"',
           body: '첫 줄\n둘째 줄',
           written_date: '2026-11-20',
@@ -208,7 +210,7 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
         },
       );
       assert.deepEqual(
-        file.tables.audit_log.find((row) => row.id === audit!.id),
+        file.tables.audit_log.find((row) => row['id'] === audit!.id),
         {
           id: audit!.id,
           at: '2026-11-25T14:59:59.000009Z',
@@ -218,7 +220,7 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
           tool: 'life_journal__update_item',
           action: 'update',
           entity: 'items',
-          entity_id: String(inserted[0].id),
+          entity_id: String(defined(inserted[0]).id),
           result: 'ok',
           before: { title: '옛 제목, "a"' },
           after: { title: 'New' },
@@ -258,8 +260,8 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
 
       // The CSV of the same rows reads back to the same values.
       const [header, ...rows] = parseCsv(toCsv(EXPORT_TABLES.items.columns, file.tables.items));
-      const doneRow = rows.find((row) => row[0] === String(inserted[1].id))!;
-      const value = (column: string) => doneRow[header.indexOf(column)];
+      const doneRow = rows.find((row) => row[0] === String(defined(inserted[1]).id))!;
+      const value = (column: string) => doneRow[defined(header).indexOf(column)];
       assert.equal(value('title'), 'Done\n on two lines');
       assert.equal(value('review'), 'Line one, "quoted"\nLine two');
       assert.equal(value('link'), 'https://example.com/a?b=c,d');

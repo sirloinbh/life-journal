@@ -4,6 +4,7 @@ import { beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { CATEGORIES } from '../../shared/contract';
 import type { Item } from './items';
 import { allowSelect, gate, json, openAt } from './test/app';
+import { at } from './test/at';
 import { choose, dialogClosed, openDialog, pressEscape, type } from './test/dialog';
 import { fakeItemsApi, itemRow } from './test/items-api';
 import { findLive, getLive, queryLive } from './test/live';
@@ -193,7 +194,7 @@ test('every drink field is sent, and the vintage as a number', async () => {
   type(dialog, 'Vintage (optional)', '2019');
   fireEvent.click(dialog.getByRole('button', { name: 'Save' }));
   await dialogClosed();
-  expect(api.requests.at(-1)?.body.details).toEqual({
+  expect(api.requests.at(-1)?.body['details']).toEqual({
     producer: 'Domaine',
     region: '부르고뉴',
     vintage: 2019,
@@ -212,7 +213,7 @@ for (const text of ['expensive', '15.000', '1e3', '1,5']) {
     expect(await dialog.findByRole('alert')).toHaveTextContent(
       'Cost must be a whole number of won, 0 or more',
     );
-    expect(api.requests.at(-1)?.body.costKrw).toBe(text);
+    expect(api.requests.at(-1)?.body['costKrw']).toBe(text);
   });
 }
 
@@ -264,7 +265,7 @@ test('a link is saved, opens in a new tab, and can be cleared', async () => {
   type(dialog, 'Link (optional)', ' https://example.com/book ');
   fireEvent.click(dialog.getByRole('button', { name: 'Save' }));
   await dialogClosed();
-  expect(api.requests.at(-1)?.body.link).toBe('https://example.com/book');
+  expect(api.requests.at(-1)?.body['link']).toBe('https://example.com/book');
   const link = await screen.findByRole('link', { name: 'Open link for 데미안' });
   expect(link).toHaveAttribute('href', 'https://example.com/book');
   expect(link).toHaveAttribute('target', '_blank');
@@ -275,7 +276,7 @@ test('a link is saved, opens in a new tab, and can be cleared', async () => {
   type(dialog, 'Link (optional)', '');
   fireEvent.click(dialog.getByRole('button', { name: 'Save' }));
   await dialogClosed();
-  expect(api.requests.at(-1)?.body.link).toBeNull();
+  expect(api.requests.at(-1)?.body['link']).toBeNull();
   await waitFor(() =>
     expect(screen.queryByRole('link', { name: 'Open link for 데미안' })).toBeNull(),
   );
@@ -292,7 +293,7 @@ for (const { category, name, label } of [
     type(dialog, label, 'https://example.com/place');
     fireEvent.click(dialog.getByRole('button', { name: 'Save' }));
     await dialogClosed();
-    expect(api.requests.at(-1)?.body.link).toBe('https://example.com/place');
+    expect(api.requests.at(-1)?.body['link']).toBe('https://example.com/place');
     const link = await screen.findByRole('link', { name: `${name} for 항목` });
     expect(link).toHaveAttribute('href', 'https://example.com/place');
     expect(link).toHaveAttribute('target', '_blank');
@@ -312,7 +313,7 @@ test('a rejected link stays in the form in Korean', async () => {
   expect(await dialog.findByRole('alert')).toHaveTextContent(
     'Link must be an address that starts with http:// or https://',
   );
-  expect(api.requests.at(-1)?.body.link).toBe('javascript:alert(1)');
+  expect(api.requests.at(-1)?.body['link']).toBe('javascript:alert(1)');
 });
 
 test('only done items can be rated or reviewed', async () => {
@@ -474,7 +475,7 @@ test('a done item edits its completed date in the form', async () => {
   type(dialog, 'Completed date', '2026-10-02');
   fireEvent.click(dialog.getByRole('button', { name: 'Save' }));
   await dialogClosed();
-  expect(api.requests.at(-1)?.body.completedDate).toBe('2026-10-02');
+  expect(api.requests.at(-1)?.body['completedDate']).toBe('2026-10-02');
 });
 
 test('the form cannot close while saving, so a failure is still shown', async () => {
@@ -576,7 +577,7 @@ test('a failed reload after the first load keeps the list, says so, and can be t
   expect(screen.getByText('고친 제목')).toBeInTheDocument();
 
   api.failList = false;
-  api.items = [...api.items, { ...api.items[0], id: 9, title: '수레바퀴' }];
+  api.items = [...api.items, { ...at(api.items, 0), id: 9, title: '수레바퀴' }];
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
   expect(await screen.findByText('수레바퀴')).toBeInTheDocument();
   await waitFor(() => expect(queryLive('alert')).toBeNull());
@@ -799,18 +800,18 @@ test('a book keeps quotes that are added, edited, deleted, and still there after
   const list = () =>
     within(screen.getByRole('list', { name: 'Quotes of 데미안' })).getAllByRole('listitem');
   await waitFor(() => expect(list()).toHaveLength(2));
-  expect(list()[0]).toHaveTextContent('p. 120 · 핵심 문장');
+  expect(at(list(), 0)).toHaveTextContent('p. 120 · 핵심 문장');
 
   // Edit the second quote in place.
-  fireEvent.click(within(list()[1]).getByRole('button', { name: /^Edit quote/ }));
+  fireEvent.click(within(at(list(), 1)).getByRole('button', { name: /^Edit quote/ }));
   const edit = within(screen.getByRole('form', { name: 'Edit the quote' }));
   expect(edit.getByLabelText('Quote')).toHaveFocus();
   fireEvent.change(edit.getByLabelText('Page (optional)'), { target: { value: '7' } });
   fireEvent.click(edit.getByRole('button', { name: 'Save quote' }));
-  await waitFor(() => expect(list()[1]).toHaveTextContent('p. 7'));
+  await waitFor(() => expect(at(list(), 1)).toHaveTextContent('p. 7'));
   // The focus goes back to the Edit button of that quote.
   await waitFor(() =>
-    expect(within(list()[1]).getByRole('button', { name: /^Edit quote/ })).toHaveFocus(),
+    expect(within(at(list(), 1)).getByRole('button', { name: /^Edit quote/ })).toHaveFocus(),
   );
   expect(api.requests.at(-1)).toMatchObject({ method: 'PATCH', path: '/api/items/1/quotes/2' });
 
@@ -828,13 +829,13 @@ test('a book keeps quotes that are added, edited, deleted, and still there after
 
   // A delete hides the quote at once and offers Undo; the DELETE goes out only when the toast ends (#339).
   vi.useFakeTimers({ shouldAdvanceTime: true });
-  fireEvent.click(within(list()[0]).getByRole('button', { name: /^Delete quote/ }));
+  fireEvent.click(within(at(list(), 0)).getByRole('button', { name: /^Delete quote/ }));
   await waitFor(() => expect(list()).toHaveLength(1));
   fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
   await waitFor(() => expect(list()).toHaveLength(2));
   expect(api.requests.some((request) => request.method === 'DELETE')).toBe(false);
 
-  fireEvent.click(within(list()[0]).getByRole('button', { name: /^Delete quote/ }));
+  fireEvent.click(within(at(list(), 0)).getByRole('button', { name: /^Delete quote/ }));
   await waitFor(() => expect(list()).toHaveLength(1));
   // The Delete button is gone, so the focus moves to the add form.
   await waitFor(() => expect(dialog.getByLabelText('Quote')).toHaveFocus());
@@ -894,22 +895,22 @@ test('a wine keeps tastings newest first with the rating change, and only drinks
     within(screen.getByRole('list', { name: 'Tastings of 샤또 마고' })).getAllByRole('listitem');
   await waitFor(() => expect(list()).toHaveLength(2));
   // Newest first, with the change from the tasting before.
-  expect(list()[0]).toHaveTextContent('Oct 1, 2026Rating 4.5Up 1 since Mar 1, 2026');
-  expect(list()[1]).toHaveTextContent('Mar 1, 2026Rating 3.5Cost ₩90,000아직 닫혀 있음');
+  expect(at(list(), 0)).toHaveTextContent('Oct 1, 2026Rating 4.5Up 1 since Mar 1, 2026');
+  expect(at(list(), 1)).toHaveTextContent('Mar 1, 2026Rating 3.5Cost ₩90,000아직 닫혀 있음');
   expect(dialog.getByText('Rating over time, oldest first: 3.5 → 4.5')).toBeInTheDocument();
 
   // Edit the older tasting in place: its rating goes above the newer one.
   fireEvent.click(
-    within(list()[1]).getByRole('button', { name: 'Edit the tasting of Mar 1, 2026' }),
+    within(at(list(), 1)).getByRole('button', { name: 'Edit the tasting of Mar 1, 2026' }),
   );
   const edit = within(screen.getByRole('form', { name: 'Edit the tasting' }));
   expect(edit.getByLabelText('Date')).toHaveFocus();
   await choose(edit, 'Rating', '5');
   fireEvent.click(edit.getByRole('button', { name: 'Save tasting' }));
-  await waitFor(() => expect(list()[0]).toHaveTextContent('Down 0.5 since Mar 1, 2026'));
+  await waitFor(() => expect(at(list(), 0)).toHaveTextContent('Down 0.5 since Mar 1, 2026'));
   await waitFor(() =>
     expect(
-      within(list()[1]).getByRole('button', { name: 'Edit the tasting of Mar 1, 2026' }),
+      within(at(list(), 1)).getByRole('button', { name: 'Edit the tasting of Mar 1, 2026' }),
     ).toHaveFocus(),
   );
   expect(api.requests.at(-1)).toMatchObject({
@@ -920,7 +921,7 @@ test('a wine keeps tastings newest first with the rating change, and only drinks
 
   vi.useFakeTimers({ shouldAdvanceTime: true });
   fireEvent.click(
-    within(list()[0]).getByRole('button', { name: 'Delete the tasting of Oct 1, 2026' }),
+    within(at(list(), 0)).getByRole('button', { name: 'Delete the tasting of Oct 1, 2026' }),
   );
   await waitFor(() => expect(list()).toHaveLength(1));
   await waitFor(() => expect(dialog.getByLabelText('Date')).toHaveFocus());
@@ -932,7 +933,7 @@ test('a wine keeps tastings newest first with the rating change, and only drinks
   vi.useRealTimers();
   // One rated tasting has nothing to compare with.
   expect(dialog.queryByText(/^Rating over time/)).toBeNull();
-  expect(list()[0]).not.toHaveTextContent('since');
+  expect(at(list(), 0)).not.toHaveTextContent('since');
 
   // Books do not offer tastings or visits.
   pressEscape();

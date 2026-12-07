@@ -8,7 +8,7 @@ import { Pool } from 'pg';
 import { CONNECT_TIMEOUT_MS, connectPool, STATEMENT_TIMEOUT_MS } from '../src/pool.js';
 import { withApi } from './helpers.js';
 
-const url = process.env.TEST_DATABASE_URL;
+const url = process.env['TEST_DATABASE_URL'];
 
 function captureErrors() {
   const original = console.error;
@@ -129,6 +129,6 @@ test('the API keeps answering after its idle connection is dropped', { skip: !ur
     assert.equal(errors.logged.length, 1, 'The dropped connection should be logged');
     const { status, data } = await call('/api/health');
     assert.equal(status, 200);
-    assert.equal(data.ok, true);
+    assert.equal(data['ok'], true);
   });
 });

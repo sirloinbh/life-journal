@@ -8,7 +8,11 @@ import { listenLocally } from './standard/api.js';
 
 // A pool on the test DB with the app's type parsers (#143): DATE as YYYY-MM-DD, BIGINT as a number.
 export function testPool(config: PoolConfig = {}) {
-  return new Pool({ connectionString: process.env.TEST_DATABASE_URL, types: pgTypes, ...config });
+  return new Pool({
+    connectionString: process.env['TEST_DATABASE_URL'],
+    types: pgTypes,
+    ...config,
+  });
 }
 
 type Call = (
@@ -78,4 +82,10 @@ export async function withApi(
       server.close((error) => (error ? reject(error) : resolve())),
     );
   }
+}
+
+/** The value itself, or a thrown error when it is missing: for rows and cells a test knows are there. */
+export function defined<T>(value: T | undefined | null, what = 'value'): T {
+  if (value === undefined || value === null) throw new Error(`Expected ${what} to be defined`);
+  return value;
 }

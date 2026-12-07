@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 
-import { testPool, withApi } from './helpers.js';
+import { defined, testPool, withApi } from './helpers.js';
 
-const url = process.env.TEST_DATABASE_URL;
+const url = process.env['TEST_DATABASE_URL'];
 const SCHEMA = 'test_book_reports';
 const TODAY = '2026-11-26';
 const THIS_WEEK = '2026-11-22';
@@ -67,14 +67,14 @@ test(
           call(`/api/book-reports/${week}`, { method: 'PUT', body });
 
         const first = await put(THIS_WEEK, {
-          itemId: reading.id,
+          itemId: defined(reading).id,
           bookTitle: ' Human Acts ',
           body: 'Line one.\r\nLine two.',
         });
         assert.equal(first.status, 201);
         const created = first.data as Report;
         assert.equal(created.weekStart, THIS_WEEK);
-        assert.equal(created.itemId, reading.id);
+        assert.equal(created.itemId, defined(reading).id);
         assert.equal(created.bookTitle, 'Human Acts');
         assert.equal(created.body, 'Line one.\nLine two.');
 
@@ -89,7 +89,7 @@ test(
 
         // A second week keeps its own report.
         const other = await put('2026-11-15', {
-          itemId: reading.id,
+          itemId: defined(reading).id,
           bookTitle: 'Human Acts',
           body: 'Last week.',
         });
@@ -101,7 +101,11 @@ test(
         );
 
         // Only a reading item can be linked.
-        const wrong = await put('2026-11-08', { itemId: film.id, bookTitle: 'x', body: 'x' });
+        const wrong = await put('2026-11-08', {
+          itemId: defined(film).id,
+          bookTitle: 'x',
+          body: 'x',
+        });
         assert.equal(wrong.status, 400);
         assert.equal(
           (await put('2026-11-08', { itemId: 999999, bookTitle: 'x', body: 'x' })).status,
@@ -112,17 +116,17 @@ test(
         assert.equal((await call('/api/book-reports/2026-11-01')).status, 404);
         const all = await call('/api/book-reports');
         assert.deepEqual(
-          (all.data.reports as Report[]).map(({ weekStart }) => weekStart),
+          (all.data['reports'] as Report[]).map(({ weekStart }) => weekStart),
           [THIS_WEEK, '2026-11-15'],
         );
         const ranged = await call('/api/book-reports?from=2026-11-15&to=2026-11-21');
         assert.deepEqual(
-          (ranged.data.reports as Report[]).map(({ weekStart }) => weekStart),
+          (ranged.data['reports'] as Report[]).map(({ weekStart }) => weekStart),
           ['2026-11-15'],
         );
 
         // Deleting the item keeps the report and its title; the link is cleared.
-        await pool.query('DELETE FROM items WHERE id = $1', [reading.id]);
+        await pool.query('DELETE FROM items WHERE id = $1', [defined(reading).id]);
         const kept = (await call('/api/book-reports/2026-11-15')).data as Report;
         assert.equal(kept.itemId, null);
         assert.equal(kept.bookTitle, 'Human Acts');

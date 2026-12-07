@@ -56,7 +56,7 @@ for (const { name, query, error } of refused) {
     await withApi(untouchedPool(), async (call) => {
       const { status, data } = await call(`/api/calendar?${query}`);
       assert.equal(status, 400);
-      assert.equal(data.error, error);
+      assert.equal(data['error'], error);
     });
   });
 }

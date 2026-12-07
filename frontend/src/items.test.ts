@@ -13,6 +13,7 @@ import {
   reviewPreview,
   usedNames,
 } from './items';
+import { at } from './test/at';
 import { itemRow } from './test/items-api';
 
 test.each([
@@ -90,10 +91,10 @@ test('itemFields sends the added names and the text still in the field', () => {
   const form = new FormData();
   for (const value of ['family', ' birthday ', 'Family', '']) form.append('tags', value);
   form.append('companions', '엄마');
-  const fields = itemFields(categories[0], form);
+  const fields = itemFields(at(categories, 0), form);
   expect(fields.tags).toEqual(['family', 'birthday']);
   expect(fields.companions).toEqual(['엄마']);
-  expect(itemFields(categories[0], new FormData())).toMatchObject({ tags: [], companions: [] });
+  expect(itemFields(at(categories, 0), new FormData())).toMatchObject({ tags: [], companions: [] });
 });
 
 test('usedNames suggests names from every item, the most used first, one per letter case', () => {

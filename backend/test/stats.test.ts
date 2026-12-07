@@ -32,7 +32,7 @@ for (const { name, query, error } of refused) {
     await withApi(untouchedPool(), async (call) => {
       const { status, data } = await call(`/api/stats?${query}`);
       assert.equal(status, 400);
-      assert.equal(data.error, error);
+      assert.equal(data['error'], error);
     });
   });
 }
@@ -52,22 +52,22 @@ test('the statistics default to the year of today and fill empty months', async 
     async (call) => {
       const { status, data } = await call('/api/stats');
       assert.equal(status, 200);
-      assert.equal(data.year, '2027');
-      assert.equal(data.completed, 0);
-      assert.equal(data.spendingKrw, 0);
-      const months = data.months as { month: string; total: number }[];
+      assert.equal(data['year'], '2027');
+      assert.equal(data['completed'], 0);
+      assert.equal(data['spendingKrw'], 0);
+      const months = data['months'] as { month: string; total: number }[];
       assert.deepEqual(
         months.map(({ month, total }) => [month, total]),
         Array.from({ length: 12 }, (_, i) => [`2027-${String(i + 1).padStart(2, '0')}`, 0]),
       );
-      const categories = data.categories as { category: string; averageRating: unknown }[];
+      const categories = data['categories'] as { category: string; averageRating: unknown }[];
       assert.deepEqual(
         categories.map(({ category, averageRating }) => [category, averageRating]),
         ['reading', 'screen', 'stage', 'drink', 'travel', 'coffee', 'restaurant', 'shopping'].map(
           (key) => [key, null],
         ),
       );
-      assert.deepEqual(data.topRated, []);
+      assert.deepEqual(data['topRated'], []);
     },
     { today: () => '2027-01-01' },
   );

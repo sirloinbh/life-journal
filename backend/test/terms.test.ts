@@ -179,7 +179,7 @@ test('the term list sends every filled domain with its learned marks', async () 
   await withApi(pool, async (call) => {
     const { status, data } = await call('/api/terms');
     assert.equal(status, 200);
-    const terms = data.terms as { id: string; domain: string; learned: boolean }[];
+    const terms = data['terms'] as { id: string; domain: string; learned: boolean }[];
     for (const [domain, { count }] of Object.entries(FILLED_DOMAINS)) {
       assert.equal(terms.filter((term) => term.domain === domain).length, count, domain);
     }
@@ -196,7 +196,7 @@ for (const method of ['PUT', 'DELETE']) {
       await withApi(noDatabase, async (call) => {
         const { status, data } = await call(`/api/terms/${id}/learned`, { method });
         assert.equal(status, 404);
-        assert.equal(data.error, 'Term not found');
+        assert.equal(data['error'], 'Term not found');
       });
     });
   }

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import type { Pool } from 'pg';
 
-import { withApi } from './helpers.js';
+import { defined, withApi } from './helpers.js';
 
 const TODAY = '2026-10-31';
 
@@ -134,6 +134,9 @@ test('a patch sets only the fields it names, by their column names', async () =>
     { today: () => TODAY },
   );
   assert.equal(calls.length, 1);
-  assert.match(calls[0].sql, /SET logged_on = \$3, note = \$4, cost_krw = \$5,\s+updated_at/);
-  assert.deepEqual(calls[0].values, [3, 7, '2026-10-02', null, 0]);
+  assert.match(
+    defined(calls[0]).sql,
+    /SET logged_on = \$3, note = \$4, cost_krw = \$5,\s+updated_at/,
+  );
+  assert.deepEqual(defined(calls[0]).values, [3, 7, '2026-10-02', null, 0]);
 });

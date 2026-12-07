@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 
 import { json, openAt } from './test/app';
+import { at } from './test/at';
 
 // #235, #273: the Week and 12-week views. 2026-11-10 is a Tuesday, so its week is 2026-11-08 to 2026-11-14.
 const TODAY = '2026-11-10';
@@ -90,7 +91,7 @@ test('12 weeks show the report of each week and open the week', async () => {
   openAt('/dashboard/weeks');
   const weeks = await screen.findByRole('list', { name: 'Weeks' });
   expect(within(weeks).getAllByRole('listitem')).toHaveLength(12);
-  const latest = within(weeks).getAllByRole('link')[0];
+  const latest = at(within(weeks).getAllByRole('link'), 0);
   expect(latest).toHaveTextContent('Report: Human Acts');
   expect(within(weeks).getAllByRole('link')[2]).toHaveTextContent('Report: The Vegetarian');
   expect(within(weeks).getAllByText('No report')).toHaveLength(10);

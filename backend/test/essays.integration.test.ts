@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { testPool, withApi } from './helpers.js';
 
-const url = process.env.TEST_DATABASE_URL;
+const url = process.env['TEST_DATABASE_URL'];
 const SCHEMA = 'test_essays';
 const TODAY = '2026-11-26';
 
@@ -91,17 +91,17 @@ test('an essay is created, edited, listed, searched, and deleted', { skip: !url 
       assert.equal(other.status, 201);
 
       const list = await call('/api/essays');
-      const essays = list.data.essays as Essay[];
+      const essays = list.data['essays'] as Essay[];
       assert.deepEqual(titles(essays), ['On walking', 'Rain']);
       assert.equal(essays[0]?.wordCount, 6);
       assert.equal('body' in (essays[0] as object), false);
-      assert.equal(list.data.total, 2);
+      assert.equal(list.data['total'], 2);
 
-      assert.deepEqual(titles((await call('/api/essays?q=LEGS')).data.essays), ['On walking']);
-      assert.deepEqual(titles((await call('/api/essays?tag=WEATHER')).data.essays), ['Rain']);
-      assert.deepEqual(titles((await call('/api/essays?status=draft')).data.essays), ['Rain']);
+      assert.deepEqual(titles((await call('/api/essays?q=LEGS')).data['essays']), ['On walking']);
+      assert.deepEqual(titles((await call('/api/essays?tag=WEATHER')).data['essays']), ['Rain']);
+      assert.deepEqual(titles((await call('/api/essays?status=draft')).data['essays']), ['Rain']);
       // Each used once, so only the set is fixed; the order among equals follows the database collation.
-      assert.deepEqual([...((await call('/api/essays/tags')).data.tags as string[])].sort(), [
+      assert.deepEqual([...((await call('/api/essays/tags')).data['tags'] as string[])].sort(), [
         'Walking',
         'habits',
         'weather',

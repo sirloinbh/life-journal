@@ -6,7 +6,7 @@ import { types } from 'pg';
 import { createApp } from '../src/app.js';
 import { connectPool, pgTypes } from '../src/pool.js';
 
-const url = process.env.TEST_DATABASE_URL;
+const url = process.env['TEST_DATABASE_URL'];
 const DATE_OID = 1082;
 const INT8_OID = 20;
 

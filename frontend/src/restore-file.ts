@@ -31,27 +31,27 @@ export function summarizeExport(text: string): ExportSummary {
   } catch {
     throw new Error('This file is not a JSON export');
   }
-  if (!isObject(body) || body.format !== 'life-journal-export') {
+  if (!isObject(body) || body['format'] !== 'life-journal-export') {
     throw new Error('This file is not a life-journal export');
   }
-  if (body.version !== 1) {
+  if (body['version'] !== 1) {
     throw new Error('This app restores export version 1 only');
   }
-  const tables = isObject(body.tables) ? body.tables : {};
-  if (!Array.isArray(tables.items) || !Array.isArray(tables.learned_terms)) {
+  const tables = isObject(body['tables']) ? body['tables'] : {};
+  if (!Array.isArray(tables['items']) || !Array.isArray(tables['learned_terms'])) {
     throw new Error('The file has no items or learned terms table');
   }
-  const exportedAt = typeof body.exportedAt === 'string' ? body.exportedAt : '';
+  const exportedAt = typeof body['exportedAt'] === 'string' ? body['exportedAt'] : '';
   return {
     exportedAt: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(exportedAt)
       ? exportedAt.slice(0, 16).replace('T', ' ')
       : 'an unknown time',
-    items: tables.items.length,
-    quotes: Array.isArray(tables.item_quotes) ? tables.item_quotes.length : 0,
-    logs: Array.isArray(tables.item_logs) ? tables.item_logs.length : 0,
-    learnedTerms: tables.learned_terms.length,
-    history: Array.isArray(tables.audit_log) ? tables.audit_log.length : 0,
-    essays: Array.isArray(tables.essays) ? tables.essays.length : 0,
+    items: tables['items'].length,
+    quotes: Array.isArray(tables['item_quotes']) ? tables['item_quotes'].length : 0,
+    logs: Array.isArray(tables['item_logs']) ? tables['item_logs'].length : 0,
+    learnedTerms: tables['learned_terms'].length,
+    history: Array.isArray(tables['audit_log']) ? tables['audit_log'].length : 0,
+    essays: Array.isArray(tables['essays']) ? tables['essays'].length : 0,
     body,
   };
 }
