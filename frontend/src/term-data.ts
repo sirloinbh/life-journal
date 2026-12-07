@@ -1,7 +1,7 @@
 // The study terms reach the screen as one lazy chunk per domain (#327): the text never changes at runtime, so
 // the browser caches it, and the API only answers which ids are learned. The data is in shared/terms/.
-import { TERM_DOMAINS } from '../../shared/terms/types';
 import type { StudyTerm } from '../../shared/terms/types';
+import { TERM_DOMAINS } from '../../shared/terms/types';
 
 export { TERM_DOMAINS };
 export type { StudyTerm };
