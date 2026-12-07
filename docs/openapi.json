@@ -3555,7 +3555,7 @@
     },
     "/api/terms": {
       "get": {
-        "summary": "List the study terms with whether each one is learned",
+        "summary": "List the ids of the terms marked as learned (the terms themselves are a frontend chunk)",
         "responses": {
           "200": {
             "description": "Success"

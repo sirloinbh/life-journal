@@ -2,9 +2,9 @@ import { Router } from 'express';
 import type { Pool } from 'pg';
 
 import { HttpError } from './standard/http.js';
-import { TERM_DOMAINS, TERMS } from './terms-data.js';
+import { TERM_IDS } from './term-ids.js';
 
-const termIds = new Set(TERMS.map(({ id }) => id));
+const termIds = new Set(TERM_IDS);
 
 function knownTermId(id: string) {
   if (!termIds.has(id)) throw new HttpError(404, 'Term not found');
@@ -16,11 +16,9 @@ export function createTermsRouter(pool: Pool) {
 
   router.get('/', async (_req, res) => {
     const { rows } = await pool.query<{ term_id: string }>('SELECT term_id FROM learned_terms');
-    const learned = new Set(rows.map(({ term_id }) => term_id));
-    res.json({
-      domains: TERM_DOMAINS,
-      terms: TERMS.map((term) => ({ ...term, learned: learned.has(term.id) })),
-    });
+    // Only the ids: the terms are static and the screen loads them as a cacheable chunk (#327).
+    // An id this build does not know (a removed term) is left out.
+    res.json({ learned: rows.map(({ term_id }) => term_id).filter((id) => termIds.has(id)) });
   });
 
   router.put('/:termId/learned', async (req, res) => {

@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import type { Pool } from 'pg';
 
-import { TERM_DOMAINS, TERMS } from '../src/terms-data.js';
-import { LITERATURE_TERMS } from '../src/terms-data/literature.js';
-import { MOVIE_TERMS } from '../src/terms-data/movie.js';
-import { MUSICAL_TERMS } from '../src/terms-data/musical.js';
-import { OPERA_TERMS } from '../src/terms-data/opera.js';
-import { WHISKY_TERMS } from '../src/terms-data/whisky.js';
-import { WINE_TERMS } from '../src/terms-data/wine.js';
+import { TERM_DOMAINS, TERMS } from '../../shared/terms/index.js';
+import { LITERATURE_TERMS } from '../../shared/terms/literature.js';
+import { MOVIE_TERMS } from '../../shared/terms/movie.js';
+import { MUSICAL_TERMS } from '../../shared/terms/musical.js';
+import { OPERA_TERMS } from '../../shared/terms/opera.js';
+import { WHISKY_TERMS } from '../../shared/terms/whisky.js';
+import { WINE_TERMS } from '../../shared/terms/wine.js';
+import { TERM_IDS } from '../src/term-ids.js';
 import { withApi } from './helpers.js';
 
 const noDatabase = {
@@ -37,17 +37,15 @@ test('an original name is given only when it differs from the term', () => {
 });
 
 // #148: a learned mark is stored by term id, and the list ignores ids it does not know, so a renamed
-// or removed id would silently lose its marks. Every id is pinned in term-ids.txt.
+// or removed id would silently lose its marks. Every id is pinned in backend/src/term-ids.ts, which
+// is also what the API checks (#327).
 test('every term id is pinned, and none is renamed or removed', () => {
-  const pinned = readFileSync(new URL('term-ids.txt', import.meta.url), 'utf8')
-    .split(/\r?\n/)
-    .filter((line) => line && !line.startsWith('#'));
   const ids = new Set(TERMS.map(({ id }) => id));
-  const missing = pinned.filter((id) => !ids.has(id));
+  const missing = TERM_IDS.filter((id) => !ids.has(id));
   assert.deepEqual(missing, [], 'renamed or removed ids: learned marks would be lost');
-  const unpinned = [...ids].filter((id) => !pinned.includes(id));
-  assert.deepEqual(unpinned, [], 'new ids: add them to backend/test/term-ids.txt');
-  assert.equal(new Set(pinned).size, pinned.length, 'an id is pinned twice');
+  const unpinned = [...ids].filter((id) => !TERM_IDS.includes(id));
+  assert.deepEqual(unpinned, [], 'new ids: add them to backend/src/term-ids.ts');
+  assert.equal(new Set(TERM_IDS).size, TERM_IDS.length, 'an id is pinned twice');
 });
 
 // #264: one data file per domain, so content PRs for different domains do not touch the same file.
@@ -171,7 +169,7 @@ for (const [domain, { count, ranges, kept }] of Object.entries(FILLED_DOMAINS)) 
   });
 }
 
-test('the term list sends every filled domain with its learned marks', async () => {
+test('the term list sends only the learned ids, a few KB instead of every term (#327)', async () => {
   const pool = {
     query: () =>
       Promise.resolve({ rows: [{ term_id: 'wine-pinot-noir' }, { term_id: 'whisky-islay' }] }),
@@ -179,14 +177,7 @@ test('the term list sends every filled domain with its learned marks', async () 
   await withApi(pool, async (call) => {
     const { status, data } = await call('/api/terms');
     assert.equal(status, 200);
-    const terms = data.terms as { id: string; domain: string; learned: boolean }[];
-    for (const [domain, { count }] of Object.entries(FILLED_DOMAINS)) {
-      assert.equal(terms.filter((term) => term.domain === domain).length, count, domain);
-    }
-    assert.deepEqual(
-      terms.filter(({ learned }) => learned).map(({ id }) => id),
-      ['wine-pinot-noir', 'whisky-islay'],
-    );
+    assert.deepEqual(data, { learned: ['wine-pinot-noir', 'whisky-islay'] });
   });
 });
 

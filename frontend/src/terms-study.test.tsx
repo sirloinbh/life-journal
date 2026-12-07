@@ -5,6 +5,23 @@ import { json, openAt } from './test/app';
 import { findLive, queryLive } from './test/live';
 import { sidebarMenu } from './test/menu';
 
+// The terms are a lazy chunk and the domains are static data (#327); the test stands in for both, so each test
+// decides which terms the chunk holds.
+const mocked = vi.hoisted(() => ({
+  terms: [] as { id: string; domain: string }[],
+  domains: [] as { key: string; label: string }[],
+  loaded: [] as string[],
+}));
+vi.mock('./term-data', () => ({
+  get TERM_DOMAINS() {
+    return mocked.domains;
+  },
+  loadDomainTerms: (key: string) => {
+    mocked.loaded.push(key);
+    return Promise.resolve(mocked.terms.filter((term) => term.domain === key));
+  },
+}));
+
 // `original` comes only when it differs from the name; Montage's copy checks the screen still
 // prints the name once if the server sends one (#147).
 const TERMS = [
@@ -39,14 +56,27 @@ function fakeApi() {
     // Set once the screen has read the body of a held list, so a test knows that answer arrived.
     heldListRead: false,
     lists: 0,
-    terms: [...TERMS],
-    domains: [
-      { key: 'wine', label: 'Wine' },
-      { key: 'movie', label: 'Movie' },
-      { key: 'opera', label: 'Opera' },
-      { key: 'musical', label: 'Musical' },
-    ],
+    get terms() {
+      return mocked.terms;
+    },
+    set terms(terms: typeof mocked.terms) {
+      mocked.terms = terms;
+    },
+    get domains() {
+      return mocked.domains;
+    },
+    set domains(domains: typeof mocked.domains) {
+      mocked.domains = domains;
+    },
   };
+  mocked.terms = [...TERMS];
+  mocked.loaded = [];
+  mocked.domains = [
+    { key: 'wine', label: 'Wine' },
+    { key: 'movie', label: 'Movie' },
+    { key: 'opera', label: 'Opera' },
+    { key: 'musical', label: 'Musical' },
+  ];
   vi.stubGlobal(
     'fetch',
     vi.fn(async (path: string, init: { method?: string } = {}) => {
@@ -55,10 +85,7 @@ function fakeApi() {
       if (method === 'GET') {
         if (api.failList) return json({ error: 'A server error occurred' }, 500);
         // A held list answers with what was true when it was asked.
-        const answer = json({
-          domains: api.domains,
-          terms: api.terms.map((term) => ({ ...term, learned: api.learned.has(term.id) })),
-        });
+        const answer = json({ learned: [...api.learned] });
         api.lists++;
         const hold = api.holdNextList;
         api.holdNextList = null;
@@ -249,15 +276,17 @@ test('more clicks during a mark on its way send nothing and keep the keyboard fo
   expect(api.requests).toHaveLength(1);
 });
 
-test('a term gone from the server is reported and leaves the list', async () => {
+// The terms are the app's own chunk, so a 404 means the server does not know a term this build still shows
+// (a newer or older deploy): the message names it and the learned ids are read again.
+test('a term the server does not know is reported and the learned ids are read again', async () => {
   const api = fakeApi();
   openAt('/terms/wine');
   const tannin = await box('Tannin learned');
   api.failNext = { status: 404, error: 'Term not found' };
-  api.terms = api.terms.filter(({ id }) => id !== 'wine-tannin');
   fireEvent.click(tannin);
-  expect(await findLive('alert')).toHaveTextContent('Term not found');
-  await waitFor(() => expect(screen.queryByText('Tannin')).not.toBeInTheDocument());
+  expect(await findLive('alert')).toHaveTextContent('Tannin: Term not found');
+  await waitFor(() => expect(api.lists).toBe(2));
+  expect(tannin).not.toBeChecked();
 });
 
 test('a mark confirmed during a list on its way keeps both the mark and the refresh', async () => {
@@ -270,15 +299,12 @@ test('a mark confirmed during a list on its way keeps both the mark and the refr
     open = resolve;
   });
   api.failNext = { status: 404, error: 'Term not found' };
-  api.terms = api.terms.filter(({ id }) => id !== 'wine-tannin');
   fireEvent.click(tannin);
   expect(await findLive('alert')).toHaveTextContent('Term not found');
 
   // The held list was read before this mark, so the mark asks for a newer one.
   fireEvent.click(terroir);
   await waitFor(() => expect(api.lists).toBe(3));
-  // Tannin leaves only with the newer list: the held one has not answered yet.
-  await waitFor(() => expect(screen.queryByText('Tannin')).not.toBeInTheDocument());
   expect(await box('Terroir learned')).toBeChecked();
   expect(api.heldListRead).toBe(false);
 
@@ -290,7 +316,7 @@ test('a mark confirmed during a list on its way keeps both the mark and the refr
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
   expect(await box('Terroir learned')).toBeChecked();
-  expect(screen.getByText('Wine · 1/1 terms learned')).toBeInTheDocument();
+  expect(screen.getByText('Wine · 1/2 terms learned')).toBeInTheDocument();
 });
 
 test('a message about a mark goes away on another domain', async () => {
@@ -320,7 +346,6 @@ test('a failed refresh keeps the terms on screen, says so, and can be tried agai
   openAt('/terms/wine');
   const tannin = await box('Tannin learned');
   api.failNext = { status: 404, error: 'Term not found' };
-  api.terms = api.terms.filter(({ id }) => id !== 'wine-tannin');
   api.failList = true;
   fireEvent.click(tannin);
   expect(await screen.findByText('Tannin: Term not found')).toBeInTheDocument();
@@ -331,8 +356,7 @@ test('a failed refresh keeps the terms on screen, says so, and can be tried agai
 
   api.failList = false;
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-  await waitFor(() => expect(screen.queryByText('Tannin')).not.toBeInTheDocument());
-  expect(screen.queryByText('A server error occurred')).toBeNull();
+  await waitFor(() => expect(screen.queryByText('A server error occurred')).toBeNull());
   expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
 });
 
@@ -354,4 +378,17 @@ test('a term card reads its name once when the original is the same', async () =
   expect(await screen.findByRole('heading', { level: 2, name: /Montage/ })).toHaveTextContent(
     /^Montage$/,
   );
+});
+
+// #327: a domain's terms are a separate chunk, loaded when its tab opens and kept for the visit.
+test('a domain chunk is loaded when its tab opens, and only once', async () => {
+  fakeApi();
+  openAt('/terms/wine');
+  await box('Tannin learned');
+  expect(mocked.loaded).toEqual(['wine']);
+  fireEvent.click(screen.getByRole('link', { name: 'Opera' }));
+  await box('Aria learned');
+  fireEvent.click(screen.getByRole('link', { name: 'Wine' }));
+  await box('Tannin learned');
+  expect(mocked.loaded).toEqual(['wine', 'opera']);
 });
