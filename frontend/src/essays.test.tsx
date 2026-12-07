@@ -141,7 +141,7 @@ test('typing saves the draft by itself after a few seconds, and a reload shows i
     vi.advanceTimersByTime(3100);
   });
   await waitFor(() => expect(api.essays.get(2)?.body).toBe('It rained all day.'));
-  await waitFor(() => expect(screen.getByText('All changes saved')).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText('Saved')).toBeInTheDocument());
   expect(screen.getByText('4 words')).toBeInTheDocument();
 
   cleanup();
@@ -197,4 +197,63 @@ test('an essay that does not exist says so', async () => {
   fakeApi();
   openAt('/essays/999');
   expect(await screen.findByText(/This essay does not exist/)).toBeInTheDocument();
+});
+
+test('the formatting buttons edit the selected text and keep the selection', async () => {
+  fakeApi([walking]);
+  openAt('/essays/1');
+  const text = await screen.findByLabelText<HTMLTextAreaElement>(/^Text/);
+  fireEvent.change(text, { target: { value: 'one two' } });
+  text.setSelectionRange(4, 7);
+  fireEvent.click(screen.getByRole('button', { name: 'Bold' }));
+  await waitFor(() => expect(text).toHaveValue('one **two**'));
+  expect(text.selectionStart).toBe(6);
+  expect(text.selectionEnd).toBe(9);
+
+  text.setSelectionRange(0, 3);
+  fireEvent.click(screen.getByRole('button', { name: 'Heading' }));
+  await waitFor(() => expect(text).toHaveValue('## one **two**'));
+  fireEvent.click(screen.getByRole('button', { name: 'List' }));
+  await waitFor(() => expect(text).toHaveValue('- ## one **two**'));
+});
+
+test('the header shows Saved with the time after a save', async () => {
+  fakeApi([rain]);
+  openAt('/essays/2');
+  expect(await screen.findByText('No changes yet')).toBeInTheDocument();
+  fireEvent.change(await screen.findByLabelText(/^Text/), { target: { value: 'Wet' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save now' }));
+  await waitFor(() => expect(screen.getByText('Saved')).toBeInTheDocument());
+  expect(screen.getByText(/^Last saved at \d\d:\d\d$/)).toBeInTheDocument();
+});
+
+test('a failed save keeps the text, says so, and asks before leaving', async () => {
+  const api = fakeApi([rain]);
+  const fetchMock = vi.mocked(fetch);
+  const working = fetchMock.getMockImplementation();
+  fetchMock.mockImplementation((path, init) =>
+    String(path).startsWith('/api/essays/2') && init?.method === 'PATCH'
+      ? Promise.resolve(json({ error: 'Down' }, 500))
+      : (working as NonNullable<typeof working>)(path, init),
+  );
+  openAt('/essays/2');
+  const text = await screen.findByLabelText(/^Text/);
+  fireEvent.change(text, { target: { value: 'Keep me' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save now' }));
+  expect(await screen.findByText('Could not save')).toBeInTheDocument();
+  expect(text).toHaveValue('Keep me');
+
+  fireEvent.click(screen.getByRole('link', { name: 'All essays' }));
+  const dialog = await screen.findByRole('dialog');
+  expect(window.location.pathname).toBe('/essays/2');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Keep editing' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(text).toHaveValue('Keep me');
+
+  fireEvent.click(screen.getByRole('link', { name: 'All essays' }));
+  fireEvent.click(
+    within(await screen.findByRole('dialog')).getByRole('button', { name: 'Leave without saving' }),
+  );
+  await waitFor(() => expect(window.location.pathname).toBe('/essays'));
+  expect(api.essays.get(2)?.body).toBe('');
 });
