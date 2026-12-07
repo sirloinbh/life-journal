@@ -54,6 +54,16 @@ const YEARS: Record<string, unknown> = {
       },
     ],
   },
+  '2024': (() => {
+    const base = yearStats('2024', [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], { spendingKrw: 30000 });
+    return {
+      ...base,
+      months: base.months.map((month, index) => ({
+        ...month,
+        spendingKrw: index === 0 ? 10000 : index === 11 ? 20000 : 0,
+      })),
+    };
+  })(),
   '2025': yearStats('2025', [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], { spendingKrw: 50000 }),
 };
 
@@ -88,39 +98,48 @@ function fakeApi({ fail = false } = {}) {
 const statValue = (label: string) =>
   screen
     .getAllByText(label)
-    .map((element) => element.closest('[data-slot="stat"]'))
+    .map((element) => element.closest('[data-slot="kpi-card"]'))
     .find(Boolean)
-    ?.querySelector('[data-slot="stat-value"]')?.textContent;
+    ?.querySelector('[data-slot="kpi-value"]')?.textContent;
+
+const openTable = (summary: RegExp) => fireEvent.click(screen.getByText(summary));
 
 test('the statistics open on this year with counts, spending, averages, and the top items', async () => {
   const asked = fakeApi();
   openAt('/stats');
   expect(await screen.findByRole('heading', { name: '2026' })).toBeInTheDocument();
   await waitFor(() => expect(window.location.pathname).toBe('/stats/2026'));
-  await screen.findByRole('list', { name: 'Completed items per month' });
+  await screen.findByRole('figure', { name: 'Completed items per month' });
   expect(statValue('Completed')).toBe('4items');
   expect(statValue('Spending')).toBe('₩37,000');
+  // 4 rated items: 2 reading at 4.5 and 1 screen at 3 (the unrated film is left out): (2 x 4.5 + 3) / 3 = 4.
+  expect(statValue('Average rating')).toBe('4/5');
 
-  // The bars write their numbers, and a table holds the same counts by category.
-  const bars = screen.getByRole('list', { name: 'Completed items per month' });
+  // The bar chart writes every month into a table, and a collapsible table holds the counts by category.
+  const bars = within(screen.getByRole('figure', { name: 'Completed items per month' }));
   expect(
-    within(bars)
-      .getAllByRole('listitem')
+    bars
+      .getAllByRole('row')
+      .slice(1)
       .map((row) => row.textContent),
   ).toEqual([
-    'Jan1 item',
-    'Feb0 items',
-    'Mar2 items',
-    'Apr0 items',
-    'May0 items',
-    'Jun0 items',
-    'Jul0 items',
-    'Aug0 items',
-    'Sep0 items',
-    'Oct0 items',
-    'Nov0 items',
-    'Dec1 item',
+    'Jan1',
+    'Feb0',
+    'Mar2',
+    'Apr0',
+    'May0',
+    'Jun0',
+    'Jul0',
+    'Aug0',
+    'Sep0',
+    'Oct0',
+    'Nov0',
+    'Dec1',
   ]);
+  const share = within(screen.getByRole('figure', { name: 'Completed items by category' }));
+  expect(share.getByText(/Movies & TV/)).toBeInTheDocument();
+  openTable(/completed per month and category/);
+  openTable(/completed, rating and spending by category/);
   const months = within(screen.getByRole('region', { name: 'Completed per month and category' }));
   const march = months.getByRole('row', { name: /^Mar/ });
   expect(
@@ -157,7 +176,7 @@ test('the statistics open on this year with counts, spending, averages, and the 
 test('switching the year changes the numbers, and the link keeps the focus', async () => {
   const asked = fakeApi();
   openAt('/stats/2026');
-  await screen.findByRole('list', { name: 'Completed items per month' });
+  await screen.findByRole('figure', { name: 'Completed items per month' });
   expect(statValue('Completed')).toBe('4items');
 
   const previous = screen.getByRole('link', { name: 'Previous year' });
@@ -177,7 +196,7 @@ test('a year with nothing completed says so, and "This year" goes back', async (
   openAt('/stats/2030');
   expect(await screen.findByText('Nothing was completed in 2030.')).toBeInTheDocument();
   expect(statValue('Completed')).toBe('0items');
-  expect(screen.queryByRole('list', { name: 'Completed items per month' })).toBeNull();
+  expect(screen.queryByRole('figure', { name: 'Completed items per month' })).toBeNull();
   fireEvent.click(screen.getByRole('link', { name: 'This year' }));
   expect(await screen.findByRole('heading', { name: '2026' })).toBeInTheDocument();
 });
@@ -193,4 +212,13 @@ test('a failed load says so and offers a retry', async () => {
   openAt('/stats/2026');
   expect(await screen.findByText('Server error')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+});
+
+test('the spending card draws a sparkline of the monthly spending when the server sends it (#338)', async () => {
+  fakeApi();
+  openAt('/stats/2024');
+  await screen.findByRole('figure', { name: 'Completed items per month' });
+  expect(
+    screen.getByRole('img', { name: 'Spending per month, January to December' }),
+  ).toBeInTheDocument();
 });
