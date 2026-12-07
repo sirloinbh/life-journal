@@ -2400,7 +2400,7 @@
     },
     "knip.json": {
       "mode": "full",
-      "sha256": "6c552970e6ea5690ba5e5441a449f2f2c965922bd41e2440ea90e902bd2a5cf1",
+      "sha256": "f78cfdde452cf7ae3fc121a7461c34bd1197a8d6227816326b42b71770b832d3",
       "source": "templates/app/knip.json"
     },
     "LICENSE": {

@@ -5,12 +5,14 @@ import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router'
 
 import { BookReport } from './book-report';
 import { OfflineState } from './components/error-screens/error-screens';
+import { FeedbackButton } from './components/feedback-button/feedback-button';
 import { AppShell, type NavItem } from './components/layout/app-shell';
 import { NavTabs } from './components/nav-tabs/nav-tabs';
 import { EmptyState } from './components/ui/empty-state';
 import { Skeleton } from './components/ui/skeleton';
 import { Toaster } from './components/ui/sonner';
 import { type Health, healthText } from './health';
+import { currentPath, sendFeedback, trackAction } from './lib/feedback';
 import { CalendarIcon, DashboardIcon, EditIcon, SettingsIcon } from './lib/icons';
 import { createQueryClient } from './lib/query';
 import {
@@ -296,6 +298,13 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
                   element={
                     <Page title="Settings" health={health}>
                       <DataBackup />
+                      <FeedbackButton
+                        onSend={async ({ category, message }) => {
+                          await sendFeedback({ category, message, path: currentPath() });
+                          trackAction('send-feedback');
+                        }}
+                        className="self-start"
+                      />
                     </Page>
                   }
                 />

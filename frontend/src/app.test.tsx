@@ -92,6 +92,33 @@ test('each page has its own address and is marked in the main menu', async () =>
   );
 });
 
+test('the settings page sends feedback to /api/feedback with the page path (#1328)', async () => {
+  const fetchFake = vi.fn((path: string, _init?: RequestInit) =>
+    Promise.resolve(
+      path === '/api/feedback'
+        ? new Response(JSON.stringify({ id: 1 }), { status: 201 })
+        : path.startsWith('/api/book-reports/')
+          ? new Response(JSON.stringify({ error: 'Book report not found' }), { status: 404 })
+          : new Response(JSON.stringify({ today: '2026-10-26' })),
+    ),
+  );
+  vi.stubGlobal('fetch', fetchFake);
+  window.history.replaceState(null, '', '/settings');
+  render(<App />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Send feedback' }));
+  const dialog = within(await screen.findByRole('dialog'));
+  fireEvent.change(dialog.getByRole('textbox'), { target: { value: 'Add a dark chart' } });
+  fireEvent.click(dialog.getByRole('button', { name: 'Send' }));
+  expect(await dialog.findByText(/sent/i)).toBeInTheDocument();
+  const call = fetchFake.mock.calls.find(([path]) => path === '/api/feedback');
+  expect(call).toBeDefined();
+  expect(JSON.parse(String(call?.[1]?.body))).toEqual({
+    category: 'idea',
+    message: 'Add a dark chart',
+    path: '/settings',
+  });
+});
+
 // The server of the book report: the health check and no report in any week.
 const bookReportApi = () =>
   vi.stubGlobal(
