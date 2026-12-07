@@ -3,13 +3,13 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Navigate, useParams } from 'react-router';
 
 import { CategoryTabs } from './category-tabs';
+import { LoadingRegion } from './components/load-state/load-state';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from './components/ui/card';
 import { Checkbox } from './components/ui/checkbox';
 import { EmptyState } from './components/ui/empty-state';
 import { Input } from './components/ui/input';
 import { Label } from './components/ui/label';
 import { Notice } from './components/ui/notice';
-import { Spinner } from './components/ui/spinner';
 import { RequestError } from './lib/api';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
 import { errorText, useNotice } from './lib/use-notice';
@@ -180,7 +180,7 @@ export function TermsStudy({ path }: { path: string }) {
     return loadError ? (
       <LoadFailed cause={loadError} reload={reload} />
     ) : (
-      <Spinner label="Loading terms" />
+      <LoadingRegion label="Loading terms" />
     );
   }
   // With no domain there is no tab to go to, so the page says so instead of failing.

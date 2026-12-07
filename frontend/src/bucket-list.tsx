@@ -10,6 +10,7 @@ import { SaveItem } from './bucket-list/types';
 import { useItems, useItemWrites } from './bucket-list/use-items';
 import { CategoryTabs } from './category-tabs';
 import { NoFilterResults } from './components/empty-states/empty-states';
+import { LoadingRegion } from './components/load-state/load-state';
 import { ToggleChips } from './components/toggle-chips/toggle-chips';
 import { Button } from './components/ui/button';
 import {
@@ -21,7 +22,6 @@ import {
 } from './components/ui/dialog';
 import { EmptyState } from './components/ui/empty-state';
 import { Notice } from './components/ui/notice';
-import { Spinner } from './components/ui/spinner';
 import { type DetailTab, ItemDetail } from './item-detail';
 import { categories, type Category, type Item, itemAnchor, itemCount, usedNames } from './items';
 import { ItemsExcel } from './items-excel';
@@ -177,7 +177,12 @@ function CategoryItems({
       ) : shown.length === 0 ? (
         <EmptyState
           title={`No ${category.label} items`}
-          description="Use the Add item button to add the first one."
+          description="Add the first one."
+          action={
+            <Button onClick={(event) => openForm({ kind: 'new' }, event)}>
+              Add the first item
+            </Button>
+          }
         />
       ) : (
         <ul className="flex flex-col gap-3 md:grid md:grid-cols-2 xl:grid-cols-3">
@@ -308,7 +313,7 @@ export function BucketList({ path }: { path: string }) {
         loadError ? (
           <LoadFailed cause={loadError} reload={reload} />
         ) : (
-          <Spinner label="Loading items" />
+          <LoadingRegion label="Loading items" />
         )
       ) : (
         <CategoryItems

@@ -1,8 +1,9 @@
 import type { FormEvent, RefObject } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 
+import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
-import { ConfirmDialog } from './components/ui/confirm-dialog';
+import { EmptyState } from './components/ui/empty-state';
 import { Input } from './components/ui/input';
 import { Label } from './components/ui/label';
 import { Notice } from './components/ui/notice';
@@ -10,6 +11,7 @@ import { Spinner } from './components/ui/spinner';
 import { Textarea } from './components/ui/textarea';
 import { quotesKey, quotesPath } from './item-keys';
 import { type Item, MAX_QUOTE_LENGTH, MAX_QUOTE_NOTE_LENGTH, numberOrText } from './items';
+import { deleteWithUndo, pendingKey, usePendingDeletes } from './lib/delete-with-undo';
 import { useApiMutation, useApiQuery } from './lib/query';
 import { useNotice } from './lib/use-notice';
 import { LoadFailed } from './load-failed';
@@ -152,7 +154,10 @@ export function ItemQuotes({ item }: { item: Item }) {
     (id) => ({ path: `${path}/${id}`, method: 'DELETE' }),
     { invalidate: [key] },
   );
-  const quotes = query.data?.quotes;
+  const pendingDeletes = usePendingDeletes();
+  const quotes = query.data?.quotes.filter(
+    (quote) => !pendingDeletes.has(pendingKey('quote', quote.id)),
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -166,10 +171,19 @@ export function ItemQuotes({ item }: { item: Item }) {
             }}
           />
         ) : (
-          <Spinner label="Loading quotes" />
+          <LoadingRegion label="Loading quotes" />
         )
       ) : quotes.length === 0 ? (
-        <p className="text-body-sm text-muted-foreground">No quotes yet.</p>
+        <EmptyState
+          headingLevel="h3"
+          title="No quotes yet"
+          description="Add a line from the book you want to keep."
+          action={
+            <Button type="button" variant="outline" onClick={() => addText.current?.focus()}>
+              Add a quote
+            </Button>
+          }
+        />
       ) : (
         <ol ref={list} aria-label={`Quotes of ${item.title}`} className="flex flex-col gap-3">
           {quotes.map((quote) => (
@@ -206,30 +220,22 @@ export function ItemQuotes({ item }: { item: Item }) {
                     >
                       Edit
                     </Button>
-                    <ConfirmDialog
-                      title="Delete this quote?"
-                      description={
-                        <span className="wrap-anywhere">This deletes the quote from the book.</span>
-                      }
-                      returnFocusRef={addText}
-                      onConfirm={async () => {
-                        try {
-                          await remove.mutateAsync(quote.id);
-                          status('Deleted the quote');
-                        } catch (cause) {
-                          error(cause);
-                        }
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      aria-label={`Delete quote ${quote.text.slice(0, 40)}`}
+                      onClick={() => {
+                        deleteWithUndo({
+                          key: pendingKey('quote', quote.id),
+                          message: 'Deleted the quote',
+                          run: () => remove.mutateAsync(quote.id),
+                          onError: error,
+                        });
+                        addText.current?.focus();
                       }}
-                      trigger={
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          aria-label={`Delete quote ${quote.text.slice(0, 40)}`}
-                        >
-                          Delete
-                        </Button>
-                      }
-                    />
+                    >
+                      Delete
+                    </Button>
                   </div>
                 </div>
               )}

@@ -180,17 +180,42 @@ test('the preview shows the Markdown, and tags are picked from the used ones or 
   expect(api.essays.get(1)?.body).toBe('# Heading\n\nSome **bold** words');
 });
 
-test('deleting an essay asks first and goes back to the list', async () => {
+test('deleting an essay goes back to the list, hides it, and deletes only when Undo is not pressed (#339)', async () => {
   const api = fakeApi([walking, rain]);
+  vi.useFakeTimers({ shouldAdvanceTime: true });
   openAt('/essays/1');
   fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
-  const dialog = await screen.findByRole('dialog');
-  expect(dialog).toHaveTextContent('On walking');
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
   await waitFor(() => expect(window.location.pathname).toBe('/essays'));
-  expect(api.essays.has(1)).toBe(false);
-  const list = await screen.findByRole('list', { name: 'Essays' });
+  let list = await screen.findByRole('list', { name: 'Essays' });
   expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+  expect(api.essays.has(1)).toBe(true);
+
+  // Undo brings the essay back without a DELETE request.
+  fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+  await waitFor(() =>
+    expect(
+      within(screen.getByRole('list', { name: 'Essays' })).getAllByRole('listitem'),
+    ).toHaveLength(2),
+  );
+  expect(api.calls.some((call) => call.method === 'DELETE')).toBe(false);
+
+  // Without an Undo the request goes out when the toast ends.
+  fireEvent.click(within(screen.getByRole('list', { name: 'Essays' })).getAllByRole('link')[0]);
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+  await waitFor(() => expect(window.location.pathname).toBe('/essays'));
+  act(() => {
+    vi.advanceTimersByTime(7000);
+  });
+  await waitFor(() => expect(api.essays.has(1)).toBe(false));
+  list = await screen.findByRole('list', { name: 'Essays' });
+  expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+});
+
+test('an empty list offers a first essay, and a filter with no match offers to clear it (#339)', async () => {
+  fakeApi();
+  openAt('/essays');
+  expect(await screen.findByRole('heading', { name: 'No essays yet' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Write your first essay' })).toBeInTheDocument();
 });
 
 test('an essay that does not exist says so', async () => {

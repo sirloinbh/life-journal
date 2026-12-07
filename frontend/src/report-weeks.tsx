@@ -4,6 +4,8 @@ import type { ReportSummary } from './book-report-data';
 import { Streak } from './components/achievement/streak';
 import { Timeline, TimelineItem } from './components/list/timeline';
 import { addDays, lastWeeks } from './components/period-nav/periods';
+import { Button } from './components/ui/button';
+import { EmptyState } from './components/ui/empty-state';
 import { formatDate } from './lib/format';
 import { cn } from './lib/utils';
 import { reportStreaks, type WeekState, weekState } from './report-streak';
@@ -93,15 +95,30 @@ export function ReportTimeline({
   reports,
   endDate,
   weekPath,
+  writePath,
 }: {
   reports: ReportSummary[];
   endDate: string;
   weekPath: string;
+  /** Where this week's report is written. */
+  writePath: string;
 }) {
   const shown = new Set(lastWeeks(endDate, 12));
   const rows = reports.filter((report) => shown.has(report.weekStart));
-  if (rows.length === 0)
-    return <p className="text-body-sm text-muted-foreground">No reports in these 12 weeks.</p>;
+  if (rows.length === 0) {
+    return (
+      <EmptyState
+        headingLevel="h3"
+        title="No reports in these 12 weeks"
+        description="One short report a week starts a streak."
+        action={
+          <Button asChild>
+            <Link to={writePath}>Write this week’s report</Link>
+          </Button>
+        }
+      />
+    );
+  }
   return (
     <section aria-labelledby="report-timeline" className="flex flex-col gap-2">
       <h2 id="report-timeline" className="text-body-sm font-medium">

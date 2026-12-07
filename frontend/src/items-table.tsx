@@ -2,6 +2,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
+import { LoadingRegion } from './components/load-state/load-state';
 import {
   Table,
   TableBody,
@@ -323,7 +324,7 @@ export function ItemsTable({ bucketListPath }: { bucketListPath: string }) {
       ) : null}
       {items === null ? (
         loading ? (
-          <Spinner label="Loading items" />
+          <LoadingRegion label="Loading items" />
         ) : null
       ) : items.length === 0 ? (
         loading || failure ? null : (

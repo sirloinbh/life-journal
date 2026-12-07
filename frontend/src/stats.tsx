@@ -6,6 +6,7 @@ import { BarChart } from './components/chart/chart';
 import { DonutChart } from './components/chart/share-chart';
 import { Disclosure } from './components/disclosure/disclosure';
 import { KpiCard } from './components/kpi-card/kpi-card';
+import { LoadingRegion } from './components/load-state/load-state';
 import {
   Table,
   TableBody,
@@ -16,7 +17,6 @@ import {
   TableRow,
 } from './components/table/table';
 import { Button } from './components/ui/button';
-import { Spinner } from './components/ui/spinner';
 import { categories, formatKrw, itemAnchor } from './items';
 import { formatDate, serviceToday } from './lib/format';
 import { NextIcon, PreviousIcon } from './lib/icons';
@@ -317,7 +317,7 @@ function Year({
           )}
         </>
       ) : loadError ? null : (
-        <Spinner label="Loading the statistics" />
+        <LoadingRegion label="Loading the statistics" shape="cards" />
       )}
     </div>
   );

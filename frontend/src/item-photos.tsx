@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { FileUpload } from './components/file-upload/file-upload';
 import type { UploadItem } from './components/file-upload/upload-files';
 import { UploadQueue } from './components/file-upload/upload-queue';
+import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import { ConfirmDialog } from './components/ui/confirm-dialog';
 import {
@@ -13,8 +14,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from './components/ui/dialog';
+import { EmptyState } from './components/ui/empty-state';
 import { Notice } from './components/ui/notice';
-import { Spinner } from './components/ui/spinner';
 import { photosKey } from './item-keys';
 import {
   MAX_PHOTO_BYTES,
@@ -134,7 +135,7 @@ export function ItemPhotos({ item }: { item: Item }) {
             }}
           />
         ) : (
-          <Spinner label="Loading photos" />
+          <LoadingRegion label="Loading photos" />
         )
       ) : (
         <>
@@ -159,7 +160,11 @@ export function ItemPhotos({ item }: { item: Item }) {
             </DialogContent>
           </Dialog>
           {photos.length === 0 ? (
-            <p className="text-body-sm text-muted-foreground">No photos yet.</p>
+            <EmptyState
+              headingLevel="h3"
+              title="No photos yet"
+              description="Drop, paste or choose a photo in the box below."
+            />
           ) : (
             <ul aria-label={`Photos of ${item.title}`} className="grid grid-cols-2 gap-3">
               {photos.map((photo, index) => (

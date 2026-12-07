@@ -1,8 +1,9 @@
 import type { FormEvent, RefObject } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 
+import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
-import { ConfirmDialog } from './components/ui/confirm-dialog';
+import { EmptyState } from './components/ui/empty-state';
 import { Input } from './components/ui/input';
 import { Label } from './components/ui/label';
 import { Notice } from './components/ui/notice';
@@ -17,6 +18,7 @@ import {
   NO_SCORE,
   numberOrText,
 } from './items';
+import { deleteWithUndo, pendingKey, usePendingDeletes } from './lib/delete-with-undo';
 import { formatDate, serviceToday } from './lib/format';
 import { useApiMutation, useApiQuery } from './lib/query';
 import { useNotice } from './lib/use-notice';
@@ -199,7 +201,8 @@ export function ItemLogs({ item }: { item: Item }) {
     (id) => ({ path: `${path}/${id}`, method: 'DELETE' }),
     { invalidate: [key] },
   );
-  const logs = query.data?.logs;
+  const pendingDeletes = usePendingDeletes();
+  const logs = query.data?.logs.filter((log) => !pendingDeletes.has(pendingKey('log', log.id)));
   const changes = ratingChanges(logs ?? []);
   const rated = (logs ?? []).filter((log) => log.rating !== null);
   const many = words.many.toLowerCase();
@@ -216,10 +219,19 @@ export function ItemLogs({ item }: { item: Item }) {
             }}
           />
         ) : (
-          <Spinner label={`Loading ${many}`} />
+          <LoadingRegion label={`Loading ${many}`} />
         )
       ) : logs.length === 0 ? (
-        <p className="text-body-sm text-muted-foreground">No {many} yet.</p>
+        <EmptyState
+          headingLevel="h3"
+          title={`No ${many} yet`}
+          description={`Add the first ${words.one.toLowerCase()} below.`}
+          action={
+            <Button type="button" variant="outline" onClick={() => addDate.current?.focus()}>
+              Add a {words.one.toLowerCase()}
+            </Button>
+          }
+        />
       ) : (
         <>
           {rated.length >= 2 ? (
@@ -281,24 +293,22 @@ export function ItemLogs({ item }: { item: Item }) {
                         >
                           Edit
                         </Button>
-                        <ConfirmDialog
-                          title={`Delete this ${words.one}?`}
-                          description={`This deletes the ${label}. The item itself stays.`}
-                          returnFocusRef={addDate}
-                          onConfirm={async () => {
-                            try {
-                              await remove.mutateAsync(log.id);
-                              status(`Deleted the ${words.one}`);
-                            } catch (cause) {
-                              error(cause);
-                            }
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          aria-label={`Delete the ${label}`}
+                          onClick={() => {
+                            deleteWithUndo({
+                              key: pendingKey('log', log.id),
+                              message: `Deleted the ${words.one}`,
+                              run: () => remove.mutateAsync(log.id),
+                              onError: error,
+                            });
+                            addDate.current?.focus();
                           }}
-                          trigger={
-                            <Button size="sm" variant="outline" aria-label={`Delete the ${label}`}>
-                              Delete
-                            </Button>
-                          }
-                        />
+                        >
+                          Delete
+                        </Button>
                       </div>
                     </div>
                   )}

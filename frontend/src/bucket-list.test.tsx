@@ -768,7 +768,7 @@ test('a book keeps quotes that are added, edited, deleted, and still there after
   ]);
   openAt('/bucket-list/reading');
   let dialog = await openDialog('Quotes of 데미안');
-  expect(await dialog.findByText('No quotes yet.')).toBeInTheDocument();
+  expect(await dialog.findByText('No quotes yet')).toBeInTheDocument();
   const addQuote = async (text: string, page: string, note: string) => {
     type(dialog, 'Quote', text);
     type(dialog, 'Page (optional)', page);
@@ -826,12 +826,27 @@ test('a book keeps quotes that are added, edited, deleted, and still there after
     '나는 나 자신에게서 솟아 나오려는 것',
   ]);
 
+  // A delete hides the quote at once and offers Undo; the DELETE goes out only when the toast ends (#339).
+  vi.useFakeTimers({ shouldAdvanceTime: true });
   fireEvent.click(within(list()[0]).getByRole('button', { name: /^Delete quote/ }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+  await waitFor(() => expect(list()).toHaveLength(1));
+  fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+  await waitFor(() => expect(list()).toHaveLength(2));
+  expect(api.requests.some((request) => request.method === 'DELETE')).toBe(false);
+
+  fireEvent.click(within(list()[0]).getByRole('button', { name: /^Delete quote/ }));
   await waitFor(() => expect(list()).toHaveLength(1));
   // The Delete button is gone, so the focus moves to the add form.
   await waitFor(() => expect(dialog.getByLabelText('Quote')).toHaveFocus());
-  expect(api.quotes.map(({ text }) => text)).toEqual(['나는 나 자신에게서 솟아 나오려는 것']);
+  expect(api.quotes).toHaveLength(2);
+  act(() => {
+    vi.advanceTimersByTime(7000);
+  });
+  await waitFor(() =>
+    expect(api.quotes.map(({ text }) => text)).toEqual(['나는 나 자신에게서 솟아 나오려는 것']),
+  );
+  expect(list()).toHaveLength(1);
+  vi.useRealTimers();
 
   // Only reading items offer quotes.
   pressEscape();
@@ -850,7 +865,7 @@ test('a wine keeps tastings newest first with the rating change, and only drinks
   openAt('/bucket-list/drink');
   const dialog = await openDialog('Tastings of 샤또 마고');
   expect(dialog.getByRole('tab', { name: /^Tastings/, selected: true })).toBeInTheDocument();
-  expect(await dialog.findByText('No tastings yet.')).toBeInTheDocument();
+  expect(await dialog.findByText('No tastings yet')).toBeInTheDocument();
   // The date starts at today.
   expect(dialog.getByLabelText('Date')).toHaveValue(TODAY);
   const addTasting = async (date: string, rating: string, cost: string, note: string) => {
@@ -903,13 +918,18 @@ test('a wine keeps tastings newest first with the rating change, and only drinks
     body: { date: '2026-03-01', rating: 5, costKrw: 90000, note: '아직 닫혀 있음' },
   });
 
+  vi.useFakeTimers({ shouldAdvanceTime: true });
   fireEvent.click(
     within(list()[0]).getByRole('button', { name: 'Delete the tasting of Oct 1, 2026' }),
   );
-  fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
   await waitFor(() => expect(list()).toHaveLength(1));
   await waitFor(() => expect(dialog.getByLabelText('Date')).toHaveFocus());
-  expect(api.logs.map(({ date }) => date)).toEqual(['2026-03-01']);
+  expect(api.logs).toHaveLength(2);
+  act(() => {
+    vi.advanceTimersByTime(7000);
+  });
+  await waitFor(() => expect(api.logs.map(({ date }) => date)).toEqual(['2026-03-01']));
+  vi.useRealTimers();
   // One rated tasting has nothing to compare with.
   expect(dialog.queryByText(/^Rating over time/)).toBeNull();
   expect(list()[0]).not.toHaveTextContent('since');
@@ -1027,5 +1047,5 @@ test('the item panel has Info, Quotes and Photos tabs with counts, and opens on 
   fireEvent.mouseDown(dialog.getByRole('tab', { name: /^Info/ }), { button: 0 });
   expect(await dialog.findByText(/Cost/)).toBeInTheDocument();
   fireEvent.mouseDown(dialog.getByRole('tab', { name: /^Photos/ }), { button: 0 });
-  expect(await dialog.findByText('No photos yet.')).toBeInTheDocument();
+  expect(await dialog.findByText('No photos yet')).toBeInTheDocument();
 });

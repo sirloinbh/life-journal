@@ -3,11 +3,12 @@ import { type FormEvent, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { AutosaveIndicator } from './components/inline-edit/autosave-indicator';
+import { LoadingRegion } from './components/load-state/load-state';
 import { Markdown } from './components/markdown/markdown';
 import { Badge } from './components/ui/badge';
 import { Button } from './components/ui/button';
 import { Combobox } from './components/ui/combobox';
-import { ConfirmDialog } from './components/ui/confirm-dialog';
+import { EmptyState } from './components/ui/empty-state';
 import { Input } from './components/ui/input';
 import { Label } from './components/ui/label';
 import { Notice } from './components/ui/notice';
@@ -19,12 +20,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from './components/ui/select';
+import { toast } from './components/ui/sonner';
 import { Spinner } from './components/ui/spinner';
 import { Textarea } from './components/ui/textarea';
 import { UnsavedChangesDialog } from './components/unsaved-changes/unsaved-changes-dialog';
 import { useUnsavedChanges } from './components/unsaved-changes/use-unsaved-changes';
 import { addName, MAX_ITEM_NAME_LENGTH } from './items';
 import { RequestError, requestJson } from './lib/api';
+import { deleteWithUndo, pendingKey, usePendingDeletes } from './lib/delete-with-undo';
 import { formatDate } from './lib/format';
 import { CloseIcon } from './lib/icons';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
@@ -134,8 +137,10 @@ export function EssayList({ path }: { path: string }) {
     getNextPageParam: (last) => last.nextOffset ?? undefined,
   });
   const loadError = useSettledError(list);
-  const essays = list.data?.pages.flatMap((page) => page.essays) ?? [];
-  const total = list.data?.pages[0]?.total ?? 0;
+  const pendingDeletes = usePendingDeletes();
+  const loaded = list.data?.pages.flatMap((page) => page.essays) ?? [];
+  const essays = loaded.filter((essay) => !pendingDeletes.has(pendingKey('essay', essay.id)));
+  const total = Math.max(0, (list.data?.pages[0]?.total ?? 0) - (loaded.length - essays.length));
   const create = useApiMutation<Essay, void>(() => ({ path: '/api/essays', body: {} }), {
     invalidate: [listKey, tagsKey],
   });
@@ -222,9 +227,26 @@ export function EssayList({ path }: { path: string }) {
       ) : null}
       {list.data ? (
         essays.length === 0 ? (
-          <p className="text-body-sm text-muted-foreground">
-            {filter ? 'No essays match the filters.' : 'No essays yet.'}
-          </p>
+          <EmptyState
+            headingLevel="h3"
+            title={filter ? 'No essays match the filters' : 'No essays yet'}
+            description={
+              filter
+                ? 'Try other words or clear the filters.'
+                : 'Write down a thought; it saves itself as a draft.'
+            }
+            action={
+              filter ? (
+                <Button type="button" variant="outline" onClick={() => setParams({})}>
+                  Clear filters
+                </Button>
+              ) : (
+                <Button type="button" onClick={() => void start()} disabled={create.isPending}>
+                  Write your first essay
+                </Button>
+              )
+            }
+          />
         ) : (
           <>
             <p className="text-caption text-muted-foreground">
@@ -256,7 +278,7 @@ export function EssayList({ path }: { path: string }) {
           </>
         )
       ) : loadError ? null : (
-        <Spinner label="Loading the essays" />
+        <LoadingRegion label="Loading the essays" />
       )}
       {list.hasNextPage ? (
         <Button
@@ -375,7 +397,6 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
     () => ({ path: `/api/essays/${essay.id}`, method: 'DELETE' }),
     { invalidate: [listKey, tagsKey] },
   );
-  const deleted = useRef(false);
   // Set when the person chose to leave after a failed save: the unsent text is dropped on purpose.
   const discarded = useRef(false);
 
@@ -400,7 +421,7 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
     delay: AUTOSAVE_MS,
     // Leaving the page keeps what was typed: the unsaved draft goes out when the editor closes.
     onLeave: (last) => {
-      if (deleted.current || discarded.current) return;
+      if (discarded.current) return;
       // The cache shows the typed text at once if the essay is opened again before the answer comes.
       client.setQueryData(essayKey(essay.id), { ...essay, ...last });
       void requestJson(`/api/essays/${essay.id}`, {
@@ -415,15 +436,18 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
     setDraft((current) => ({ ...current, ...patch }));
   };
 
-  const deleteEssay = async () => {
+  // The essay leaves the list at once and is deleted when the Undo toast ends. The unsent draft still goes out when the
+  // editor closes, so an Undo brings back the latest text.
+  const deleteEssay = () => {
     clear();
-    try {
-      await remove.mutateAsync();
-      deleted.current = true;
-      await navigate(path);
-    } catch (cause) {
-      error(cause);
-    }
+    deleteWithUndo({
+      key: pendingKey('essay', essay.id),
+      message: `Deleted "${draft.title.trim() || 'Untitled'}"`,
+      run: () => remove.mutateAsync(),
+      onError: (cause) =>
+        toast.error(cause instanceof Error ? cause.message : 'The essay could not be deleted'),
+    });
+    void navigate(path);
   };
 
   // A failed save keeps the text and the editor: leaving asks first instead of dropping it silently (#336).
@@ -575,17 +599,9 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
           {save.isPending ? <Spinner size="sm" label="Saving" /> : null}
           Save now
         </Button>
-        <ConfirmDialog
-          title="Delete this essay?"
-          description={`This deletes "${draft.title.trim() || 'Untitled'}".`}
-          onConfirm={deleteEssay}
-          returnFocusRef={field}
-          trigger={
-            <Button type="button" variant="outline">
-              Delete
-            </Button>
-          }
-        />
+        <Button type="button" variant="outline" onClick={deleteEssay}>
+          Delete
+        </Button>
         <Button asChild variant="ghost">
           <Link
             to={path}
@@ -646,7 +662,7 @@ export function EssayEditor({ path }: { path: string }) {
         // A new editor for each essay, so one essay's unsaved text never shows on another.
         <Editor key={query.data.id} essay={query.data} path={path} />
       ) : loadError ? null : (
-        <Spinner label="Loading the essay" />
+        <LoadingRegion label="Loading the essay" shape="card" />
       )}
     </div>
   );
