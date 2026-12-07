@@ -1,5 +1,5 @@
 {
-  "centralSha": "0a0d895768a50feea80453c215f2375be1710c1f",
+  "centralSha": "017ab6c8468db4bf37da2a23b26737d25c485dee",
   "profile": "app",
   "project": "life-journal",
   "files": {
@@ -145,7 +145,7 @@
     },
     ".github/workflows/ci.yml": {
       "mode": "full",
-      "sha256": "b61299797063f6eff5e725834b982efa256a1f0f3f0681bc4dab4eb6ff8ba585",
+      "sha256": "90c711291fe13f1bbf1b8358e52e51b9e226927f760e9bad7f9678a0d3540cc6",
       "source": "templates/app/.github/workflows/ci.yml.tmpl"
     },
     ".gitignore": {
@@ -318,6 +318,11 @@
       "mode": "full",
       "sha256": "14c9830c0d4fa071016c5e2ac134f331bad410f31e109e607a57ad8814e55a51",
       "source": "templates/app/backend/src/standard/db.ts"
+    },
+    "backend/src/standard/feedback.ts": {
+      "mode": "full",
+      "sha256": "bdf1bf9b2c0b4084e9e6d88625302fb2c93ab8f16ac5df605e82037ea5c9d87b",
+      "source": "templates/feedback/backend/src/standard/feedback.ts"
     },
     "backend/src/standard/http.ts": {
       "mode": "full",
@@ -2213,6 +2218,11 @@
       "sha256": "d79c53b94936cd62befd9a4cbd6304c558eaa2e6d1ba11eb8f00dfe2ba60e617",
       "source": "design-system/delivery/ui/frontend/src/lib/auth-config.ts.tmpl"
     },
+    "frontend/src/lib/feedback.ts": {
+      "mode": "full",
+      "sha256": "b84891d53ed26ca1cc6727dae40d74b4c8b1cd4017fe76acf6c216ba096f8936",
+      "source": "templates/feedback/frontend/src/lib/feedback.ts"
+    },
     "frontend/src/lib/format.test.ts": {
       "mode": "full",
       "sha256": "7f59d0a91ef8fff57f17035fa42871de73b6e39a8ef18ed662efa77410c499a9",
@@ -2255,7 +2265,7 @@
     },
     "frontend/src/lib/share-target.ts": {
       "mode": "full",
-      "sha256": "f2e8602b1b20b05670d327523a7b584d24d24043e9e329a06a32fb7987e85bf2",
+      "sha256": "6d4e54f1149423316e9a0e3311c73b02adba9731f9eee40d4ce37594ae133f7e",
       "source": "templates/share-target/frontend/src/lib/share-target.ts"
     },
     "frontend/src/lib/theme-config.ts": {
