@@ -1,12 +1,21 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { type ChangeEvent, useId, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
+import { FileUpload } from './components/file-upload/file-upload';
+import type { UploadItem } from './components/file-upload/upload-files';
+import { UploadQueue } from './components/file-upload/upload-queue';
 import { Button } from './components/ui/button';
 import { ConfirmDialog } from './components/ui/confirm-dialog';
-import { Input } from './components/ui/input';
-import { Label } from './components/ui/label';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from './components/ui/dialog';
 import { Notice } from './components/ui/notice';
 import { Spinner } from './components/ui/spinner';
+import { photosKey } from './item-keys';
 import {
   MAX_PHOTO_BYTES,
   MAX_PHOTOS_PER_ITEM,
@@ -15,15 +24,12 @@ import {
   photoUrl,
 } from './item-photos-data';
 import type { Item } from './items';
-import { apiKey, useApiMutation, useApiQuery } from './lib/query';
+import { useApiMutation, useApiQuery } from './lib/query';
 import { useNotice } from './lib/use-notice';
 import { LoadFailed } from './load-failed';
 
 /** A photo of an item (#29). The picture is read from `photoUrl`; the list holds only its facts. */
 type Photo = { id: number; contentType: string; sizeBytes: number };
-
-// Under the item list key, so a change that refreshes the items also refreshes the photos.
-const photosKey = (itemId: number) => apiKey('/api/items', itemId, 'photos');
 
 async function uploadPhoto(itemId: number, file: File): Promise<Photo> {
   let response: Response;
@@ -52,14 +58,15 @@ async function uploadPhoto(itemId: number, file: File): Promise<Photo> {
 
 /** The photos of an item with thumbnails, a large view, upload, and delete; shown in the item's dialog. */
 export function ItemPhotos({ item }: { item: Item }) {
-  const id = useId();
   const queryClient = useQueryClient();
   const key = photosKey(item.id);
   const query = useApiQuery<{ photos: Photo[]; enabled: boolean }>(key, photosPath(item.id));
   const { notice, status, error, clear } = useNotice();
   const [viewing, setViewing] = useState<number | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
+  // The upload queue (#335): files wait, upload one after another, and a failed one stays with its reason and a Retry.
+  const [queue, setQueue] = useState<UploadItem[]>([]);
+  const busy = useRef(false);
+  const counter = useRef(0);
   const remove = useApiMutation<void, number>(
     (photoId) => ({ path: photoUrl(item.id, photoId), method: 'DELETE' }),
     { invalidate: [key] },
@@ -67,29 +74,50 @@ export function ItemPhotos({ item }: { item: Item }) {
   const photos = query.data?.photos;
   const enabled = query.data?.enabled ?? true;
 
-  const choose = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    clear();
-    if (!PHOTO_TYPES.includes(file.type)) {
-      error('Choose a JPEG, PNG or WebP photo');
-      return;
-    }
-    if (file.size > MAX_PHOTO_BYTES) {
-      error('The photo is larger than 5 MB');
-      return;
-    }
-    setUploading(true);
+  const patch = (id: string, change: Partial<UploadItem>) =>
+    setQueue((current) =>
+      current.map((entry) => (entry.id === id ? { ...entry, ...change } : entry)),
+    );
+
+  const upload = async (entry: UploadItem) => {
+    patch(entry.id, { status: 'uploading', error: undefined });
     try {
-      await uploadPhoto(item.id, file);
+      await uploadPhoto(item.id, entry.file);
       await queryClient.invalidateQueries({ queryKey: key });
+      setQueue((current) => current.filter(({ id: queued }) => queued !== entry.id));
       status('Added the photo');
     } catch (cause) {
-      error(cause);
-    } finally {
-      setUploading(false);
+      patch(entry.id, {
+        status: 'error',
+        error: cause instanceof Error ? cause.message : 'The upload failed',
+      });
     }
+  };
+
+  // One at a time, so the server's limit of ten photos is checked in order.
+  const drain = async (entries: UploadItem[]) => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      for (const entry of entries) await upload(entry);
+    } finally {
+      busy.current = false;
+    }
+  };
+
+  const addFiles = (files: File[]) => {
+    clear();
+    const entries = files.map<UploadItem>((file) => {
+      counter.current += 1;
+      return { id: String(counter.current), file, status: 'queued' };
+    });
+    setQueue((current) => [...current, ...entries]);
+    void drain(entries);
+  };
+
+  const retry = (id: string) => {
+    const entry = queue.find((queued) => queued.id === id);
+    if (entry) void drain([entry]);
   };
 
   const open = photos?.find(({ id: photoId }) => photoId === viewing);
@@ -115,18 +143,21 @@ export function ItemPhotos({ item }: { item: Item }) {
               Photo storage is not set up yet, so photos cannot be added or shown.
             </p>
           ) : null}
-          {open ? (
-            <figure className="flex flex-col gap-2">
-              <img
-                src={photoUrl(item.id, open.id)}
-                alt={`${item.title}, large`}
-                className="max-h-96 w-full rounded-md border object-contain"
-              />
-              <Button size="sm" variant="outline" onClick={() => setViewing(null)}>
-                Close the large view
-              </Button>
-            </figure>
-          ) : null}
+          <Dialog open={Boolean(open)} onOpenChange={(next) => !next && setViewing(null)}>
+            <DialogContent className="sm:max-w-3xl">
+              <DialogHeader>
+                <DialogTitle>Photo</DialogTitle>
+                <DialogDescription className="wrap-anywhere">{item.title}</DialogDescription>
+              </DialogHeader>
+              {open ? (
+                <img
+                  src={photoUrl(item.id, open.id)}
+                  alt={`${item.title}, large`}
+                  className="max-h-[70dvh] w-full rounded-md border object-contain"
+                />
+              ) : null}
+            </DialogContent>
+          </Dialog>
           {photos.length === 0 ? (
             <p className="text-body-sm text-muted-foreground">No photos yet.</p>
           ) : (
@@ -172,22 +203,30 @@ export function ItemPhotos({ item }: { item: Item }) {
             </ul>
           )}
           {enabled ? (
-            <div className="flex flex-col gap-2 border-t pt-4">
-              <Label htmlFor={`${id}-file`}>Add a photo (JPEG, PNG or WebP, up to 5 MB)</Label>
-              <Input
-                ref={input}
-                id={`${id}-file`}
-                type="file"
+            <div className="flex flex-col gap-3 border-t pt-4">
+              <FileUpload
                 accept={PHOTO_TYPES.join(',')}
-                disabled={uploading || photos.length >= MAX_PHOTOS_PER_ITEM}
-                onChange={(event) => void choose(event)}
+                maxSize={MAX_PHOTO_BYTES}
+                maxFiles={MAX_PHOTOS_PER_ITEM}
+                currentCount={photos.length + queue.length}
+                disabled={photos.length + queue.length >= MAX_PHOTOS_PER_ITEM}
+                label="Drop photos here or"
+                buttonLabel="Add a photo"
+                onFiles={addFiles}
+              />
+              <UploadQueue
+                label="Photo uploads"
+                items={queue}
+                onRetry={retry}
+                onRemove={(queued) =>
+                  setQueue((current) => current.filter(({ id: entry }) => entry !== queued))
+                }
               />
               {photos.length >= MAX_PHOTOS_PER_ITEM ? (
                 <p className="text-body-sm text-muted-foreground">
                   An item can have {MAX_PHOTOS_PER_ITEM} photos at most.
                 </p>
               ) : null}
-              {uploading ? <Spinner label="Uploading" /> : null}
             </div>
           ) : null}
         </>

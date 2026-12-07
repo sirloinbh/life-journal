@@ -849,7 +849,7 @@ test('a wine keeps tastings newest first with the rating change, and only drinks
   ]);
   openAt('/bucket-list/drink');
   const dialog = await openDialog('Tastings of 샤또 마고');
-  expect(dialog.getByRole('heading', { name: 'Tastings' })).toBeInTheDocument();
+  expect(dialog.getByRole('tab', { name: /^Tastings/, selected: true })).toBeInTheDocument();
   expect(await dialog.findByText('No tastings yet.')).toBeInTheDocument();
   // The date starts at today.
   expect(dialog.getByLabelText('Date')).toHaveValue(TODAY);
@@ -1011,4 +1011,21 @@ test('the floating add button opens the same add dialog as the page button (#334
   await screen.findByRole('button', { name: 'Add item' });
   const dialog = await openDialog('Add a new item');
   expect(dialog.getByRole('heading', { name: 'Add item' })).toBeInTheDocument();
+});
+
+test('the item panel has Info, Quotes and Photos tabs with counts, and opens on the tab of the button (#335)', async () => {
+  const api = fakeApi([{ category: 'reading', title: '데미안', costKrw: 12500 }]);
+  api.quotes.push(
+    { id: 1, itemId: 1, text: '첫째', page: null, note: null },
+    { id: 2, itemId: 1, text: '둘째', page: 7, note: null },
+  );
+  openAt('/bucket-list/reading');
+  const dialog = await openDialog('Quotes of 데미안');
+  expect(dialog.getByRole('tab', { name: /^Quotes/, selected: true })).toBeInTheDocument();
+  expect(await dialog.findByLabelText('2 in total')).toBeInTheDocument();
+  expect(await dialog.findByLabelText('0 in total')).toBeInTheDocument();
+  fireEvent.mouseDown(dialog.getByRole('tab', { name: /^Info/ }), { button: 0 });
+  expect(await dialog.findByText(/Cost/)).toBeInTheDocument();
+  fireEvent.mouseDown(dialog.getByRole('tab', { name: /^Photos/ }), { button: 0 });
+  expect(await dialog.findByText('No photos yet.')).toBeInTheDocument();
 });

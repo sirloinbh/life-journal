@@ -8,18 +8,14 @@ import { Label } from './components/ui/label';
 import { Notice } from './components/ui/notice';
 import { Spinner } from './components/ui/spinner';
 import { Textarea } from './components/ui/textarea';
+import { quotesKey, quotesPath } from './item-keys';
 import { type Item, MAX_QUOTE_LENGTH, MAX_QUOTE_NOTE_LENGTH, numberOrText } from './items';
-import { apiKey, useApiMutation, useApiQuery } from './lib/query';
+import { useApiMutation, useApiQuery } from './lib/query';
 import { useNotice } from './lib/use-notice';
 import { LoadFailed } from './load-failed';
 
 /** A quote or highlight of a reading item (#217). */
 export type Quote = { id: number; text: string; page: number | null; note: string | null };
-
-const quotesPath = (itemId: number) => `/api/items/${itemId}/quotes`;
-
-// Under the item list key, so a change that refreshes the items also refreshes the quotes.
-const quotesKey = (itemId: number) => apiKey('/api/items', itemId, 'quotes');
 
 /** The request body of the quote form. Blank optional fields clear the stored value. */
 function quoteFields(form: FormData) {

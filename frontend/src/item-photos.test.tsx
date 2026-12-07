@@ -75,7 +75,7 @@ test('the photos of an item are shown as thumbnails and one opens large', async 
     'src',
     '/api/items/5/photos/2',
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Close the large view' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
   expect(screen.queryByRole('img', { name: '샤또 마고, large' })).toBeNull();
 });
 
@@ -104,9 +104,9 @@ test('a file of another type or over 5 MB is refused before any upload', async (
   show();
   await screen.findByText('No photos yet.');
   pick(file('doc.pdf', 'application/pdf'));
-  expect(await screen.findByText('Choose a JPEG, PNG or WebP photo')).toBeInTheDocument();
+  expect(await screen.findByText(/doc.pdf: This type of file is not accepted/)).toBeInTheDocument();
   pick(file('big.jpg', 'image/jpeg', MAX_PHOTO_BYTES + 1));
-  expect(await screen.findByText('The photo is larger than 5 MB')).toBeInTheDocument();
+  expect(await screen.findByText(/big.jpg: Larger than 5 MB/)).toBeInTheDocument();
   expect(calls.some(({ method }) => method === 'POST')).toBe(false);
 });
 
@@ -119,7 +119,26 @@ test('the server refusing a photo shows its message', async () => {
     vi.fn(() => Promise.resolve(json({ error: 'Photo storage is not set up' }, 503))),
   );
   pick(file('wine.jpg', 'image/jpeg'));
-  expect(await screen.findByText('Photo storage is not set up')).toBeInTheDocument();
+  expect(await screen.findByText(/Failed: Photo storage is not set up/)).toBeInTheDocument();
+  // The failed file stays in the queue with a Retry (#335).
+  expect(screen.getByRole('button', { name: 'Retry wine.jpg' })).toBeInTheDocument();
+});
+
+test('a failed upload is retried from the queue and then listed (#335)', async () => {
+  fakeApi([]);
+  show();
+  await screen.findByText('No photos yet.');
+  const real = globalThis.fetch;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(json({ error: 'Busy' }, 503))),
+  );
+  pick(file('wine.jpg', 'image/jpeg'));
+  await screen.findByText(/Failed: Busy/);
+  vi.stubGlobal('fetch', real);
+  fireEvent.click(screen.getByRole('button', { name: 'Retry wine.jpg' }));
+  expect(await screen.findByRole('img', { name: '샤또 마고, 1 of 1' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Retry wine.jpg' })).toBeNull();
 });
 
 test('a photo is deleted after confirming', async () => {
