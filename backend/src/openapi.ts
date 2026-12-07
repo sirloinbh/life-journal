@@ -104,7 +104,8 @@ export const operations: Record<string, Operation> = {
     status: [204, 400, 401, 404, 500, 503],
   },
   'GET /api/terms': {
-    summary: 'List the study terms with whether each one is learned',
+    summary:
+      'List the ids of the terms marked as learned (the terms themselves are a frontend chunk)',
     status: [200, 401, 500, 503],
   },
   'PUT /api/terms/:termId/learned': {

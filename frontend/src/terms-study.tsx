@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Navigate, useParams } from 'react-router';
 
@@ -15,24 +15,18 @@ import { apiKey, useApiMutation, useApiQuery } from './lib/query';
 import { errorText, useNotice } from './lib/use-notice';
 import { LoadFailed } from './load-failed';
 import { useSettledError } from './settled-error';
+import { loadDomainTerms, type StudyTerm, TERM_DOMAINS } from './term-data';
 
-type Term = {
-  id: string;
-  domain: string;
-  term: string;
-  // Sent only when the original-language name differs from `term`.
-  original?: string;
-  meaning: string;
-  learned: boolean;
-};
+type Term = StudyTerm & { learned: boolean };
 
-type TermsAnswer = { domains: { key: string; label: string }[]; terms: Term[] };
+// The API answers only the learned ids; the terms are a lazy chunk per domain (#327).
+type LearnedAnswer = { learned: string[] };
 
 const termsKey = apiKey('/api/terms');
 
-function useTerms() {
+function useLearned() {
   const client = useQueryClient();
-  const query = useApiQuery<TermsAnswer>(termsKey, '/api/terms');
+  const query = useApiQuery<LearnedAnswer>(termsKey, '/api/terms');
   const loadError = useSettledError(query);
   // A new reload cancels one still on its way, so only the latest answer reaches the screen.
   const { refetch } = query;
@@ -41,12 +35,14 @@ function useTerms() {
   }, [refetch]);
   const keepLearned = useCallback(
     (id: string, learned: boolean) => {
-      client.setQueryData<TermsAnswer>(
+      client.setQueryData<LearnedAnswer>(
         termsKey,
         (current) =>
           current && {
             ...current,
-            terms: current.terms.map((term) => (term.id === id ? { ...term, learned } : term)),
+            learned: learned
+              ? [...current.learned.filter((other) => other !== id), id]
+              : current.learned.filter((other) => other !== id),
           },
       );
       // A list still on its way may have been read before this change. Ask again, which drops that
@@ -57,6 +53,23 @@ function useTerms() {
     [client],
   );
   return { data: query.data ?? null, loadError, reload, keepLearned };
+}
+
+/** The terms of one domain: the chunk is fetched once, kept for the visit and cached by the browser. */
+function useDomainTerms(domain: string | undefined) {
+  const query = useQuery({
+    queryKey: ['terms-chunk', domain],
+    queryFn: () => loadDomainTerms(domain ?? ''),
+    enabled: domain !== undefined,
+    staleTime: Infinity,
+    retry: 1,
+  });
+  const loadError = useSettledError(query);
+  const { refetch } = query;
+  const reload = useCallback(async () => {
+    await refetch();
+  }, [refetch]);
+  return { terms: query.data ?? null, loadError, reload };
 }
 
 function matches(term: Term, search: string) {
@@ -147,7 +160,9 @@ function DomainTerms({
 
 export function TermsStudy({ path }: { path: string }) {
   const params = useParams();
-  const { data, loadError, reload, keepLearned } = useTerms();
+  const { data, loadError, reload, keepLearned } = useLearned();
+  const domain = TERM_DOMAINS.find(({ key }) => key === params.domain);
+  const chunk = useDomainTerms(domain?.key);
   const { notice, error, clear } = useNotice();
   // A mark on its way ignores more clicks, so the answers cannot arrive out of order. The box stays
   // enabled because disabling it would drop the keyboard focus.
@@ -176,25 +191,34 @@ export function TermsStudy({ path }: { path: string }) {
     }
   };
 
-  if (data === null) {
-    return loadError ? (
-      <LoadFailed cause={loadError} reload={reload} />
+  // With no domain there is no tab to go to, so the page says so instead of failing.
+  const first = TERM_DOMAINS.at(0);
+  if (!first) {
+    return <EmptyState title="No terms yet" description="The study areas are being added." />;
+  }
+  if (!domain) return <Navigate to={`${path}/${first.key}`} replace />;
+  if (data === null || chunk.terms === null) {
+    const cause = data === null ? loadError : chunk.loadError;
+    return cause ? (
+      <LoadFailed
+        cause={cause}
+        reload={async () => {
+          await Promise.all([
+            data === null ? reload() : null,
+            chunk.terms === null ? chunk.reload() : null,
+          ]);
+        }}
+      />
     ) : (
       <LoadingRegion label="Loading terms" />
     );
   }
-  // With no domain there is no tab to go to, so the page says so instead of failing.
-  const first = data.domains.at(0);
-  if (!first) {
-    return <EmptyState title="No terms yet" description="The study areas are being added." />;
-  }
-  const domain = data.domains.find(({ key }) => key === params.domain);
-  if (!domain) return <Navigate to={`${path}/${first.key}`} replace />;
-  const domainTerms = data.terms.filter((term) => term.domain === domain.key);
+  const learned = new Set(data.learned);
+  const domainTerms = chunk.terms.map((term) => ({ ...term, learned: learned.has(term.id) }));
 
   return (
     <div className="flex flex-col gap-4">
-      <CategoryTabs path={path} tabs={data.domains} />
+      <CategoryTabs path={path} tabs={TERM_DOMAINS} />
       {/* A failed reload keeps the last terms on screen, but says so and offers a retry. */}
       {loadError ? <LoadFailed cause={loadError} reload={reload} /> : null}
       <Notice notice={notice} className="wrap-anywhere" />
