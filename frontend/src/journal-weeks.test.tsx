@@ -6,7 +6,13 @@ import { json, openAt } from './test/app';
 // #235, #273: the Week and 12-week views. 2026-11-10 is a Tuesday, so its week is 2026-11-08 to 2026-11-14.
 const TODAY = '2026-11-10';
 
-function fakeApi() {
+type FakeReport = { weekStart: string; itemId: null; bookTitle: string; body: string };
+const DEFAULT_REPORTS: FakeReport[] = [
+  { weekStart: '2026-11-08', itemId: null, bookTitle: 'Human Acts', body: 'x' },
+  { weekStart: '2026-10-25', itemId: null, bookTitle: 'The Vegetarian', body: 'y' },
+];
+
+function fakeApi(reports: FakeReport[] = DEFAULT_REPORTS) {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-11-10T03:00:00Z'));
   const asked: string[] = [];
@@ -29,14 +35,7 @@ function fakeApi() {
         return Promise.resolve(json({ error: 'Book report not found' }, 404));
       }
       if (path.startsWith('/api/book-reports?from=')) {
-        return Promise.resolve(
-          json({
-            reports: [
-              { weekStart: '2026-11-08', itemId: null, bookTitle: 'Human Acts', body: 'x' },
-              { weekStart: '2026-10-25', itemId: null, bookTitle: 'The Vegetarian', body: 'y' },
-            ],
-          }),
-        );
+        return Promise.resolve(json({ reports }));
       }
       if (path.startsWith('/api/calendar?month=')) {
         return Promise.resolve(
@@ -110,4 +109,35 @@ test('the old 12 weeks address moves to the Dashboard view (#1215)', async () =>
   openAt('/weeks');
   await waitFor(() => expect(window.location.pathname).toBe('/dashboard/weeks'));
   expect(await screen.findByRole('list', { name: 'Weeks' })).toBeInTheDocument();
+});
+
+test('four consecutive weeks show a streak of 4, the right cells, a timeline and a text alternative (#337)', async () => {
+  const long = 'A long enough report about the book. '.repeat(5);
+  fakeApi([
+    { weekStart: '2026-11-08', itemId: null, bookTitle: 'Human Acts', body: long },
+    { weekStart: '2026-11-01', itemId: null, bookTitle: 'The Vegetarian', body: long },
+    { weekStart: '2026-10-25', itemId: null, bookTitle: 'Greek Lessons', body: 'short' },
+    { weekStart: '2026-10-18', itemId: null, bookTitle: 'Pachinko', body: long },
+  ]);
+  openAt('/dashboard/weeks');
+  expect(await screen.findByText('4 weeks streak')).toBeInTheDocument();
+  expect(screen.getByText('Best 4')).toBeInTheDocument();
+
+  const cells = within(screen.getByRole('list', { name: 'Report heatmap' })).getAllByRole('link');
+  expect(cells).toHaveLength(12);
+  expect(cells[11]).toHaveAccessibleName('Nov 8, 2026 to Nov 14, 2026: Report written');
+  expect(cells[9]).toHaveAccessibleName('Oct 25, 2026 to Oct 31, 2026: Short report');
+  expect(cells[7]).toHaveAccessibleName('Oct 11, 2026 to Oct 17, 2026: No report');
+
+  const timeline = screen.getByRole('list', { name: 'Reports, newest first' });
+  const items = within(timeline).getAllByRole('listitem');
+  expect(items).toHaveLength(4);
+  expect(items[0]).toHaveTextContent('Human Acts');
+  expect(items[2]).toHaveTextContent('short');
+});
+
+test('the book report page shows the streak (#337)', async () => {
+  fakeApi();
+  openAt('/book-report/2026-11-08');
+  expect(await screen.findByText('1 week streak')).toBeInTheDocument();
 });
