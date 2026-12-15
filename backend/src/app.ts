@@ -18,7 +18,7 @@ import { apiRateLimit } from './standard/rate-limit.js';
 import { registerToolRoutes } from './standard/tools.js';
 import { createStatsRouter } from './stats.js';
 import { createTermsRouter } from './terms.js';
-import { type Access, scopedPool, userScope } from './user-scope.js';
+import { type Access, scopedPool, toolsAsCaller, userScope } from './user-scope.js';
 
 export function createApp(
   basePool: Pool,
@@ -73,7 +73,8 @@ export function createApp(
   // call token, not the session, is the check. The token must name its tool and carry a jti (#822).
   registerToolRoutes(app, {
     app: 'life-journal',
-    tools,
+    // With the sign-in on, a tool call runs as the user its signed token names (#323).
+    tools: options.auth ? toolsAsCaller(tools) : tools,
     pool,
     publicKey: options.toolsPublicKey,
     requireBinding: true,
