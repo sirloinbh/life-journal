@@ -68,7 +68,7 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
       await client.query(
         `INSERT INTO learned_terms (term_id, learned_at) VALUES
            ('wine-tannin', '2026-11-20 09:00:00.000004+09'), ('opera-aria', '2026-11-21 09:00:00+09')
-         ON CONFLICT (term_id) DO UPDATE SET learned_at = EXCLUDED.learned_at`,
+         ON CONFLICT (user_id, term_id) DO UPDATE SET learned_at = EXCLUDED.learned_at`,
       );
       await client.query(
         `INSERT INTO book_reports (week_start, item_id, book_title, body, created_at, updated_at)
@@ -237,9 +237,10 @@ second line', 12, NULL, '2026-11-20 10:00:00.000007+09', '2026-11-20 10:00:00.00
         ['essays', file.tables.essays[0]],
         ['audit_log', file.tables.audit_log[0]],
       ] as const) {
+        // user_id (#323) is who owns the row; a file belongs to the user who exports it, so it is not in it.
         const { rows: columns } = await client.query<{ column_name: string }>(
           `SELECT column_name FROM information_schema.columns
-           WHERE table_schema = 'public' AND table_name = $1 ORDER BY column_name`,
+           WHERE table_schema = 'public' AND table_name = $1 AND column_name <> 'user_id' ORDER BY column_name`,
           [table],
         );
         assert.deepEqual(

@@ -82,7 +82,7 @@ second line', 12, '메모', '2026-11-21 10:00:00.000007+09', now())`,
       );
       await client.query(
         `INSERT INTO learned_terms (term_id, learned_at) VALUES ('wine-tannin', '2026-11-20 09:00:00.000004+09')
-         ON CONFLICT (term_id) DO UPDATE SET learned_at = EXCLUDED.learned_at`,
+         ON CONFLICT (user_id, term_id) DO UPDATE SET learned_at = EXCLUDED.learned_at`,
       );
       await client.query(
         `INSERT INTO audit_log (at, actor_type, client, tool, action, entity, entity_id, before, after)

@@ -10,6 +10,7 @@ import { EXPORT_FORMAT, EXPORT_VERSION } from './export.js';
 import { withTransaction } from './standard/db.js';
 import { HttpError, sendError } from './standard/http.js';
 import { levelBackup, restoreLevel } from './standard/level.js';
+import { currentIsOwner } from './user-scope.js';
 
 /** The restore body may be much larger than the 256 kB other routes accept (app.ts skips its parser here). */
 export const RESTORE_PATH = '/api/restore';
@@ -347,13 +348,19 @@ export async function replaceRecords(client: Pick<PoolClient, 'query'>, file: Ex
     'essays',
     'book_reports',
   ]) {
+    // Never lower the counter: other users' rows (hidden from this one by row-level security) may hold larger ids.
+    const seq = `pg_get_serial_sequence('${table}', 'id')`;
+    const used = `SELECT last_value FROM pg_sequences WHERE schemaname || '.' || sequencename = replace(${seq}, '"', '')`;
     await client.query(
-      `SELECT setval(pg_get_serial_sequence('${table}', 'id'),
-         COALESCE((SELECT max(id) FROM ${table}), 1), (SELECT count(*) > 0 FROM ${table}))`,
+      `SELECT setval(${seq},
+         GREATEST(COALESCE((SELECT max(id) FROM ${table}), 1), COALESCE((${used}), 1)),
+         (SELECT count(*) > 0 FROM ${table}) OR COALESCE((${used}) IS NOT NULL, false))`,
     );
   }
   // Replace mode: the file's Level section replaces the Level tables in this same transaction.
-  const level = file.level ? await restoreLevel(client, file.level, 'replace') : undefined;
+  // Another user's restore never touches the owner's Level tables (no user_id yet).
+  const level =
+    file.level && currentIsOwner() ? await restoreLevel(client, file.level, 'replace') : undefined;
   return {
     ...(level ? { level } : {}),
     items: items.length,

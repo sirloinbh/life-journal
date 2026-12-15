@@ -28,6 +28,8 @@ services:
       # #111: the shared sign-in (sirloinbh/shared-auth) checks each /api session on its network.
       AUTH_INTERNAL_URL: ${AUTH_INTERNAL_URL:-http://shared-auth-api:3110}
       # shared-ai's public key; /internal/tools is served only when it is set (project-standards docs/ai-tools.md).
+      # The shared-auth user id of the owner (#323): while the database role skips row-level security, only this user may use the API.
+      OWNER_USER_ID: ${OWNER_USER_ID:-}
       AI_TOOLS_PUBLIC_KEY: ${AI_TOOLS_PUBLIC_KEY:-}
       # #29: the private S3 bucket of item photos and its key. Without PHOTO_BUCKET the photo calls answer 503.
       PHOTO_BUCKET: ${PHOTO_BUCKET:-}

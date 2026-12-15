@@ -18,13 +18,15 @@ import { apiRateLimit } from './standard/rate-limit.js';
 import { registerToolRoutes } from './standard/tools.js';
 import { createStatsRouter } from './stats.js';
 import { createTermsRouter } from './terms.js';
-import { scopedPool, userScope } from './user-scope.js';
+import { type Access, scopedPool, userScope } from './user-scope.js';
 
 export function createApp(
   basePool: Pool,
   options: {
     today?: () => string;
     auth?: express.RequestHandler | undefined;
+    // Who may use the API while the database does not keep users apart (#323); see user-scope.ts. Unset: everyone.
+    access?: Access | undefined;
     /** shared-ai's public key (PEM); without it the AI tool routes are off (project-standards#711). */
     toolsPublicKey?: string | undefined;
     /** #29: where item photos are kept. Default: the bucket in PHOTO_BUCKET; null or no bucket turns photos off (503). */
@@ -47,7 +49,7 @@ export function createApp(
   // #111: the shared sign-in guards every /api route except /api/health, before any route registers.
   if (options.auth) {
     app.use('/api', options.auth);
-    app.use('/api', userScope());
+    app.use('/api', userScope(options.access));
   }
   app.get('/api/me', meHandler);
   app.get('/api/health', async (_req, res) => {
