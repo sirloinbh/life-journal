@@ -14,6 +14,7 @@ const server = createApp(pool, {
   auth,
   access,
   toolsPublicKey: process.env['AI_TOOLS_PUBLIC_KEY'],
+  meSummaryToken: process.env['ME_SUMMARY_TOKEN'],
 }).listen(port, host, () => {
   // #141: one line that says where the API really listens and whether the sign-in guards it.
   const address = server.address();

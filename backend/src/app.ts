@@ -14,6 +14,7 @@ import { createSearchRouter } from './search.js';
 import { registerFeedbackRoutes } from './standard/feedback.js';
 import { errorHandler, notFound, requestLog, serviceDate } from './standard/http.js';
 import { registerLevelRoutes } from './standard/level.js';
+import { registerMeSummary } from './standard/me-summary.js';
 import { apiRateLimit } from './standard/rate-limit.js';
 import { registerToolRoutes } from './standard/tools.js';
 import { createStatsRouter } from './stats.js';
@@ -29,6 +30,8 @@ export function createApp(
     access?: Access | undefined;
     /** shared-ai's public key (PEM); without it the AI tool routes are off (project-standards#711). */
     toolsPublicKey?: string | undefined;
+    // The token shared-auth sends to read a user's summary (#1600). None: only the signed-in route exists.
+    meSummaryToken?: string | undefined;
     /** #29: where item photos are kept. Default: the bucket in PHOTO_BUCKET; null or no bucket turns photos off (503). */
     photoStorage?: PhotoStorage | null;
   } = {},
@@ -69,6 +72,21 @@ export function createApp(
   app.use('/api/essays', createEssaysRouter(pool, today));
   // #300: the Level menu (central module, project-standards#1268).
   registerLevelRoutes(app, pool);
+  // #1600: what the account center shows for "my apps": counts and last activity of the user's records, no content.
+  registerMeSummary(app, {
+    app: 'life-journal',
+    pool,
+    tables: [
+      ['items', 'updated_at'],
+      ['learned_terms'],
+      ['item_quotes', 'updated_at'],
+      ['item_logs', 'updated_at'],
+      ['essays', 'updated_at'],
+      ['book_reports', 'updated_at'],
+      ['item_photos', 'created_at'],
+    ],
+    serviceToken: options.meSummaryToken,
+  });
   // AI tools for shared-ai on /internal/tools: outside /api, so nginx never forwards them and the signed
   // call token, not the session, is the check. The token must name its tool and carry a jti (#822).
   registerToolRoutes(app, {

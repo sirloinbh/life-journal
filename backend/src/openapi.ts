@@ -26,6 +26,10 @@ const usageInput = z.object({ action: z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}
 // Every registered route must appear here exactly once (checked in test/openapi.test.ts).
 export const operations: Record<string, Operation> = {
   'GET /api/me': { summary: 'Get the signed-in user', status: [200, 401, 503] },
+  'GET /api/me/summary': {
+    summary: 'Count the signed-in user’s records for the account center',
+    status: [200, 401, 503],
+  },
   'GET /api/health': {
     summary: 'Check that the server and database respond',
     status: [200, 500],
