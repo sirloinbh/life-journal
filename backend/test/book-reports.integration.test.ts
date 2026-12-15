@@ -24,6 +24,11 @@ async function scratchPool(t: { after: (fn: () => Promise<void>) => void }) {
   );
   await setup.query(sql);
   await setup.query(sql);
+  // What migration 027 does to this table (the full file needs every table of the app).
+  await setup.query(`
+    ALTER TABLE book_reports ADD COLUMN user_id text NOT NULL DEFAULT 'local';
+    ALTER TABLE book_reports DROP CONSTRAINT book_reports_week_start_key;
+    ALTER TABLE book_reports ADD CONSTRAINT book_reports_week_start_key UNIQUE (user_id, week_start);`);
   await setup.end();
   const pool = testPool({ options: `-c search_path=${SCHEMA}` });
   t.after(async () => {

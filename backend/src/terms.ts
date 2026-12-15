@@ -23,7 +23,7 @@ export function createTermsRouter(pool: Pool) {
 
   router.put('/:termId/learned', async (req, res) => {
     await pool.query(
-      'INSERT INTO learned_terms (term_id) VALUES ($1) ON CONFLICT (term_id) DO NOTHING',
+      'INSERT INTO learned_terms (term_id) VALUES ($1) ON CONFLICT (user_id, term_id) DO NOTHING',
       [knownTermId(req.params.termId)],
     );
     res.status(204).end();

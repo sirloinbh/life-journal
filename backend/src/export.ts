@@ -5,7 +5,8 @@ import { Router } from 'express';
 import type { Pool, PoolClient } from 'pg';
 
 import { serviceDate } from './standard/http.js';
-import { exportLevel, type LevelBackup } from './standard/level.js';
+import { exportLevel, LEVEL_TABLES, type LevelBackup } from './standard/level.js';
+import { currentIsOwner } from './user-scope.js';
 
 export const EXPORT_FORMAT = 'life-journal-export';
 export const EXPORT_VERSION = 1;
@@ -138,7 +139,13 @@ export async function readExport(db: Pick<PoolClient, 'query'>, now: Date): Prom
     const { rows } = await db.query<Row>(table.sql);
     tables[name] = rows;
   }
-  const level = await exportLevel(db);
+  // The Level data is the owner's alone (no user_id yet): another user's file has the section empty (#1631).
+  const level = currentIsOwner()
+    ? await exportLevel(db)
+    : ({
+        version: 1,
+        tables: Object.fromEntries(LEVEL_TABLES.map((table) => [table, []])),
+      } as unknown as LevelBackup);
   return {
     format: EXPORT_FORMAT,
     version: EXPORT_VERSION,

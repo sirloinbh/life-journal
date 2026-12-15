@@ -135,7 +135,7 @@ export function createBookReportsRouter(pool: Pool, today: () => string) {
     }
     const { rows } = await pool.query<{ created: boolean }>(
       `INSERT INTO book_reports (week_start, item_id, book_title, body) VALUES ($1, $2, $3, $4)
-       ON CONFLICT (week_start) DO UPDATE
+       ON CONFLICT (user_id, week_start) DO UPDATE
          SET item_id = EXCLUDED.item_id, book_title = EXCLUDED.book_title, body = EXCLUDED.body,
              updated_at = now()
        RETURNING ${COLUMNS}, (xmax = 0) AS created`,
