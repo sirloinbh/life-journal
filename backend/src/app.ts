@@ -18,9 +18,10 @@ import { apiRateLimit } from './standard/rate-limit.js';
 import { registerToolRoutes } from './standard/tools.js';
 import { createStatsRouter } from './stats.js';
 import { createTermsRouter } from './terms.js';
+import { scopedPool, userScope } from './user-scope.js';
 
 export function createApp(
-  pool: Pool,
+  basePool: Pool,
   options: {
     today?: () => string;
     auth?: express.RequestHandler | undefined;
@@ -30,6 +31,9 @@ export function createApp(
     photoStorage?: PhotoStorage | null;
   } = {},
 ) {
+  // With the sign-in on, every request's queries run as the signed-in user (#323). Jobs started outside the app
+  // and a local run without sign-in use the plain pool.
+  const pool = options.auth ? scopedPool(basePool) : basePool;
   const today = options.today ?? (() => serviceDate());
   const app = express();
   app.disable('x-powered-by');
@@ -41,7 +45,10 @@ export function createApp(
   const smallJson = express.json({ limit: '256kb' });
   app.use((req, res, next) => (req.path === RESTORE_PATH ? next() : smallJson(req, res, next)));
   // #111: the shared sign-in guards every /api route except /api/health, before any route registers.
-  if (options.auth) app.use('/api', options.auth);
+  if (options.auth) {
+    app.use('/api', options.auth);
+    app.use('/api', userScope());
+  }
   app.get('/api/me', meHandler);
   app.get('/api/health', async (_req, res) => {
     await pool.query('SELECT 1');
