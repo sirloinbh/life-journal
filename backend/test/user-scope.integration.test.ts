@@ -159,6 +159,132 @@ test(
   },
 );
 
+// #323 stage 3: every route family, with two users. User A creates a record in each family; user B must not read,
+// change or delete it, B's lists and search hold nothing of A's, and a restore of A's file by B (same ids) is refused
+// without touching A's rows.
+test('two users keep every route family apart', { skip: !url }, async (t) => {
+  const admin = await scratchSchema(t);
+  const role = `ur_${process.pid}`;
+  await admin.query(`DROP OWNED BY ${role}`).catch(() => undefined);
+  await admin.query(`DROP ROLE IF EXISTS ${role}`);
+  await admin.query(`CREATE ROLE ${role} LOGIN PASSWORD 'pw' NOSUPERUSER NOBYPASSRLS`);
+  await admin.query(`GRANT USAGE ON SCHEMA ${SCHEMA}, public TO ${role}`);
+  await admin.query(`GRANT ALL ON ALL TABLES IN SCHEMA ${SCHEMA} TO ${role}`);
+  await admin.query(`GRANT ALL ON ALL SEQUENCES IN SCHEMA ${SCHEMA} TO ${role}`);
+  const roleUrl = new URL(url ?? '');
+  roleUrl.username = role;
+  roleUrl.password = 'pw';
+  const rolePool = testPool({
+    connectionString: roleUrl.toString(),
+    options: `-c search_path=${SCHEMA},public`,
+  });
+  admin.cleanups.push(async () => {
+    await rolePool.end();
+    await admin.query(`DROP OWNED BY ${role}`);
+    await admin.query(`DROP ROLE ${role}`);
+  });
+
+  await withApi(
+    rolePool,
+    async (call) => {
+      const a = as('user-a');
+      const b = as('user-b');
+      const make = async (path: string, body: object) => {
+        const res = await call(path, { method: 'POST', headers: a, body });
+        assert.equal(res.status, 201, `${path}: ${JSON.stringify(res.data)}`);
+        return res.data as { id: number };
+      };
+      const refused = async (method: string, path: string, body?: object) => {
+        const res = await call(path, { method, headers: b, ...(body ? { body } : {}) });
+        assert.equal(res.status, 404, `${method} ${path} by user B: ${JSON.stringify(res.data)}`);
+      };
+
+      const item = await make('/api/items', { category: 'reading', title: 'Zeta Book' });
+      const quote = await make(`/api/items/${String(item.id)}/quotes`, { text: 'Zeta quote' });
+      const drink = await make('/api/items', {
+        category: 'drink',
+        subtype: 'wine',
+        title: 'Zeta Drink',
+      });
+      const log = await make(`/api/items/${String(drink.id)}/logs`, { date: '2026-01-02' });
+      const essay = await make('/api/essays', { title: 'Zeta Essay', body: 'text' });
+      const week = '2026-11-22';
+      const report = await call(`/api/book-reports/${week}`, {
+        method: 'PUT',
+        headers: a,
+        body: { bookTitle: 'Zeta Report', body: 'text' },
+      });
+      assert.ok(report.status === 201 || report.status === 200, JSON.stringify(report.data));
+      assert.equal(
+        (await call('/api/terms/wine-merlot/learned', { method: 'PUT', headers: a })).status,
+        204,
+      );
+
+      const parent = `/api/items/${String(item.id)}`;
+      await refused('PATCH', parent, { title: 'Hijack' });
+      await refused('GET', `${parent}/quotes`);
+      await refused('POST', `${parent}/quotes`, { text: 'B quote' });
+      await refused('PATCH', `${parent}/quotes/${String(quote.id)}`, { text: 'Hijack' });
+      await refused('DELETE', `${parent}/quotes/${String(quote.id)}`);
+      const drinkPath = `/api/items/${String(drink.id)}`;
+      await refused('GET', `${drinkPath}/logs`);
+      await refused('POST', `${drinkPath}/logs`, { date: '2026-01-03' });
+      await refused('PATCH', `${drinkPath}/logs/${String(log.id)}`, { note: 'Hijack' });
+      await refused('DELETE', `${drinkPath}/logs/${String(log.id)}`);
+      await refused('GET', `${parent}/photos`);
+      await refused('GET', `/api/essays/${String(essay.id)}`);
+      await refused('PATCH', `/api/essays/${String(essay.id)}`, { title: 'Hijack' });
+      await refused('DELETE', `/api/essays/${String(essay.id)}`);
+      await refused('GET', `/api/book-reports/${week}`);
+      await refused('DELETE', `/api/book-reports/${week}`);
+
+      // B's own learned term is not A's, and B's delete of it leaves A's.
+      assert.deepEqual((await call('/api/terms', { headers: b })).data['learned'], []);
+      await call('/api/terms/wine-merlot/learned', { method: 'DELETE', headers: b });
+      assert.deepEqual((await call('/api/terms', { headers: a })).data['learned'], ['wine-merlot']);
+
+      for (const path of [
+        '/api/items',
+        '/api/items/names',
+        '/api/essays',
+        '/api/essays/tags',
+        '/api/book-reports',
+        '/api/calendar?month=2026-01',
+        '/api/stats?year=2026',
+        '/api/search?q=Zeta',
+      ]) {
+        const res = await call(path, { headers: b });
+        assert.equal(res.status, 200, `${path}: ${JSON.stringify(res.data)}`);
+        assert.equal(
+          /Zeta/.test(JSON.stringify(res.data)),
+          false,
+          `${path} shows user A's data to user B`,
+        );
+      }
+      assert.match(JSON.stringify((await call('/api/search?q=Zeta', { headers: a })).data), /Zeta/);
+
+      // B restores A's file: the ids belong to A, so the database refuses it and nothing of A's changes.
+      const fileA = await call('/api/export', { headers: a });
+      const foreign = await call('/api/restore', { method: 'POST', headers: b, body: fileA.data });
+      assert.ok(foreign.status >= 400 && foreign.status < 500, JSON.stringify(foreign.data));
+      const after = await call('/api/export', { headers: a });
+      assert.deepEqual(
+        (after.data['tables'] as Record<string, unknown[]>)['items'],
+        (fileA.data['tables'] as Record<string, unknown[]>)['items'],
+        'user A’s items are unchanged',
+      );
+      assert.equal(
+        (await call('/api/items', { headers: b })).data['items'] === undefined
+          ? 0
+          : ((await call('/api/items', { headers: b })).data['items'] as unknown[]).length,
+        0,
+        'user B got none of A’s items',
+      );
+    },
+    { auth: asHeader, access: { ownerUserId: 'owner', isolated: true } },
+  );
+});
+
 test(
   'every table is either shared on purpose or scoped to a user with a forced policy',
   { skip: !url },
