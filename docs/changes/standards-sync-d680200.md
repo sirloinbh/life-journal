@@ -5,6 +5,7 @@ The sync raised shared package versions in `package.json`, but the lockfile stil
 ## Change
 
 - `package-lock.json`: regenerated with `npm install --ignore-scripts --package-lock-only`.
+- `backend/src/standard/feedback.ts`: a blank line between the import groups (project-standards#1696), with the manifest hash.
 
 ## Checks
 
