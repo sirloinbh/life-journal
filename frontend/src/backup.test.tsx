@@ -37,6 +37,11 @@ function fakeApi(answer: (path: string) => Response | Promise<Response>) {
     'fetch',
     vi.fn(async (path: string) => {
       if (path === '/api/health') return json({ today: '2026-11-26' });
+      if (path === '/api/settings')
+        return json({
+          settings: { timeZone: 'Asia/Seoul', weightUnit: 'kg', currency: 'KRW' },
+          saved: true,
+        });
       asked.push(path);
       return answer(path);
     }),

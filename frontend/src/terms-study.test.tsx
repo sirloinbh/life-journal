@@ -82,6 +82,11 @@ function fakeApi() {
     vi.fn(async (path: string, init: { method?: string } = {}) => {
       const method = init.method ?? 'GET';
       if (path === '/api/health') return json({ today: '2026-11-02' });
+      if (path === '/api/settings')
+        return json({
+          settings: { timeZone: 'Asia/Seoul', weightUnit: 'kg', currency: 'KRW' },
+          saved: true,
+        });
       if (method === 'GET') {
         if (api.failList) return json({ error: 'A server error occurred' }, 500);
         // A held list answers with what was true when it was asked.
