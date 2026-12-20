@@ -1,5 +1,5 @@
 {
-  "centralSha": "c03ae6f527aee72d79b662fbe6d9ba17b0f5ef1f",
+  "centralSha": "1d4123920ee22d92d73229232e0b80a421329e53",
   "profile": "app",
   "project": "life-journal",
   "files": {
@@ -384,6 +384,11 @@
       "sha256": "e9263c5d581e3ce0c2bb68d0efac6a369b34520f1425f60521902dc1cd9b27cd",
       "source": "templates/user-data/backend/src/standard/user-data.ts"
     },
+    "backend/src/standard/user-settings.ts": {
+      "mode": "full",
+      "sha256": "a9a2bbcc02cb87b8958dada5cdde29e3585ac522ae1949a4cd7abb7a1d1d471b",
+      "source": "templates/user-settings/backend/src/standard/user-settings.ts"
+    },
     "backend/test/standard-api.test.ts": {
       "mode": "full",
       "sha256": "c42cc922ace99cf8b0a97e24c66a639b6b6d1aeb7ae225033747bc2aaf264070",
@@ -441,12 +446,12 @@
     },
     "deploy/autodeploy.sh": {
       "mode": "full",
-      "sha256": "ba5dd9f973a05f20b1e7668af53a283926e9b4729bfc42ff43939cb52a834fad",
+      "sha256": "e9ef237b925aa2f0eae11bbf23b9ba5c11c6d721d23fdf6264a4afd1c2402a18",
       "source": "templates/deploy/deploy/autodeploy.sh.tmpl"
     },
     "deploy/autodeploy.timer": {
       "mode": "full",
-      "sha256": "736cb6b9fc18ffb0ad86e44e53384255568524fef55dc08908d2cf7cba1e8bf3",
+      "sha256": "f55d8a2d6a09757250fd0f758a3f481f93b37d40e3e13a38c777477f9014e8ba",
       "source": "templates/deploy/deploy/autodeploy.timer.tmpl"
     },
     "deploy/backup.service": {
@@ -2358,6 +2363,11 @@
       "sha256": "4758a460316072c88f1533809529f70ec35ec2a1ea0abf0bdfdc6ed25fd224c4",
       "source": "design-system/delivery/ui/frontend/src/lib/use-url-param.ts"
     },
+    "frontend/src/lib/user-settings.ts": {
+      "mode": "full",
+      "sha256": "480fad604b8d96f54c18f66daa05e36b17f61404bf6b4a6176c72e49bf531c51",
+      "source": "templates/user-settings/frontend/src/lib/user-settings.ts"
+    },
     "frontend/src/lib/utils.test.ts": {
       "mode": "full",
       "sha256": "79f23e1896053d5c3318820991ae3ce096e56d5259a47c5b39339a06e3410aaf",
@@ -2430,7 +2440,7 @@
     },
     "knip.json": {
       "mode": "full",
-      "sha256": "dab257dc75f97bf1013dbe10718caee8ed83569ac0de86e4a5b2e18cd5017ec0",
+      "sha256": "0c9a1a7053292b71874debb066a8f8b5370bc4a5c639c396ac460dfc7c72831d",
       "source": "templates/app/knip.json"
     },
     "LICENSE": {
