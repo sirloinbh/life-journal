@@ -12,6 +12,7 @@ import { type PhotoStorage, photoStorageFromEnv } from './photo-storage.js';
 import { createRestoreRouter, RESTORE_PATH } from './restore.js';
 import { createSearchRouter } from './search.js';
 import { registerFeedbackRoutes } from './standard/feedback.js';
+import { appCommit } from './standard/health.js';
 import { errorHandler, notFound, requestLog, serviceDate } from './standard/http.js';
 import { registerLevelRoutes } from './standard/level.js';
 import { registerMeSummary } from './standard/me-summary.js';
@@ -57,7 +58,7 @@ export function createApp(
   app.get('/api/me', meHandler);
   app.get('/api/health', async (_req, res) => {
     await pool.query('SELECT 1');
-    res.json({ ok: true, service: 'life-journal', today: today() });
+    res.json({ ok: true, service: 'life-journal', today: today(), commit: appCommit() });
   });
   const photoStorage =
     options.photoStorage === undefined ? photoStorageFromEnv() : options.photoStorage;
