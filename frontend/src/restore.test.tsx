@@ -27,6 +27,13 @@ function fakeApi(
     'fetch',
     vi.fn((path: string, init: { method?: string; body?: string } = {}) => {
       if (path === '/api/health') return Promise.resolve(json({ today: '2026-11-26' }));
+      if (path === '/api/settings')
+        return Promise.resolve(
+          json({
+            settings: { timeZone: 'Asia/Seoul', weightUnit: 'kg', currency: 'KRW' },
+            saved: true,
+          }),
+        );
       sent.push({
         path,
         method: init.method ?? 'GET',

@@ -11,6 +11,7 @@ import { NavTabs } from './components/nav-tabs/nav-tabs';
 import { EmptyState } from './components/ui/empty-state';
 import { Skeleton } from './components/ui/skeleton';
 import { Toaster } from './components/ui/sonner';
+import { FirstRunGuide } from './first-run-guide';
 import { type Health, healthText } from './health';
 import { currentPath, sendFeedback, trackAction } from './lib/feedback';
 import { CalendarIcon, DashboardIcon, EditIcon, SettingsIcon } from './lib/icons';
@@ -177,142 +178,144 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
     <QueryClientProvider client={client}>
       <BrowserRouter>
         <SignInGate>
-          <AppShell
-            appName="Life Journal"
-            navigation="adaptive"
-            nav={nav}
-            actions={<AccountActions />}
-            searchContent={searchContent}
-          >
-            <Suspense
-              fallback={
-                <div role="status" aria-label="Loading the page">
-                  <Skeleton className="h-40 w-full" />
-                </div>
-              }
+          <FirstRunGuide>
+            <AppShell
+              appName="Life Journal"
+              navigation="adaptive"
+              nav={nav}
+              actions={<AccountActions />}
+              searchContent={searchContent}
             >
-              <Routes>
-                <Route path={pages.start} element={<Navigate to={pages.bookReport} replace />} />
-                <Route path={pages.overview} element={<Navigate to={pages.week} replace />} />
-                <Route
-                  path={`${pages.bucketList}/:category?`}
-                  element={
-                    <Page title="Bucket list" health={health}>
-                      <BucketList path={pages.bucketList} />
-                    </Page>
-                  }
-                />
-                <Route
-                  path={pages.table}
-                  element={
-                    <Page title="Table view" health={health}>
-                      <ItemsTable bucketListPath={pages.bucketList} />
-                    </Page>
-                  }
-                />
-                <Route
-                  path={`${pages.calendar}/:month?`}
-                  element={
-                    <Page title="Calendar" health={health}>
-                      <Calendar path={pages.calendar} bucketListPath={pages.bucketList} />
-                    </Page>
-                  }
-                />
-                <Route
-                  path={`${pages.bookReport}/:week?`}
-                  element={
-                    <Page title="Book report" health={health}>
-                      <BookReport path={pages.bookReport} />
-                    </Page>
-                  }
-                />
-                <Route
-                  path={`${pages.week}/:date?`}
-                  element={
-                    <DashboardPage health={health}>
-                      <Week
-                        path={pages.week}
-                        reportPath={pages.bookReport}
-                        bucketListPath={pages.bucketList}
-                      />
-                    </DashboardPage>
-                  }
-                />
-                <Route
-                  path={`${pages.weeks}/:date?`}
-                  element={
-                    <DashboardPage health={health}>
-                      <TwelveWeeks
-                        path={pages.weeks}
-                        weekPath={pages.week}
-                        reportPath={pages.bookReport}
-                      />
-                    </DashboardPage>
-                  }
-                />
-                <Route path="/week/:date?" element={<MovedTo to={pages.week} />} />
-                <Route path="/weeks/:date?" element={<MovedTo to={pages.weeks} />} />
-                <Route
-                  path={pages.essays}
-                  element={
-                    <Page title="Essays" health={health}>
-                      <EssayList path={pages.essays} />
-                    </Page>
-                  }
-                />
-                <Route
-                  path={`${pages.essays}/:id`}
-                  element={
-                    <Page title="Essay" health={health}>
-                      <EssayEditor path={pages.essays} />
-                    </Page>
-                  }
-                />
-                <Route
-                  path={`${pages.stats}/:year?`}
-                  element={
-                    <Page title="Statistics" health={health}>
-                      <Stats path={pages.stats} bucketListPath={pages.bucketList} />
-                    </Page>
-                  }
-                />
-                <Route
-                  path={`${pages.terms}/:domain?`}
-                  element={
-                    <Page title="Study terms" health={health}>
-                      <TermsStudy path={pages.terms} />
-                    </Page>
-                  }
-                />
-                <Route
-                  path={pages.share}
-                  element={
-                    <Page title="Share" health={health}>
-                      <SharePage bucketListPath={pages.bucketList} />
-                    </Page>
-                  }
-                />
-                <Route path={pages.level} element={<LevelPage goal={levelGoal} />} />
-                <Route
-                  path={pages.settings}
-                  element={
-                    <Page title="Settings" health={health}>
-                      <DataBackup />
-                      <FeedbackButton
-                        onSend={async ({ category, message }) => {
-                          await sendFeedback({ category, message, path: currentPath() });
-                          trackAction('send-feedback');
-                        }}
-                        className="self-start"
-                      />
-                    </Page>
-                  }
-                />
-                <Route path="*" element={<Navigate to={pages.start} replace />} />
-              </Routes>
-            </Suspense>
-          </AppShell>
-          <Toaster />
+              <Suspense
+                fallback={
+                  <div role="status" aria-label="Loading the page">
+                    <Skeleton className="h-40 w-full" />
+                  </div>
+                }
+              >
+                <Routes>
+                  <Route path={pages.start} element={<Navigate to={pages.bookReport} replace />} />
+                  <Route path={pages.overview} element={<Navigate to={pages.week} replace />} />
+                  <Route
+                    path={`${pages.bucketList}/:category?`}
+                    element={
+                      <Page title="Bucket list" health={health}>
+                        <BucketList path={pages.bucketList} />
+                      </Page>
+                    }
+                  />
+                  <Route
+                    path={pages.table}
+                    element={
+                      <Page title="Table view" health={health}>
+                        <ItemsTable bucketListPath={pages.bucketList} />
+                      </Page>
+                    }
+                  />
+                  <Route
+                    path={`${pages.calendar}/:month?`}
+                    element={
+                      <Page title="Calendar" health={health}>
+                        <Calendar path={pages.calendar} bucketListPath={pages.bucketList} />
+                      </Page>
+                    }
+                  />
+                  <Route
+                    path={`${pages.bookReport}/:week?`}
+                    element={
+                      <Page title="Book report" health={health}>
+                        <BookReport path={pages.bookReport} />
+                      </Page>
+                    }
+                  />
+                  <Route
+                    path={`${pages.week}/:date?`}
+                    element={
+                      <DashboardPage health={health}>
+                        <Week
+                          path={pages.week}
+                          reportPath={pages.bookReport}
+                          bucketListPath={pages.bucketList}
+                        />
+                      </DashboardPage>
+                    }
+                  />
+                  <Route
+                    path={`${pages.weeks}/:date?`}
+                    element={
+                      <DashboardPage health={health}>
+                        <TwelveWeeks
+                          path={pages.weeks}
+                          weekPath={pages.week}
+                          reportPath={pages.bookReport}
+                        />
+                      </DashboardPage>
+                    }
+                  />
+                  <Route path="/week/:date?" element={<MovedTo to={pages.week} />} />
+                  <Route path="/weeks/:date?" element={<MovedTo to={pages.weeks} />} />
+                  <Route
+                    path={pages.essays}
+                    element={
+                      <Page title="Essays" health={health}>
+                        <EssayList path={pages.essays} />
+                      </Page>
+                    }
+                  />
+                  <Route
+                    path={`${pages.essays}/:id`}
+                    element={
+                      <Page title="Essay" health={health}>
+                        <EssayEditor path={pages.essays} />
+                      </Page>
+                    }
+                  />
+                  <Route
+                    path={`${pages.stats}/:year?`}
+                    element={
+                      <Page title="Statistics" health={health}>
+                        <Stats path={pages.stats} bucketListPath={pages.bucketList} />
+                      </Page>
+                    }
+                  />
+                  <Route
+                    path={`${pages.terms}/:domain?`}
+                    element={
+                      <Page title="Study terms" health={health}>
+                        <TermsStudy path={pages.terms} />
+                      </Page>
+                    }
+                  />
+                  <Route
+                    path={pages.share}
+                    element={
+                      <Page title="Share" health={health}>
+                        <SharePage bucketListPath={pages.bucketList} />
+                      </Page>
+                    }
+                  />
+                  <Route path={pages.level} element={<LevelPage goal={levelGoal} />} />
+                  <Route
+                    path={pages.settings}
+                    element={
+                      <Page title="Settings" health={health}>
+                        <DataBackup />
+                        <FeedbackButton
+                          onSend={async ({ category, message }) => {
+                            await sendFeedback({ category, message, path: currentPath() });
+                            trackAction('send-feedback');
+                          }}
+                          className="self-start"
+                        />
+                      </Page>
+                    }
+                  />
+                  <Route path="*" element={<Navigate to={pages.start} replace />} />
+                </Routes>
+              </Suspense>
+            </AppShell>
+            <Toaster />
+          </FirstRunGuide>
         </SignInGate>
       </BrowserRouter>
     </QueryClientProvider>

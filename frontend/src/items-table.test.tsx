@@ -24,6 +24,11 @@ function fakeApi(
     'fetch',
     vi.fn(async (path: string) => {
       if (path === '/api/health') return json({ today: '2026-10-31' });
+      if (path === '/api/settings')
+        return json({
+          settings: { timeZone: 'Asia/Seoul', weightUnit: 'kg', currency: 'KRW' },
+          saved: true,
+        });
       // #237: the names the tag and companion filters pick from.
       if (path === '/api/items/names') return json(names);
       const search = path.split('?')[1] ?? '';
@@ -479,6 +484,13 @@ test('leaving the table cancels a list request still on its way (#158)', async (
     'fetch',
     vi.fn((path: string, init?: RequestInit) => {
       if (path === '/api/health') return Promise.resolve(json({ today: '2026-10-31' }));
+      if (path === '/api/settings')
+        return Promise.resolve(
+          json({
+            settings: { timeZone: 'Asia/Seoul', weightUnit: 'kg', currency: 'KRW' },
+            saved: true,
+          }),
+        );
       if (path === '/api/items/names') return Promise.resolve(json({ tags: [], companions: [] }));
       if (init?.signal) signals.push(init.signal);
       // Never answers; only a cancel ends it.

@@ -733,6 +733,13 @@ test('the bucket list asks for every page until the last one (#144)', async () =
     'fetch',
     vi.fn((path: string) => {
       if (path === '/api/health') return Promise.resolve(json({ today: TODAY }));
+      if (path === '/api/settings')
+        return Promise.resolve(
+          json({
+            settings: { timeZone: 'Asia/Seoul', weightUnit: 'kg', currency: 'KRW' },
+            saved: true,
+          }),
+        );
       asked.push(path);
       return Promise.resolve(
         path.endsWith('offset=2')
