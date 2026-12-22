@@ -1,5 +1,9 @@
 {
+<<<<<<< HEAD
   "centralSha": "20a5d64ba3a6f9292678f58f9651cf3427e2832b",
+=======
+  "centralSha": "1d4123920ee22d92d73229232e0b80a421329e53",
+>>>>>>> origin/main
   "profile": "app",
   "project": "life-journal",
   "files": {
@@ -446,12 +450,12 @@
     },
     "deploy/autodeploy.sh": {
       "mode": "full",
-      "sha256": "ba5dd9f973a05f20b1e7668af53a283926e9b4729bfc42ff43939cb52a834fad",
+      "sha256": "e9ef237b925aa2f0eae11bbf23b9ba5c11c6d721d23fdf6264a4afd1c2402a18",
       "source": "templates/deploy/deploy/autodeploy.sh.tmpl"
     },
     "deploy/autodeploy.timer": {
       "mode": "full",
-      "sha256": "736cb6b9fc18ffb0ad86e44e53384255568524fef55dc08908d2cf7cba1e8bf3",
+      "sha256": "f55d8a2d6a09757250fd0f758a3f481f93b37d40e3e13a38c777477f9014e8ba",
       "source": "templates/deploy/deploy/autodeploy.timer.tmpl"
     },
     "deploy/backup.service": {
@@ -2440,7 +2444,7 @@
     },
     "knip.json": {
       "mode": "full",
-      "sha256": "dab257dc75f97bf1013dbe10718caee8ed83569ac0de86e4a5b2e18cd5017ec0",
+      "sha256": "0c9a1a7053292b71874debb066a8f8b5370bc4a5c639c396ac460dfc7c72831d",
       "source": "templates/app/knip.json"
     },
     "LICENSE": {
