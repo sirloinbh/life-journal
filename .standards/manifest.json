@@ -1,5 +1,5 @@
 {
-  "centralSha": "1765c269c0bca49853a0abae2a1427d2cba17da2",
+  "centralSha": "33663bb7bc81cec636414ca462cbff3d03c58f5c",
   "profile": "app",
   "project": "life-journal",
   "files": {
@@ -130,7 +130,7 @@
     },
     ".github/dependabot.yml": {
       "mode": "full",
-      "sha256": "2f0727942c37c1e62ac3900734354a479510ea7ef3ca16231aef9b2ab4701c9c",
+      "sha256": "48e27a53380589ad09d8aa10c92b3c0028b9e34487daa7779c4f7ed6d86c83bc",
       "source": "templates/app/.github/dependabot.yml"
     },
     ".github/ISSUE_TEMPLATE/task.md": {
@@ -501,7 +501,7 @@
     },
     "deploy/remote-deploy.sh": {
       "mode": "full",
-      "sha256": "86297eb0e48dc02075f0cbf5cbc41d0495bda7094ac8efcf3dcca932859533b6",
+      "sha256": "79338278aac871649c98dc0ffa02299b5ae02f9b32747007a3472400db48c898",
       "source": "templates/deploy/deploy/remote-deploy.sh.tmpl"
     },
     "deploy/report.service": {
@@ -531,7 +531,7 @@
     },
     "deploy/ssm-get.sh": {
       "mode": "full",
-      "sha256": "f935c599c328677aa449cc8c27f39775b0d5224575b785f91bca9a78f3af79a1",
+      "sha256": "af2935ddf7b94f0895e0bdd1fa0eccc524332c2c3deed0472b63f46fb3c08e75",
       "source": "templates/deploy/deploy/ssm-get.sh.tmpl"
     },
     "e2e/support/jev.ts": {
@@ -571,7 +571,7 @@
     },
     "frontend/nginx.conf": {
       "mode": "full",
-      "sha256": "4fdfadb1bc88156e30c66cc68ff3cf540c0b52afa441c31eeaec75c311ace2c4",
+      "sha256": "39e20bdb831d2a870cdb3447e56df3bfcb3337564d93a05f7faec405d188a0f4",
       "source": "templates/app/frontend/nginx.conf.tmpl"
     },
     "frontend/package.json": {
