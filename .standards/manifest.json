@@ -1,5 +1,5 @@
 {
-  "centralSha": "d9b05ba1b515e3e85e04b4ef010042a8eb1c72f4",
+  "centralSha": "4a522a7cbe7bcc77362a29c43e8fbacb9c188af3",
   "profile": "app",
   "project": "life-journal",
   "files": {
@@ -150,7 +150,7 @@
     },
     ".github/workflows/dependabot-auto-merge.yml": {
       "mode": "full",
-      "sha256": "3fb11b426456003afabb0de73843f9087c4f06f9765b77d268beaaf1c7290e85",
+      "sha256": "0d4b0a2f41c355798a0a26a8fadde48abbb5190a437dfe3a23b7f508fd760216",
       "source": "templates/app/.github/workflows/dependabot-auto-merge.yml"
     },
     ".gitignore": {
@@ -329,6 +329,11 @@
       "sha256": "90c1a7f2826c2c1c97402373ab812835b20057208d3663e12ac0c9547f32bf60",
       "source": "templates/feedback/backend/src/standard/feedback.ts"
     },
+    "backend/src/standard/files.ts": {
+      "mode": "full",
+      "sha256": "9ef73f5e36b7e01584961dc5db14522b24a94eb4117767c30485095640dd7ee8",
+      "source": "templates/app/backend/src/standard/files.ts"
+    },
     "backend/src/standard/health.ts": {
       "mode": "full",
       "sha256": "033b913bc09cad18d90dffc2e86055490075b2e41d71cc7de564ed87919c9544",
@@ -451,7 +456,7 @@
     },
     "deploy/autodeploy.sh": {
       "mode": "full",
-      "sha256": "e9ef237b925aa2f0eae11bbf23b9ba5c11c6d721d23fdf6264a4afd1c2402a18",
+      "sha256": "8da2944624469a69083d036c6661d89206f9f7b24f4d1050bd49a2ffd4e32046",
       "source": "templates/deploy/deploy/autodeploy.sh.tmpl"
     },
     "deploy/autodeploy.timer": {
@@ -466,7 +471,7 @@
     },
     "deploy/backup.sh": {
       "mode": "full",
-      "sha256": "4626235df4ccbf44a85e9e11bbd31f1d07c255204d56b2e666e07f19690c6e12",
+      "sha256": "dce97afd2afa9ac43f2452f5fa1cbf9aec33d3679a1d0577325058e3cb855042",
       "source": "templates/deploy/deploy/backup.sh.tmpl"
     },
     "deploy/backup.timer": {
