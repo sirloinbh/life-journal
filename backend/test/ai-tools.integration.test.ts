@@ -104,6 +104,25 @@ test('AI tools: list_items with scopes, signatures and audit rows', { skip }, as
       400,
     );
 
+    // #421: the tool runs its real query on the migrated tables, not only the formatter.
+    // Far from any real record; this test owns the day.
+    const date = '1991-03-01';
+    await pool.query(
+      'INSERT INTO item_logs (item_id, logged_on) SELECT id, $2 FROM items WHERE title = $1',
+      [`${marker} 1`, date],
+    );
+    const today = await call('today_summary', token('life-journal:read', 'today_summary'), {
+      date,
+    });
+    assert.equal(today.status, 200);
+    assert.deepEqual(((await today.json()) as { result: unknown }).result, {
+      date,
+      headline: '1 item log',
+      items: [{ label: 'Item logs', value: '1' }],
+      empty: false,
+      path: '/',
+    });
+
     const rows = (
       await pool.query(
         "SELECT action,result,tool,entity,client,actor_type FROM audit_log WHERE actor_type='ai-tool' AND actor_id=$1 ORDER BY id",
@@ -117,6 +136,7 @@ test('AI tools: list_items with scopes, signatures and audit rows', { skip }, as
         ['list_items', 'read', 'ok'],
         ['list_items', 'read', 'ok'],
         ['list_items', 'read', 'error'],
+        ['today_summary', 'read', 'ok'],
       ],
     );
     assert.equal(rows[1].entity, 'item');
