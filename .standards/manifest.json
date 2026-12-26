@@ -1,5 +1,5 @@
 {
-  "centralSha": "4a522a7cbe7bcc77362a29c43e8fbacb9c188af3",
+  "centralSha": "9d93baf2219f2568ce36f11dc2897a65378524e4",
   "profile": "app",
   "project": "life-journal",
   "files": {
@@ -471,7 +471,7 @@
     },
     "deploy/backup.sh": {
       "mode": "full",
-      "sha256": "dce97afd2afa9ac43f2452f5fa1cbf9aec33d3679a1d0577325058e3cb855042",
+      "sha256": "60317efddc861562931127bdef27f18f8c2126ff811a45e6731c3ed0b5059aa7",
       "source": "templates/deploy/deploy/backup.sh.tmpl"
     },
     "deploy/backup.timer": {
