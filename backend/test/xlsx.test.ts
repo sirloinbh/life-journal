@@ -83,3 +83,30 @@ test('a row number far beyond the limit is refused instead of filling memory', (
   );
   assert.throws(() => readXlsx(file), /more than 20000 rows/);
 });
+
+const invalid = (error: { status?: number; message?: string }) =>
+  error.status === 400 && error.message === 'The file is not a valid .xlsx workbook';
+
+test('a workbook that unzips to more than the total limit is refused (#452)', () => {
+  const big = new Uint8Array(9_000_000).fill(32);
+  const extra = Object.fromEntries(
+    [2, 3, 4, 5, 6, 7].map((n) => [`xl/worksheets/sheet${n}.xml`, big]),
+  );
+  assert.throws(() => readXlsx(workbook('<worksheet/>', extra)), invalid);
+});
+
+test('a workbook with too many worksheets is refused (#452)', () => {
+  const extra = Object.fromEntries(
+    Array.from({ length: 30 }, (_, i) => [
+      `xl/worksheets/sheet${i + 2}.xml`,
+      strToU8('<worksheet/>'),
+    ]),
+  );
+  assert.throws(() => readXlsx(workbook('<worksheet/>', extra)), invalid);
+  const repeated = workbook('<worksheet/>', {
+    'xl/workbook.xml': strToU8(
+      `<workbook><sheets>${'<sheet name="S" r:id="rId1"/>'.repeat(21)}</sheets></workbook>`,
+    ),
+  });
+  assert.throws(() => readXlsx(repeated), invalid);
+});

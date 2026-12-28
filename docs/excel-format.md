@@ -61,4 +61,5 @@ as it is adds them, so delete them first.
 3. The answer is `{ added, skipped, byCategory }`.
 
 Limits: 5 MB per file (a bigger body is a `413`), 20,000 rows and 200 columns per sheet, and a file that is not an .xlsx
-workbook is a `400`. Only the value Excel saved with a cell is read; formulas are never evaluated.
+workbook is a `400`. So is a workbook with more than 20 worksheets, or whose parts that are read unzip to more than
+50 MB together. Only the value Excel saved with a cell is read; formulas are never evaluated.
