@@ -4,6 +4,7 @@
 import { Router } from 'express';
 import type { Pool, PoolClient } from 'pg';
 
+import { csvCell } from './standard/files.js';
 import { serviceDate } from './standard/http.js';
 import { exportLevel, LEVEL_TABLES, type LevelBackup } from './standard/level.js';
 import { currentIsOwner } from './user-scope.js';
@@ -176,8 +177,10 @@ const BOM = String.fromCharCode(0xfeff);
 
 function csvField(value: unknown) {
   if (value === null || value === undefined) return '';
-  const text = typeof value === 'object' ? JSON.stringify(value) : String(value);
-  return `"${text.replaceAll('"', '""')}"`;
+  // The shared helper (#417, standard/files.ts) marks text a spreadsheet would run as a formula and quotes what
+  // needs it; the other fields are quoted here.
+  const cell = csvCell(typeof value === 'object' ? JSON.stringify(value) : value);
+  return cell.startsWith('"') ? cell : `"${cell}"`;
 }
 
 /**

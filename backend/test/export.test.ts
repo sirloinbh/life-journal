@@ -37,6 +37,13 @@ test('CSV keeps commas, quotes, line breaks, empty text, and null apart', () => 
   assert.deepEqual(JSON.parse(values[4]!), { author: '한강, "작가"' });
 });
 
+test('a field a spreadsheet would run as a formula gets a leading apostrophe (#417)', () => {
+  const columns = ['title', 'review', 'cost'];
+  const rows = [{ title: '=1+1', review: '@cmd, "x"', cost: -5 }];
+  const [, values] = parseCsv(toCsv(columns, rows));
+  assert.deepEqual(values, ["'=1+1", '\'@cmd, "x"', '-5']);
+});
+
 test('the export time is written in Asia/Seoul with its offset', () => {
   assert.equal(seoulTime(new Date('2026-11-25T15:30:00.250Z')), '2026-11-26T00:30:00.250+09:00');
 });

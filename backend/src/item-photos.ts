@@ -9,29 +9,17 @@ import type { Pool } from 'pg';
 
 import type { PhotoStorage } from './photo-storage.js';
 import { withTransaction } from './standard/db.js';
+import { checkUpload } from './standard/files.js';
 import { HttpError, parseId } from './standard/http.js';
 
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 export const MAX_PHOTOS_PER_ITEM = 10;
 
-const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-
+// The declared types accepted, each with the kind its bytes must be and the extension of the stored object.
 const TYPES = {
-  'image/jpeg': {
-    ext: 'jpg',
-    matches: (b: Buffer) => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
-  },
-  'image/png': {
-    ext: 'png',
-    matches: (b: Buffer) => b.length > 8 && b.subarray(0, 8).equals(PNG_SIGNATURE),
-  },
-  'image/webp': {
-    ext: 'webp',
-    matches: (b: Buffer) =>
-      b.length > 12 &&
-      b.toString('latin1', 0, 4) === 'RIFF' &&
-      b.toString('latin1', 8, 12) === 'WEBP',
-  },
+  'image/jpeg': { kind: 'jpeg', ext: 'jpg' },
+  'image/png': { kind: 'png', ext: 'png' },
+  'image/webp': { kind: 'webp', ext: 'webp' },
 } as const;
 
 type PhotoType = keyof typeof TYPES;
@@ -100,7 +88,8 @@ export function addPhotoRoutes(router: Router, pool: Pool, storage: PhotoStorage
       if (!(body instanceof Buffer) || body.byteLength === 0) {
         throw new HttpError(400, 'Choose a photo to upload');
       }
-      if (!type.matches(body)) {
+      // The bytes decide, not the header (#417, standard/files.ts).
+      if (!checkUpload(body, { maxBytes: MAX_PHOTO_BYTES, allow: [type.kind] }).ok) {
         throw new HttpError(400, 'The file is not a valid JPEG, PNG or WebP image');
       }
       const key = `photos/${id}/${randomUUID()}.${type.ext}`;
