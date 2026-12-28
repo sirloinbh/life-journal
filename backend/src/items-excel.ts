@@ -8,6 +8,7 @@ import { CATEGORIES, type CategoryRule, SCORES } from './contract.js';
 import { parseItem } from './items-schema.js';
 import { COLUMNS, insertItem } from './items-store.js';
 import { withTransaction } from './standard/db.js';
+import { checkUpload } from './standard/files.js';
 import { HttpError } from './standard/http.js';
 import { type Cell, readXlsx, type SheetInput, writeXlsx } from './xlsx.js';
 
@@ -358,6 +359,10 @@ export function addExcelRoutes(router: Router, pool: Pool, today: () => string) 
       const body: unknown = req.body;
       if (!Buffer.isBuffer(body) || body.length === 0) {
         throw new HttpError(400, 'Choose an .xlsx file to import');
+      }
+      // The type comes from the bytes (#417); the reader then checks the workbook itself.
+      if (!checkUpload(body, { maxBytes: 5 * 1024 * 1024, allow: ['xlsx', 'zip'] }).ok) {
+        throw new HttpError(400, 'The file is not a valid .xlsx workbook');
       }
       const { items, errors } = parseWorkbook(body, today());
       if (errors.length > 0) {
