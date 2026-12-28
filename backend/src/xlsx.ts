@@ -22,7 +22,11 @@ export type SheetInput = {
 export type SheetData = { name: string; rows: Cell[][] };
 
 const DATA_ROWS = 2000; // Rows below the header that get a drop-down list.
-const MAX_FILE_PART = 50_000_000; // Bytes of one unzipped part; protects against a zip bomb.
+// Limits on what is unzipped into memory, against a zip bomb.
+const MAX_UNZIPPED = 50_000_000; // Bytes of all the parts read, together.
+const MAX_SHEETS = 20;
+// The parts read besides the worksheets: workbook, relationships, shared strings, styles.
+const MAX_PARTS = MAX_SHEETS + 4;
 const MAX_ROWS = 20_000;
 const MAX_COLUMNS = 200;
 
@@ -214,11 +218,22 @@ const invalidFile = () => new HttpError(400, 'The file is not a valid .xlsx work
 export function readXlsx(data: Uint8Array): SheetData[] {
   let files: Record<string, Uint8Array>;
   try {
+    let parts = 0;
+    let bytes = 0;
     files = unzipSync(data, {
-      filter: ({ name, originalSize }) =>
-        /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|styles\.xml|worksheets\/[^/]+\.xml)$/.test(
-          name,
-        ) && originalSize <= MAX_FILE_PART,
+      filter: ({ name, size, originalSize }) => {
+        const read =
+          /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|styles\.xml|worksheets\/[^/]+\.xml)$/.test(
+            name,
+          );
+        if (!read) return false;
+        parts += 1;
+        // A stored part is copied at its packed size, whatever size it declares.
+        bytes += Math.max(size, originalSize);
+        // Thrown before this part is inflated.
+        if (parts > MAX_PARTS || bytes > MAX_UNZIPPED) throw invalidFile();
+        return true;
+      },
     });
   } catch {
     throw invalidFile();
@@ -250,7 +265,10 @@ export function readXlsx(data: Uint8Array): SheetData[] {
     const path = targets.get(attrs['r:id'] ?? '');
     const xml = path ? part(path) : undefined;
     const sheetName = attrs['name'];
-    if (sheetName === undefined || xml === undefined) throw invalidFile();
+    // Several entries may point to one part, so the sheets are counted too.
+    if (sheetName === undefined || xml === undefined || sheets.length >= MAX_SHEETS) {
+      throw invalidFile();
+    }
     const rows: Cell[][] = [];
     for (const [, rowSource, body] of xml.matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
       const rowNumber = Number(attributes(rowSource ?? '')['r'] ?? rows.length + 1);
