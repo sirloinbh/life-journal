@@ -22,12 +22,14 @@ import {
 } from './components/ui/dialog';
 import { EmptyState } from './components/ui/empty-state';
 import { Notice } from './components/ui/notice';
+import { toast } from './components/ui/sonner';
 import { UnsavedChangesDialog } from './components/unsaved-changes/unsaved-changes-dialog';
 import { useUnsavedChanges } from './components/unsaved-changes/use-unsaved-changes';
 import { type DetailTab, ItemDetail } from './item-detail';
 import { categories, type Category, type Item, itemAnchor, itemCount, usedNames } from './items';
 import { ItemsExcel } from './items-excel';
 import { RequestError } from './lib/api';
+import { deleteWithUndo, pendingKey, usePendingDeletes } from './lib/delete-with-undo';
 import { FormChangesContext, useChangedForms } from './lib/form-changes';
 import { AddIcon } from './lib/icons';
 import { useNotice } from './lib/use-notice';
@@ -97,7 +99,11 @@ function CategoryItems({
   const [saving, setSaving] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
-  const inCategory = items.filter((item) => item.category === category.key);
+  const floatingAddButton = useRef<HTMLButtonElement>(null);
+  const pendingDeletes = usePendingDeletes();
+  const inCategory = items.filter(
+    (item) => item.category === category.key && !pendingDeletes.has(pendingKey('item', item.id)),
+  );
   // The status filter is kept in the address (?status=), like the table view filters (#334).
   const [status, setStatus] = useUrlParam('status');
   const filter = status === 'wishlist' || status === 'done' ? status : '';
@@ -154,6 +160,34 @@ function CategoryItems({
       error(cause);
     }
     void reload();
+  };
+
+  // #440: the item leaves the list at once, and the request goes out only when the Undo toast ends. Until then nothing
+  // is deleted, so Undo, or closing the page, keeps the item with all its records and photos.
+  const removeItem = (item: Item) => {
+    deleteWithUndo({
+      key: pendingKey('item', item.id),
+      message: 'Deleted the item. Undo brings it back with its records and photos.',
+      run: async () => {
+        await writes.remove(item.id);
+        update((current) => current.filter(({ id }) => id !== item.id));
+        void reload();
+      },
+      // A toast, because another category or page may be open by now.
+      onError: (cause) => {
+        toast.error(
+          `${item.title} was not deleted: ${cause instanceof Error ? cause.message : 'The delete failed'}`,
+        );
+        void reload();
+      },
+    });
+    const index = shown.findIndex(({ id }) => id === item.id);
+    const neighbour = shown[index + 1] ?? shown[index - 1];
+    if (neighbour) return document.getElementById(itemAnchor(neighbour.id));
+    // The button beside the count is hidden on a phone, and the floating one everywhere else.
+    return addButton.current?.getClientRects().length
+      ? addButton.current
+      : floatingAddButton.current;
   };
 
   return (
@@ -226,12 +260,7 @@ function CategoryItems({
                     );
                   }, 'Marked as not done')
                 }
-                onDelete={() =>
-                  changeFromDialog(async () => {
-                    await writes.remove(item.id);
-                    update((current) => current.filter(({ id }) => id !== item.id));
-                  }, 'Deleted')
-                }
+                onDelete={() => removeItem(item)}
               />
             </li>
           ))}
@@ -239,6 +268,7 @@ function CategoryItems({
       )}
       {/* A floating add button on a phone, above the bottom tab bar, so adding stays one tap away on a long list. */}
       <Button
+        ref={floatingAddButton}
         type="button"
         size="icon"
         aria-label="Add a new item"

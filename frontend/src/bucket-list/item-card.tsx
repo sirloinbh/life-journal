@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import { type MouseEvent, useRef } from 'react';
 
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
@@ -12,6 +12,7 @@ import {
   ratingSummary,
   reviewPreview,
 } from '../items';
+import { AttachedRecords } from './attached-records';
 
 export function ItemCard({
   item,
@@ -36,7 +37,8 @@ export function ItemCard({
   onReview: (event: MouseEvent<HTMLButtonElement>) => void;
   onComplete: (event: MouseEvent<HTMLButtonElement>) => void;
   onReopen: () => Promise<void>;
-  onDelete: () => Promise<void>;
+  /** Hides the item and returns the element that takes the focus, because this card goes away. */
+  onDelete: () => HTMLElement | null;
 }) {
   const subtype = category.subtypes.find(({ value }) => value === item.subtype);
   const summary = itemSummary(item, category);
@@ -45,6 +47,8 @@ export function ItemCard({
   const names = item.tags.length > 0 || item.companions.length > 0;
   const openLink = `Open ${category.linkLabel === 'Link' ? 'link' : category.linkLabel}`;
   const logs = logWords(item.category);
+  // Empty until the delete is confirmed: after Cancel the focus goes back to the Delete button.
+  const focusAfterDelete = useRef<HTMLElement | null>(null);
   return (
     <Card>
       <CardHeader>
@@ -163,8 +167,18 @@ export function ItemCard({
         </Button>
         <ConfirmDialog
           title="Delete this item?"
-          description={<span className="wrap-anywhere">This deletes {item.title}.</span>}
-          onConfirm={onDelete}
+          description={
+            <span className="wrap-anywhere">
+              This deletes {item.title}.{' '}
+              <span aria-live="polite">
+                <AttachedRecords item={item} />
+              </span>
+            </span>
+          }
+          returnFocusRef={focusAfterDelete}
+          onConfirm={() => {
+            focusAfterDelete.current = onDelete();
+          }}
           trigger={
             <Button size="sm" variant="outline" aria-label={`Delete ${item.title}`}>
               Delete

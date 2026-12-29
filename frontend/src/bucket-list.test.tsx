@@ -21,6 +21,12 @@ beforeEach(() => {
 
 const fakeApi = (initial: Partial<Item>[] = []) => fakeItemsApi(initial, TODAY);
 
+/** Lets the Undo toast of a delete run out; needs fake timers. */
+const endToast = () =>
+  act(() => {
+    vi.advanceTimersByTime(7000);
+  });
+
 const QUESTION = { name: 'Discard unsaved changes?' };
 const question = () => screen.findByRole('dialog', QUESTION);
 const keepEditing = async () => {
@@ -127,10 +133,12 @@ for (const { tab, key, field, detail, ...rest } of cases) {
     });
 
     dialog = await openDialog('Delete 고친 항목');
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     fireEvent.click(dialog.getByRole('button', { name: 'Delete' }));
     await dialogClosed();
-    expect(api.requests.at(-1)?.method).toBe('DELETE');
     expect(await screen.findByText(`No ${tab} items`)).toBeInTheDocument();
+    endToast();
+    await waitFor(() => expect(api.requests.at(-1)?.method).toBe('DELETE'));
   });
 }
 
@@ -540,8 +548,11 @@ test('changes show the server response even when the reload after them fails', a
   expect(await screen.findByRole('button', { name: 'Mark 고친 제목 as done' })).toBeInTheDocument();
 
   dialog = await openDialog('Delete 고친 제목');
+  vi.useFakeTimers({ shouldAdvanceTime: true });
   fireEvent.click(dialog.getByRole('button', { name: 'Delete' }));
   await dialogClosed();
+  endToast();
+  await waitFor(() => expect(api.requests.at(-1)?.method).toBe('DELETE'));
   await waitFor(() => expect(screen.queryByText('고친 제목')).toBeNull());
   expect(screen.getByText('수레바퀴')).toBeInTheDocument();
   expect(getLive('alert')).toHaveTextContent('A server error occurred');
@@ -562,15 +573,19 @@ test('a save closes the form and shows the item without waiting for the list', a
   expect(screen.getByText('Saved')).toHaveAttribute('role', 'status');
 
   dialog = await openDialog('Delete 데미안');
+  vi.useFakeTimers({ shouldAdvanceTime: true });
   fireEvent.click(dialog.getByRole('button', { name: 'Delete' }));
   await dialogClosed();
   expect(screen.queryByText('데미안')).toBeNull();
-  expect(screen.getByText('Deleted')).toHaveAttribute('role', 'status');
+  endToast();
+  await waitFor(() => expect(api.requests.at(-1)?.method).toBe('DELETE'));
+  expect(screen.queryByText('데미안')).toBeNull();
 
   await act(async () => {
     held.open();
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
+  expect(screen.queryByText('데미안')).toBeNull();
   expect(screen.getByText('수레바퀴')).toBeInTheDocument();
 });
 
@@ -638,10 +653,73 @@ test('deleting an item that is already gone reports it and refreshes the list', 
   const dialog = await openDialog('Delete 데미안');
   api.items = [];
   api.failNext = { status: 404, error: 'Item not found' };
+  vi.useFakeTimers({ shouldAdvanceTime: true });
   fireEvent.click(dialog.getByRole('button', { name: 'Delete' }));
   await dialogClosed();
-  expect(await screen.findByText('Item not found')).toHaveAttribute('role', 'alert');
+  endToast();
+  expect(await screen.findByText('데미안 was not deleted: Item not found')).toBeInTheDocument();
   expect(await screen.findByText('No Reading items')).toBeInTheDocument();
+});
+
+test('deleting an item names its records, hides it at once, and deletes only when Undo is not pressed (#440)', async () => {
+  const api = fakeApi([{ title: 'First book' }, { title: 'Second book' }]);
+  api.quotes = [
+    { id: 1, itemId: 1, text: 'Test quote', page: null, note: null },
+    { id: 2, itemId: 1, text: 'Another test quote', page: null, note: null },
+  ];
+  openAt('/bucket-list/reading');
+  let dialog = await openDialog('Delete First book');
+  expect(await dialog.findByText('Deleted with it: 2 quotes.')).toBeInTheDocument();
+  fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
+  await dialogClosed();
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Delete First book' })).toHaveFocus(),
+  );
+
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  dialog = await openDialog('Delete First book');
+  fireEvent.click(dialog.getByRole('button', { name: 'Delete' }));
+  await dialogClosed();
+  expect(screen.queryByText('First book')).toBeNull();
+  // The card is gone, so the focus moves to the next item.
+  await waitFor(() => expect(document.getElementById('item-2')).toHaveFocus());
+  expect(screen.getByText(/Undo brings it back with its records and photos/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+  expect(await screen.findByText('First book')).toBeInTheDocument();
+  endToast();
+  expect(api.requests).toEqual([]);
+
+  dialog = await openDialog('Delete First book');
+  fireEvent.click(dialog.getByRole('button', { name: 'Delete' }));
+  await dialogClosed();
+  endToast();
+  await waitFor(() => expect(api.items.map(({ title }) => title)).toEqual(['Second book']));
+  expect(screen.queryByText('First book')).toBeNull();
+});
+
+test('the delete dialog names every kind of record, none, and a failed count (#440)', async () => {
+  const api = fakeApi([
+    { category: 'drink', subtype: 'wine', title: 'Test wine' },
+    { category: 'drink', subtype: 'wine', title: 'Empty wine' },
+  ]);
+  api.logs = [{ id: 1, itemId: 1, date: TODAY, rating: null, note: null, costKrw: null }];
+  api.photos = [
+    { id: 1, itemId: 1 },
+    { id: 2, itemId: 1 },
+  ];
+  openAt('/bucket-list/drink');
+  let dialog = await openDialog('Delete Test wine');
+  expect(await dialog.findByText('Deleted with it: 1 tasting and 2 photos.')).toBeInTheDocument();
+  pressEscape();
+  await dialogClosed();
+  dialog = await openDialog('Delete Empty wine');
+  expect(await dialog.findByText('It has no tastings or photos.')).toBeInTheDocument();
+  pressEscape();
+  await dialogClosed();
+  api.items = [];
+  api.photos = null;
+  dialog = await openDialog('Delete Test wine');
+  expect(await dialog.findByText(/could not be checked/)).toBeInTheDocument();
 });
 
 test('a failed list load is reported, and the retry button waits for its request', async () => {

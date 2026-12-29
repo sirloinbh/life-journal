@@ -44,6 +44,8 @@ export function fakeItemsApi(initial: Partial<Item>[] = [], today = '2026-10-31'
     quotes: [] as (Quote & { itemId: number })[],
     /** Tastings and visits of drink and travel items (#214). */
     logs: [] as (Log & { itemId: number })[],
+    /** Photos (#440): only their number matters here. Null fails the photo list. */
+    photos: [] as { id: number; itemId: number }[] | null,
   };
   let nextQuoteId = 1;
   // `/api/items/<item>/quotes[/<quote>]`: list, add, edit, and delete; only reading items take quotes.
@@ -121,9 +123,13 @@ export function fakeItemsApi(initial: Partial<Item>[] = [], today = '2026-10-31'
         const logId = logPath[2] === undefined ? null : Number(logPath[2]);
         return logsApi(method, Number(logPath[1]), logId, body);
       }
-      // The item panel counts the photos (#335); this fake keeps none.
       if (method === 'GET' && path.startsWith('/api/items/') && path.endsWith('/photos')) {
-        return json({ photos: [], enabled: true });
+        if (!api.photos) return json({ error: 'A server error occurred' }, 500);
+        const itemId = Number(path.split('/')[3]);
+        return json({
+          photos: api.photos.filter((photo) => photo.itemId === itemId),
+          enabled: true,
+        });
       }
       if (method === 'GET') {
         const items = api.items;
