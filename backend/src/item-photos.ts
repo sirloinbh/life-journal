@@ -3,18 +3,22 @@
 // cannot clash, be guessed, or escape the prefix. Only JPEG, PNG and WebP are accepted, checked by the bytes and
 // not by the declared type alone. The pictures live in S3 (photo-storage.ts); the list is the item_photos table.
 import { randomUUID } from 'node:crypto';
+import { pipeline } from 'node:stream/promises';
 
 import express, { type Router } from 'express';
 import type { Pool } from 'pg';
+import { z } from 'zod/v4';
 
 import { logError } from './log.js';
 import type { PhotoStorage } from './photo-storage.js';
 import { withTransaction } from './standard/db.js';
 import { checkUpload } from './standard/files.js';
 import { HttpError, parseId } from './standard/http.js';
+import { rawBody } from './validation.js';
 
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 export const MAX_PHOTOS_PER_ITEM = 10;
+export const MAX_THUMBNAIL_BYTES = 512 * 1024;
 
 // The declared types accepted, each with the kind its bytes must be and the extension of the stored object.
 const TYPES = {
@@ -25,20 +29,31 @@ const TYPES = {
 
 type PhotoType = keyof typeof TYPES;
 
+export const photoQuery = z.strictObject(
+  { size: z.literal('thumb', { error: 'Photo size must be thumb' }).optional() },
+  { error: 'The photo request contains an unknown filter' },
+);
+
 const PHOTO_COLUMNS = `id, content_type AS "contentType", size_bytes AS "sizeBytes", created_at AS "createdAt"`;
+
+/**
+ * The small picture for the grid (#437) lies beside the original, under a key made from the original's key, so it needs no
+ * column. The browser makes it at upload, always as a JPEG. A photo without one, such as an older photo, has no such object.
+ */
+const thumbnailKey = (key: string) => key.replace(/\.[a-z]+$/, '.thumb.jpg');
 
 const itemNotFound = () => new HttpError(404, 'Item not found');
 const photoNotFound = () => new HttpError(404, 'Photo not found');
 const noStorage = () => new HttpError(503, 'Photo storage is not set up');
 
-/** Removes objects without failing the caller: a leftover object is logged (and bucket versioning keeps it anyway). */
+/** Removes the photos' objects, each with its thumbnail, without failing the caller: a leftover object is logged (and bucket versioning keeps it anyway). */
 export async function deletePhotoObjects(storage: PhotoStorage | null, keys: string[]) {
   if (keys.length === 0) return;
   if (!storage) {
     logError('photo_objects_left', { reason: 'storage not set up', count: keys.length });
     return;
   }
-  for (const key of keys) {
+  for (const key of keys.flatMap((photo) => [photo, thumbnailKey(photo)])) {
     try {
       await storage.delete(key);
     } catch (cause) {
@@ -73,10 +88,8 @@ export function addPhotoRoutes(router: Router, pool: Pool, storage: PhotoStorage
       const contentType = (Object.keys(TYPES) as PhotoType[]).find((known) => known === declared);
       if (!contentType) throw new HttpError(400, 'Photos must be JPEG, PNG or WebP files');
       const type = TYPES[contentType];
-      const body: unknown = req.body;
-      if (!(body instanceof Buffer) || body.byteLength === 0) {
-        throw new HttpError(400, 'Choose a photo to upload');
-      }
+      const body = rawBody(req);
+      if (!body) throw new HttpError(400, 'Choose a photo to upload');
       // The bytes decide, not the header (#417, standard/files.ts).
       if (!checkUpload(body, { maxBytes: MAX_PHOTO_BYTES, allow: [type.kind] }).ok) {
         throw new HttpError(400, 'The file is not a valid JPEG, PNG or WebP image');
@@ -110,10 +123,7 @@ export function addPhotoRoutes(router: Router, pool: Pool, storage: PhotoStorage
     },
   );
 
-  router.get('/:id/photos/:photoId', async (req, res) => {
-    const id = parseId(req.params.id, 'item');
-    const photoId = parseId(req.params.photoId, 'photo');
-    if (!storage) throw noStorage();
+  const objectOf = async (id: number, photoId: number) => {
     const { rows } = await pool.query<{ objectKey: string; contentType: string }>(
       `SELECT object_key AS "objectKey", content_type AS "contentType" FROM item_photos
        WHERE id = $1 AND item_id = $2`,
@@ -121,16 +131,65 @@ export function addPhotoRoutes(router: Router, pool: Pool, storage: PhotoStorage
     );
     const photo = rows[0];
     if (!photo) throw photoNotFound();
-    const stored = await storage.get(photo.objectKey);
+    return photo;
+  };
+
+  // #437: the browser sends the small picture right after the photo. The photo is complete without it.
+  router.put(
+    '/:id/photos/:photoId/thumbnail',
+    express.raw({ type: () => true, limit: MAX_THUMBNAIL_BYTES }),
+    async (req, res) => {
+      const id = parseId(req.params.id, 'item');
+      const photoId = parseId(req.params.photoId, 'photo');
+      if (!storage) throw noStorage();
+      const body = rawBody(req);
+      if (!body || !checkUpload(body, { maxBytes: MAX_THUMBNAIL_BYTES, allow: ['jpeg'] }).ok) {
+        throw new HttpError(400, 'The thumbnail must be a JPEG image');
+      }
+      const key = thumbnailKey((await objectOf(id, photoId)).objectKey);
+      await storage.put(key, body, 'image/jpeg');
+      try {
+        // The photo may have been deleted meanwhile: then nothing would ever remove this object.
+        await objectOf(id, photoId);
+      } catch (cause) {
+        await storage.delete(key);
+        throw cause;
+      }
+      res.status(204).end();
+    },
+  );
+
+  router.get('/:id/photos/:photoId', async (req, res) => {
+    const id = parseId(req.params.id, 'item');
+    const photoId = parseId(req.params.photoId, 'photo');
+    const { size } = photoQuery.parse(req.query);
+    if (!storage) throw noStorage();
+    const photo = await objectOf(id, photoId);
+    // A thumbnail that cannot be read is no error, the original is shown instead. S3 may answer 403 for a missing key.
+    const thumbnail =
+      size === 'thumb' ? await storage.get(thumbnailKey(photo.objectKey)).catch(() => null) : null;
+    const stored = thumbnail ?? (await storage.get(photo.objectKey));
     if (!stored) throw photoNotFound();
     // The key never changes its picture, so the browser may keep it; private: only this signed-in user.
     res.set({
-      'Content-Type': photo.contentType,
+      'Content-Type': thumbnail ? 'image/jpeg' : photo.contentType,
+      ...(stored.size === undefined ? {} : { 'Content-Length': String(stored.size) }),
       'Cache-Control': 'private, max-age=86400',
       'X-Content-Type-Options': 'nosniff',
       'Content-Disposition': 'inline',
+      ETag: `"${thumbnail ? thumbnailKey(photo.objectKey) : photo.objectKey}"`,
     });
-    res.send(stored.body);
+    if (req.fresh) {
+      stored.body.destroy();
+      res.status(304).end();
+      return;
+    }
+    try {
+      await pipeline(stored.body, res);
+    } catch (cause) {
+      // The browser went away before the end, for example when the dialog closed: nobody is left to answer.
+      if ((cause as NodeJS.ErrnoException).code !== 'ERR_STREAM_PREMATURE_CLOSE') throw cause;
+    }
   });
 
   router.delete('/:id/photos/:photoId', async (req, res) => {

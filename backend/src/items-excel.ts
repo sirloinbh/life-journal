@@ -10,6 +10,7 @@ import { COLUMNS, insertItem } from './items-store.js';
 import { withTransaction } from './standard/db.js';
 import { checkUpload } from './standard/files.js';
 import { HttpError } from './standard/http.js';
+import { rawBody } from './validation.js';
 import { type Cell, readXlsx, type SheetInput, writeXlsx } from './xlsx.js';
 
 const IMPORT_LIMIT = '5mb';
@@ -356,10 +357,8 @@ export function addExcelRoutes(router: Router, pool: Pool, today: () => string) 
     '/import',
     express.raw({ type: () => true, limit: IMPORT_LIMIT }),
     async (req, res) => {
-      const body: unknown = req.body;
-      if (!Buffer.isBuffer(body) || body.length === 0) {
-        throw new HttpError(400, 'Choose an .xlsx file to import');
-      }
+      const body = rawBody(req);
+      if (!body) throw new HttpError(400, 'Choose an .xlsx file to import');
       // The type comes from the bytes (#417); the reader then checks the workbook itself.
       if (!checkUpload(body, { maxBytes: 5 * 1024 * 1024, allow: ['xlsx', 'zip'] }).ok) {
         throw new HttpError(400, 'The file is not a valid .xlsx workbook');

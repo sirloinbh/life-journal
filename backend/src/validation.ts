@@ -45,3 +45,12 @@ export const costKrw = z
   .number({ error: costMessage })
   .refine((cost) => Number.isInteger(cost) && cost >= 0, costMessage)
   .refine((cost) => cost <= MAX_COST_KRW, `Cost must be ${MAX_COST_KRW} won or less`);
+
+/**
+ * The bytes of a request read by `express.raw`, or null when there are none. The `typeof` test looks spare beside
+ * `instanceof`, but CodeQL knows only that one as proof that a request cannot pass a text or a list here.
+ */
+export function rawBody(req: { body?: unknown }): Buffer | null {
+  const { body } = req;
+  return typeof body === 'object' && body instanceof Buffer && body.length > 0 ? body : null;
+}

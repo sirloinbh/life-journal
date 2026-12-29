@@ -10,6 +10,7 @@ import { gate, json } from './test/app';
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -33,6 +34,7 @@ function fakeApi(initial: Photo[], enabled = true) {
         photos = [...photos, photo];
         return Promise.resolve(json(photo, 201));
       }
+      if (method === 'PUT') return Promise.resolve(new Response(null, { status: 204 }));
       if (method === 'DELETE') {
         photos = photos.filter(({ id }) => `/api/items/5/photos/${id}` !== path);
         return Promise.resolve(new Response(null, { status: 204 }));
@@ -67,8 +69,8 @@ test('the photos of an item are shown as thumbnails and one opens large', async 
   const list = await screen.findByRole('list', { name: 'Photos of 샤또 마고' });
   const images = within(list).getAllByRole('img');
   expect(images.map((image) => image.getAttribute('src'))).toEqual([
-    '/api/items/5/photos/1',
-    '/api/items/5/photos/2',
+    '/api/items/5/photos/1?size=thumb',
+    '/api/items/5/photos/2?size=thumb',
   ]);
   fireEvent.click(screen.getByRole('button', { name: 'View photo 2 large' }));
   expect(screen.getByRole('img', { name: '샤또 마고, large' })).toHaveAttribute(
@@ -97,6 +99,62 @@ test('a chosen photo is sent as the raw file with its type and then listed', asy
     type: 'image/jpeg',
   });
   expect(await screen.findByRole('img', { name: '샤또 마고, 1 of 1' })).toBeInTheDocument();
+});
+
+// #437: jsdom has no canvas, so the parts the browser gives are faked: a 3000x2000 picture and a JPEG of 9 bytes.
+function fakeCanvas(picture: () => Promise<unknown>) {
+  const drawn: number[][] = [];
+  vi.stubGlobal('createImageBitmap', vi.fn(picture));
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+    fillRect: vi.fn(),
+    drawImage: (_picture: unknown, ...box: number[]) => drawn.push(box),
+  } as unknown as null);
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) =>
+    done(new Blob(['thumbnail'], { type: 'image/jpeg' })),
+  );
+  return drawn;
+}
+const writes = (calls: { path: string; method: string }[]) =>
+  calls.map(({ path, method }) => `${method} ${path}`).filter((call) => !call.startsWith('GET'));
+
+test('a large photo is sent with a small copy before the list is asked again (#437)', async () => {
+  const drawn = fakeCanvas(() =>
+    Promise.resolve({ width: 3000, height: 2000, close: () => undefined }),
+  );
+  const calls = fakeApi([]);
+  show();
+  await screen.findByText('No photos yet');
+  pick(file('trip.jpg', 'image/jpeg', 300_000));
+  expect(await screen.findByRole('img', { name: '샤또 마고, 1 of 1' })).toBeInTheDocument();
+  expect(drawn).toEqual([[0, 0, 720, 480]]);
+  expect(calls.map(({ path, method }) => `${method} ${path}`)).toEqual([
+    'GET /api/items/5/photos',
+    'POST /api/items/5/photos',
+    'PUT /api/items/5/photos/10/thumbnail',
+    'GET /api/items/5/photos',
+  ]);
+});
+
+test('a photo is added without a small copy when the browser cannot make one or the server refuses it (#437)', async () => {
+  fakeCanvas(() => Promise.reject(new Error('No picture')));
+  const calls = fakeApi([]);
+  show();
+  await screen.findByText('No photos yet');
+  pick(file('trip.jpg', 'image/jpeg', 300_000));
+  expect(await screen.findByRole('img', { name: '샤또 마고, 1 of 1' })).toBeInTheDocument();
+  expect(writes(calls)).toEqual(['POST /api/items/5/photos']);
+
+  fakeCanvas(() => Promise.resolve({ width: 100, height: 100, close: () => undefined }));
+  const real = globalThis.fetch;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((path: string, init: RequestInit = {}) =>
+      init.method === 'PUT' ? Promise.reject(new TypeError('offline')) : real(path, init),
+    ),
+  );
+  pick(file('next.jpg', 'image/jpeg', 300_000));
+  expect(await screen.findByRole('img', { name: '샤또 마고, 2 of 2' })).toBeInTheDocument();
+  expect(screen.queryByText(/Failed/)).toBeNull();
 });
 
 test('a file of another type or over 5 MB is refused before any upload', async () => {

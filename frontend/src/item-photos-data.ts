@@ -5,3 +5,6 @@ export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 export const photosPath = (itemId: number) => `/api/items/${itemId}/photos`;
 export const photoUrl = (itemId: number, photoId: number) => `${photosPath(itemId)}/${photoId}`;
+/** The small picture for the grid (#437). The server answers the original when the photo has none. */
+export const thumbnailUrl = (itemId: number, photoId: number) =>
+  `${photoUrl(itemId, photoId)}?size=thumb`;
