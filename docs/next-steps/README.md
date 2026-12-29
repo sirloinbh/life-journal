@@ -35,4 +35,4 @@ Last updated: **2026-11-23 (Asia/Seoul)**. The run of that day is in the [2026-1
 
 ## Execution boundary
 
-Deploys, syncing the sub-repositories, and creating AWS resources are done only on a separate request. Add the ECR repository of the shared infrastructure to the list in `shared-aws-infrastructure` at the first deploy.
+A merge to `main` deploys to production by itself once CI passes (`deploy/autodeploy.sh`). Manual deploys, syncing the sub-repositories, and creating AWS resources are done only on a separate request. Add the ECR repository of the shared infrastructure to the list in `shared-aws-infrastructure` at the first deploy.

@@ -68,7 +68,10 @@ After you open the PR, review it yourself 1 or 2 times (more only while blocking
 - After merging, check that the linked issue (`Closes #<number>`) was closed. If it was not, find the cause and report it.
 - Merge stacked PRs in order. When the earlier PR merges, merge `origin/main` into the next PR branch, resolve conflicts, re-run the related tests, push normally (no force push), wait for CI to pass, and merge. Repeat to the end of the stack.
 - **Do not merge if any check failed or is still running. Do not bypass branch protection (for example with `--admin`), approve your own PR as a substitute for review, commit or push directly to `main`, or force push.** If you cannot fix CI, leave the PR open and say why.
-- In this project a merge to `main` does not trigger a deploy. If deploy automation is added, write it in this document and check the deploy result after merging.
+- **A merge to `main` deploys to production.** `deploy/autodeploy.sh` runs on the server every 2 minutes and deploys the newest commit of `main` once every workflow run of that commit passed.
+  - Before merging, check that the server has what the new version needs: new required environment values, migrations that are safe on the existing data, and steps only the user can do. If something is missing, do not merge; tell the user the exact step.
+  - After merging, open `https://life-journal.daysofme.com/api/health` until its `commit` is the merge commit (its first 12 characters) or a later one on `main`. The answer must be 200 with `"ok":true`. The deploy starts only after the CI run of `main` ends, so this takes as long as that run plus a few minutes.
+  - If the CI run of `main` or the deploy fails, or the health check does not answer 200, stop and report it to the user.
 - Report the issue URL, branch name, PR URL, verification and CI results, the merge commit SHA, and the remaining work.
 
 ## Authentication and failure handling
