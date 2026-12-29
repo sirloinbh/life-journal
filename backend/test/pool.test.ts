@@ -6,21 +6,9 @@ import { test } from 'node:test';
 import { Pool } from 'pg';
 
 import { CONNECT_TIMEOUT_MS, connectPool, STATEMENT_TIMEOUT_MS } from '../src/pool.js';
-import { withApi } from './helpers.js';
+import { assertErrorLines, captureErrors, withApi } from './helpers.js';
 
 const url = process.env['TEST_DATABASE_URL'];
-
-function captureErrors() {
-  const original = console.error;
-  const logged: string[] = [];
-  console.error = (message: string) => logged.push(message);
-  return {
-    logged,
-    restore: () => {
-      console.error = original;
-    },
-  };
-}
 
 test('a connection error is logged instead of ending the process', async (t) => {
   const pool = connectPool('postgres://unused@127.0.0.1:1/unused');
@@ -31,9 +19,7 @@ test('a connection error is logged instead of ending the process', async (t) => 
   pool.emit('connect', client);
   client.emit('error', new Error('connection lost'));
   pool.emit('error', new Error('idle client lost'));
-  assert.deepEqual(errors.logged, [
-    JSON.stringify({ event: 'db_connection_error', message: 'connection lost' }),
-  ]);
+  assertErrorLines(errors.logged, [{ event: 'db_connection_error', message: 'connection lost' }]);
 });
 
 test('the pg error code is logged with the message', async (t) => {
@@ -44,12 +30,8 @@ test('the pg error code is logged with the message', async (t) => {
   const client = new EventEmitter();
   pool.emit('connect', client);
   client.emit('error', Object.assign(new Error('terminating connection'), { code: '57P01' }));
-  assert.deepEqual(errors.logged, [
-    JSON.stringify({
-      event: 'db_connection_error',
-      message: 'terminating connection',
-      code: '57P01',
-    }),
+  assertErrorLines(errors.logged, [
+    { event: 'db_connection_error', message: 'terminating connection', code: '57P01' },
   ]);
 });
 

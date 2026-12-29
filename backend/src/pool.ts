@@ -1,5 +1,6 @@
 import { Pool, TypeOverrides } from 'pg';
 
+import { logError } from './log.js';
 import { createPool, setInt8Parser } from './standard/db.js';
 
 // #143: the pg type parsers belong to this app's pools, not to pg's global registry, so importing app.ts (scripts,
@@ -17,7 +18,7 @@ export const CONNECT_TIMEOUT_MS = 5_000;
 export const STATEMENT_TIMEOUT_MS = 15_000;
 
 // The managed createPool listens on every connection (idle or checked out). Its log line is replaced by one
-// structured line that carries only the event, the message, and the pg error code (when there is one), so nothing
+// structured line that carries only the time, the level, the event, the message, and the pg error code (when there is one), so nothing
 // about the connection reaches the log.
 export function connectPool(
   connectionString: string | undefined,
@@ -31,12 +32,9 @@ export function connectPool(
       statement_timeout: limits.statementTimeoutMs ?? STATEMENT_TIMEOUT_MS,
     }),
     (_message, error) =>
-      console.error(
-        JSON.stringify({
-          event: 'db_connection_error',
-          message: error.message,
-          code: (error as { code?: unknown }).code,
-        }),
-      ),
+      logError('db_connection_error', {
+        message: error.message,
+        code: (error as { code?: unknown }).code,
+      }),
   );
 }

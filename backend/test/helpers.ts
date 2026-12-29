@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { createServer, type IncomingHttpHeaders, request } from 'node:http';
 
 import { Pool, type PoolConfig } from 'pg';
@@ -88,4 +89,30 @@ export async function withApi(
 export function defined<T>(value: T | undefined | null, what = 'value'): T {
   if (value === undefined || value === null) throw new Error(`Expected ${what} to be defined`);
   return value;
+}
+
+/** Collects the lines sent to console.error until `restore`. */
+export function captureErrors() {
+  const original = console.error;
+  const logged: string[] = [];
+  console.error = (message: string) => logged.push(message);
+  return {
+    logged,
+    restore: () => {
+      console.error = original;
+    },
+  };
+}
+
+/** Checks app error lines: a time, the exact text deploy/report.sh looks for (#448), and then exactly `expected`. */
+export function assertErrorLines(logged: string[], expected: object[]) {
+  assert.deepEqual(
+    logged.map((line) => {
+      assert.ok(line.includes('"level":"error"'), line);
+      const { time, level: _level, ...rest } = JSON.parse(line) as Record<string, unknown>;
+      assert.match(String(time), /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/);
+      return rest;
+    }),
+    expected,
+  );
 }

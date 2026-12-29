@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import express, { type Router } from 'express';
 import type { Pool } from 'pg';
 
+import { logError } from './log.js';
 import type { PhotoStorage } from './photo-storage.js';
 import { withTransaction } from './standard/db.js';
 import { checkUpload } from './standard/files.js';
@@ -34,26 +35,14 @@ const noStorage = () => new HttpError(503, 'Photo storage is not set up');
 export async function deletePhotoObjects(storage: PhotoStorage | null, keys: string[]) {
   if (keys.length === 0) return;
   if (!storage) {
-    console.error(
-      JSON.stringify({
-        event: 'photo_objects_left',
-        reason: 'storage not set up',
-        count: keys.length,
-      }),
-    );
+    logError('photo_objects_left', { reason: 'storage not set up', count: keys.length });
     return;
   }
   for (const key of keys) {
     try {
       await storage.delete(key);
     } catch (cause) {
-      console.error(
-        JSON.stringify({
-          event: 'photo_object_left',
-          key,
-          message: String((cause as Error)?.message),
-        }),
-      );
+      logError('photo_object_left', { key, message: String((cause as Error)?.message) });
     }
   }
 }
