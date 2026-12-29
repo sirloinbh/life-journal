@@ -13,6 +13,7 @@ The photo grid loaded the originals, up to 5 MB each and 10 per item. The API al
 - `GET /api/items/:id/photos/:photoId?size=thumb` answers the copy, or the original when there is none. The grid uses it, and the large view still shows the original.
 - `backend/src/photo-storage.ts`: a picture is streamed from the bucket to the browser. An `ETag` keeps the browser from loading a picture again that it still has.
 - Deleting a photo or its item removes both objects.
+- `rawBody` in `backend/src/validation.ts`: the photo, thumbnail and Excel uploads share one check of the raw request body. CodeQL did not see the old checks as a type check and reported five false alerts, which were already open on `main`.
 
 ## Choices
 
