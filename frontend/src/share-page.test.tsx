@@ -45,6 +45,48 @@ test('shared text fills the form and nothing is written until Save', async () =>
   });
 });
 
+for (const [name, query, title, link] of [
+  [
+    'a title plus a link inside the text',
+    { title: 'A good book', text: 'Look at this: https://example.com/book?id=1.' },
+    'A good book',
+    'https://example.com/book?id=1',
+  ],
+  [
+    'text around a link, without a title',
+    { text: 'A good book (https://example.com/book_(novel))' },
+    'A good book',
+    'https://example.com/book_(novel)',
+  ],
+  [
+    'only a link in the text',
+    { text: 'https://example.com/book' },
+    'https://example.com/book',
+    'https://example.com/book',
+  ],
+  [
+    'a link in both fields',
+    { text: 'A good book https://example.com/book', url: 'https://example.com/book' },
+    'A good book',
+    'https://example.com/book',
+  ],
+  ['a title of 90 characters', { title: 'x'.repeat(90) }, 'x'.repeat(90), ''],
+  ['a title over the limit', { title: 'x'.repeat(250) }, 'x'.repeat(200), ''],
+  [
+    'text with an address that is not http',
+    { text: 'Call ftp://example.com' },
+    'Call ftp://example.com',
+    '',
+  ],
+] as const) {
+  test(`${name} fills the title and the link (#433)`, async () => {
+    fakeApi();
+    openAt(`/share?${new URLSearchParams(query).toString()}`);
+    expect((await screen.findByLabelText<HTMLInputElement>('Title')).value).toBe(title);
+    expect(screen.getByLabelText<HTMLInputElement>('Link (optional)').value).toBe(link);
+  });
+}
+
 test('a category with types asks for one before saving', async () => {
   const writes = fakeApi();
   openAt('/share?text=Dune');

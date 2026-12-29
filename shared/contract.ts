@@ -6,6 +6,9 @@
 /** The scores a rating may take, lowest first. */
 export const SCORES = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5] as const;
 
+/** The title of an item is this long at most. */
+export const MAX_ITEM_TITLE_LENGTH = 200;
+
 export const MAX_REVIEW_LINES = 5;
 export const MAX_REVIEW_LENGTH = 500;
 
