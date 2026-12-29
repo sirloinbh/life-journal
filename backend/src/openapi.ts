@@ -187,7 +187,7 @@ export const operations: Record<string, Operation> = {
   },
   'GET /api/book-reports': {
     summary:
-      'List weekly book reports, newest week first (optional from and to dates, both included; up to 500); answers { reports }',
+      'List weekly book reports, newest week first (optional from and to dates, both included; up to 500); answers { reports } with weekStart, itemId, bookTitle, excerpt (the first line, up to 120 characters) and textLength, not the full text',
     query: reportListQuery,
     status: [200, 400, 401, 500, 503],
   },

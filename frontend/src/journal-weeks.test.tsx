@@ -1,16 +1,23 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 
+import type { ReportSummary } from './book-report-data';
 import { json, openAt } from './test/app';
 import { at } from './test/at';
 
 // #235, #273: the Week and 12-week views. 2026-11-10 is a Tuesday, so its week is 2026-11-08 to 2026-11-14.
 const TODAY = '2026-11-10';
 
-type FakeReport = { weekStart: string; itemId: null; bookTitle: string; body: string };
+type FakeReport = ReportSummary;
 const DEFAULT_REPORTS: FakeReport[] = [
-  { weekStart: '2026-11-08', itemId: null, bookTitle: 'Human Acts', body: 'x' },
-  { weekStart: '2026-10-25', itemId: null, bookTitle: 'The Vegetarian', body: 'y' },
+  { weekStart: '2026-11-08', itemId: null, bookTitle: 'Human Acts', excerpt: 'x', textLength: 1 },
+  {
+    weekStart: '2026-10-25',
+    itemId: null,
+    bookTitle: 'The Vegetarian',
+    excerpt: 'y',
+    textLength: 1,
+  },
 ];
 
 function fakeApi(reports: FakeReport[] = DEFAULT_REPORTS) {
@@ -113,12 +120,18 @@ test('the old 12 weeks address moves to the Dashboard view (#1215)', async () =>
 });
 
 test('four consecutive weeks show a streak of 4, the right cells, a timeline and a text alternative (#337)', async () => {
-  const long = 'A long enough report about the book. '.repeat(5);
+  const long = { excerpt: 'A long enough report about the book.', textLength: 184 };
   fakeApi([
-    { weekStart: '2026-11-08', itemId: null, bookTitle: 'Human Acts', body: long },
-    { weekStart: '2026-11-01', itemId: null, bookTitle: 'The Vegetarian', body: long },
-    { weekStart: '2026-10-25', itemId: null, bookTitle: 'Greek Lessons', body: 'short' },
-    { weekStart: '2026-10-18', itemId: null, bookTitle: 'Pachinko', body: long },
+    { weekStart: '2026-11-08', itemId: null, bookTitle: 'Human Acts', ...long },
+    { weekStart: '2026-11-01', itemId: null, bookTitle: 'The Vegetarian', ...long },
+    {
+      weekStart: '2026-10-25',
+      itemId: null,
+      bookTitle: 'Greek Lessons',
+      excerpt: 'short',
+      textLength: 5,
+    },
+    { weekStart: '2026-10-18', itemId: null, bookTitle: 'Pachinko', ...long },
   ]);
   openAt('/dashboard/weeks');
   expect(await screen.findByText('4 weeks streak')).toBeInTheDocument();
