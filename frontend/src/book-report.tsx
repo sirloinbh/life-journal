@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useId, useRef } from 'react';
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 
 import {
@@ -18,9 +18,11 @@ import { NativeSelect } from './components/ui/native-select';
 import { Notice } from './components/ui/notice';
 import { Spinner } from './components/ui/spinner';
 import { Textarea } from './components/ui/textarea';
+import { useUnsavedChanges } from './components/unsaved-changes/use-unsaved-changes';
 import { RequestError } from './lib/api';
 import { formatDate, serviceToday } from './lib/format';
 import { NextIcon, PreviousIcon } from './lib/icons';
+import { readDraft, removeDraft, writeDraft } from './lib/local-draft';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
 import { useNotice } from './lib/use-notice';
 import { useSyncedDraft } from './lib/use-synced-draft';
@@ -86,11 +88,15 @@ function Editor({ week, report }: { week: string; report: Report | null }) {
   const textId = useId();
   // After a delete the Delete button is gone, so the dialog returns the focus to the text field.
   const field = useRef<HTMLTextAreaElement>(null);
+  // Unsaved text is kept in this browser per week (#431), so another week, page, or tab never costs it.
+  const storageKey = `report:${week}`;
+  const [restored] = useState(() => readDraft<Draft>(storageKey));
   // The cache shows an old copy first and the refetched report later: the draft follows it (#432).
   const { draft, setDraft, base, newer, confirm, takeNewer, keepDraft } = useSyncedDraft<Draft>({
     incoming: draftOf(report),
     version: report?.updatedAt ?? null,
     equal: same,
+    restored,
   });
   const { title, text, item } = draft;
   const change = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }));
@@ -110,6 +116,13 @@ function Editor({ week, report }: { week: string; report: Report | null }) {
     { invalidate: [allReportsKey] },
   );
   const changed = !same(draft, base.value);
+  const [kept, setKept] = useState(true);
+  useEffect(() => {
+    if (changed) setKept(writeDraft(storageKey, { value: draft, base }));
+    else removeDraft(storageKey);
+  }, [storageKey, changed, draft, base]);
+  // The browser asks before the tab closes; pages inside the app need no question, the text is there on the way back.
+  useUnsavedChanges({ dirty: changed });
 
   // Picking a reading item fills the title; the title can still be edited after.
   const pick = (value: string) => {
@@ -128,10 +141,19 @@ function Editor({ week, report }: { week: string; report: Report | null }) {
     clear();
     try {
       const result = await save.mutateAsync({ itemId: item, bookTitle: title, body: text });
+      // The page may have been left meanwhile: then no effect removes the stored text that is saved now.
+      const stored = readDraft<Draft>(storageKey);
+      if (stored && same(stored.value, draft)) removeDraft(storageKey);
       // A read that started before this save would bring the old text back.
       await client.cancelQueries({ queryKey: reportKey(week) });
-      setDraft(draftOf(result));
-      confirm(draftOf(result), result.updatedAt);
+      // Only fields that still hold what was sent take the server's value: text typed during the save stays (#431).
+      const saved = draftOf(result);
+      setDraft((current) => ({
+        title: current.title === title ? saved.title : current.title,
+        text: current.text === text ? saved.text : current.text,
+        item: current.item === item ? saved.item : current.item,
+      }));
+      confirm(saved, result.updatedAt);
       client.setQueryData(reportKey(week), result);
       status('Saved');
     } catch (cause) {
@@ -231,8 +253,24 @@ function Editor({ week, report }: { week: string; report: Report | null }) {
             }
           />
         ) : null}
+        {changed && !newer ? (
+          <ConfirmDialog
+            title="Discard your changes?"
+            description="This brings back the last saved report."
+            confirmLabel="Discard"
+            onConfirm={() => setDraft(base.value)}
+            returnFocusRef={field}
+            trigger={
+              <Button type="button" variant="ghost">
+                Discard changes
+              </Button>
+            }
+          />
+        ) : null}
         {changed ? (
-          <span className="text-caption text-muted-foreground">Unsaved changes</span>
+          <span className="text-caption text-muted-foreground">
+            {kept ? 'Unsaved changes, kept in this browser' : 'Unsaved changes'}
+          </span>
         ) : null}
       </div>
       <Notice notice={notice} />

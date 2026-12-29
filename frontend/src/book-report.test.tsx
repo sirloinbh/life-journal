@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 
-import { json, openAt } from './test/app';
+import { gate, json, openAt } from './test/app';
 
 type Report = {
   weekStart: string;
@@ -110,11 +110,11 @@ test('writing a report keeps it after a reload, and the next week has its own', 
   const field = await editor();
   fireEvent.change(screen.getByLabelText('Book title'), { target: { value: '  채식주의자 ' } });
   fireEvent.change(field, { target: { value: '  A quiet read.\nStrong ending.  ' } });
-  expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+  expect(screen.getByText(/^Unsaved changes/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   expect(await screen.findByText('Saved')).toBeInTheDocument();
   expect(field).toHaveValue('A quiet read.\nStrong ending.');
-  expect(screen.queryByText('Unsaved changes')).toBeNull();
+  expect(screen.queryByText(/^Unsaved changes/)).toBeNull();
   expect(api.writes).toEqual([
     {
       method: 'PUT',
@@ -160,7 +160,7 @@ test('a refused save shows the server message and keeps the text', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   expect(await screen.findByText('Book title is required')).toBeInTheDocument();
   expect(field).toHaveValue('Notes');
-  expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+  expect(screen.getByText(/^Unsaved changes/)).toBeInTheDocument();
 });
 
 test('deleting a report asks first and clears the editor', async () => {
@@ -193,7 +193,7 @@ async function reportChangedElsewhere(typed?: string) {
 test('an untouched report shows the newer text once it arrives (#432)', async () => {
   const { field } = await reportChangedElsewhere();
   await waitFor(() => expect(field).toHaveValue('Newer report'));
-  expect(screen.queryByText('Unsaved changes')).toBeNull();
+  expect(screen.queryByText(/^Unsaved changes/)).toBeNull();
 });
 
 test('a typed report and a newer one are both kept until the person chooses (#432)', async () => {
@@ -205,4 +205,96 @@ test('a typed report and a newer one are both kept until the person chooses (#43
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   expect(await screen.findByText('Saved')).toBeInTheDocument();
   expect(api.reports.get(THIS_WEEK)?.body).toBe('Mine');
+});
+
+const closing = () => {
+  const event = new Event('beforeunload', { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+};
+
+test('unsaved text comes back after another week, another page, and a reload (#431)', async () => {
+  const api = fakeApi();
+  openAt(`/book-report/${THIS_WEEK}`);
+  const field = await editor();
+  expect(closing()).toBe(false);
+  fireEvent.change(field, { target: { value: 'Not saved yet' } });
+  fireEvent.change(screen.getByLabelText('Book title'), { target: { value: 'Half a title' } });
+  expect(closing()).toBe(true);
+
+  fireEvent.click(screen.getByRole('link', { name: 'Previous week' }));
+  await waitFor(() => expect(window.location.pathname).toBe(`/book-report/${LAST_WEEK}`));
+  await waitFor(async () => expect(await editor()).toHaveValue(''));
+  fireEvent.click(screen.getByRole('link', { name: 'Next week' }));
+  await waitFor(async () => expect(await editor()).toHaveValue('Not saved yet'));
+
+  cleanup();
+  openAt(`/book-report/${THIS_WEEK}`);
+  expect(await editor()).toHaveValue('Not saved yet');
+  expect(screen.getByLabelText('Book title')).toHaveValue('Half a title');
+  expect(screen.getByText('Unsaved changes, kept in this browser')).toBeInTheDocument();
+  expect(api.writes).toEqual([]);
+
+  // Once saved, nothing is left in the browser.
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByText('Saved')).toBeInTheDocument();
+  expect(localStorage.getItem(`journal-draft:report:${THIS_WEEK}`)).toBeNull();
+  expect(closing()).toBe(false);
+});
+
+test('unsaved changes can be discarded (#431)', async () => {
+  fakeApi({ [THIS_WEEK]: 'Saved report' });
+  openAt(`/book-report/${THIS_WEEK}`);
+  const field = await editor();
+  fireEvent.change(field, { target: { value: 'A bad idea' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
+  const dialog = within(await screen.findByRole('dialog'));
+  fireEvent.click(dialog.getByRole('button', { name: 'Discard' }));
+  await waitFor(() => expect(field).toHaveValue('Saved report'));
+  expect(localStorage.getItem(`journal-draft:report:${THIS_WEEK}`)).toBeNull();
+});
+
+// Holds the answer to the save until the test opens it.
+function holdSave() {
+  const answer = gate();
+  const fetchMock = vi.mocked(fetch);
+  const working = fetchMock.getMockImplementation() as typeof fetch;
+  fetchMock.mockImplementation(async (path, init) => {
+    if (init?.method === 'PUT') await answer.promise;
+    return working(path, init);
+  });
+  return answer;
+}
+
+test('text typed while a save runs stays and is shown as unsaved (#431)', async () => {
+  const api = fakeApi();
+  const answer = holdSave();
+  openAt(`/book-report/${THIS_WEEK}`);
+  const field = await editor();
+  fireEvent.change(screen.getByLabelText('Book title'), { target: { value: ' Human Acts ' } });
+  fireEvent.change(field, { target: { value: 'First.' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await screen.findByLabelText('Saving');
+  fireEvent.change(field, { target: { value: 'First. Second.' } });
+  answer.open();
+  expect(await screen.findByText('Saved')).toBeInTheDocument();
+  expect(field).toHaveValue('First. Second.');
+  expect(screen.getByLabelText('Book title')).toHaveValue('Human Acts');
+  expect(screen.getByText(/^Unsaved changes/)).toBeInTheDocument();
+  expect(api.reports.get(THIS_WEEK)?.body).toBe('First.');
+});
+
+test('a save that ends after the page was left leaves no stored text behind (#431)', async () => {
+  const api = fakeApi();
+  const answer = holdSave();
+  openAt(`/book-report/${THIS_WEEK}`);
+  fireEvent.change(await editor(), { target: { value: 'Report' } });
+  fireEvent.change(screen.getByLabelText('Book title'), { target: { value: 'Title' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await screen.findByLabelText('Saving');
+  fireEvent.click(screen.getByRole('link', { name: 'Previous week' }));
+  expect(localStorage.getItem(`journal-draft:report:${THIS_WEEK}`)).not.toBeNull();
+  answer.open();
+  await waitFor(() => expect(api.reports.has(THIS_WEEK)).toBe(true));
+  await waitFor(() => expect(localStorage.getItem(`journal-draft:report:${THIS_WEEK}`)).toBeNull());
 });
