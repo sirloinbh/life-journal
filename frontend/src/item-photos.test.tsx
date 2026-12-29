@@ -17,9 +17,11 @@ afterEach(() => {
 const item = { id: 5, title: '샤또 마고' } as Item;
 
 type Photo = { id: number; contentType: string; sizeBytes: number };
+const createdAt = '2026-10-31T03:00:00.000Z';
+const VERSION = `v=${Date.parse(createdAt)}`;
 
 function fakeApi(initial: Photo[], enabled = true) {
-  let photos = [...initial];
+  let photos = initial.map((photo) => ({ ...photo, createdAt }));
   const calls: { path: string; method: string; type?: string | undefined }[] = [];
   vi.stubGlobal(
     'fetch',
@@ -30,7 +32,12 @@ function fakeApi(initial: Photo[], enabled = true) {
         return Promise.resolve(json({ photos, enabled }));
       }
       if (path === '/api/items/5/photos' && method === 'POST') {
-        const photo = { id: photos.length + 10, contentType: 'image/jpeg', sizeBytes: 3 };
+        const photo = {
+          id: photos.length + 10,
+          contentType: 'image/jpeg',
+          sizeBytes: 3,
+          createdAt,
+        };
         photos = [...photos, photo];
         return Promise.resolve(json(photo, 201));
       }
@@ -69,13 +76,13 @@ test('the photos of an item are shown as thumbnails and one opens large', async 
   const list = await screen.findByRole('list', { name: 'Photos of 샤또 마고' });
   const images = within(list).getAllByRole('img');
   expect(images.map((image) => image.getAttribute('src'))).toEqual([
-    '/api/items/5/photos/1?size=thumb',
-    '/api/items/5/photos/2?size=thumb',
+    `/api/items/5/photos/1?size=thumb&${VERSION}`,
+    `/api/items/5/photos/2?size=thumb&${VERSION}`,
   ]);
   fireEvent.click(screen.getByRole('button', { name: 'View photo 2 large' }));
   expect(screen.getByRole('img', { name: '샤또 마고, large' })).toHaveAttribute(
     'src',
-    '/api/items/5/photos/2',
+    `/api/items/5/photos/2?${VERSION}`,
   );
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
   expect(screen.queryByRole('img', { name: '샤또 마고, large' })).toBeNull();

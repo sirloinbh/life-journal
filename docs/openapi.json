@@ -1127,7 +1127,7 @@
         }
       },
       "get": {
-        "summary": "Get the picture of one photo of the item (private cache for a day); size=thumb gets the small picture, or the original when the photo has none",
+        "summary": "Get the picture of one photo of the item (private cache: a day, or a year when v names the version); size=thumb gets the small picture, or the original when the photo has none",
         "parameters": [
           {
             "name": "id",
@@ -1154,6 +1154,15 @@
             "schema": {
               "type": "string",
               "const": "thumb"
+            }
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,16}$"
             }
           }
         ],
