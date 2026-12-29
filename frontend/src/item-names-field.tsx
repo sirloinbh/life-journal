@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Badge } from './components/ui/badge';
 import { Button } from './components/ui/button';
@@ -20,6 +20,7 @@ export function ItemNamesField({
   noun,
   initial,
   suggestions,
+  onNamesChange,
 }: {
   id: string;
   /** The field label, e.g. `Tags (optional)`. */
@@ -29,10 +30,13 @@ export function ItemNamesField({
   noun: string;
   initial: readonly string[];
   suggestions: readonly string[];
+  /** Called once the hidden fields hold the new names: they send no change event of their own. */
+  onNamesChange?: () => void;
 }) {
   const [names, setNames] = useState<string[]>([...initial]);
   const [draft, setDraft] = useState('');
   const field = useRef<HTMLInputElement>(null);
+  useEffect(() => onNamesChange?.(), [names, draft, onNamesChange]);
   const add = () => {
     setNames((current) => addName(current, draft));
     setDraft('');

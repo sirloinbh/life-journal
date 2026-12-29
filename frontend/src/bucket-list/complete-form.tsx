@@ -2,6 +2,7 @@ import { type FormEvent, useId, useState } from 'react';
 
 import { Notice } from '../components/ui/notice';
 import type { Item } from '../items';
+import { useFormChanges } from '../lib/form-changes';
 import { serviceToday } from '../lib/format';
 import { useNotice } from '../lib/use-notice';
 import { Field, FormButtons } from './form-parts';
@@ -17,6 +18,7 @@ export function CompleteForm({
   save: SaveItem;
 }) {
   const id = useId();
+  const { form } = useFormChanges();
   const { notice, error } = useNotice();
   const [today] = useState(serviceToday);
 
@@ -31,7 +33,12 @@ export function CompleteForm({
   };
 
   return (
-    <form noValidate className="flex flex-col gap-4" onSubmit={(event) => void submit(event)}>
+    <form
+      {...form}
+      noValidate
+      className="flex flex-col gap-4"
+      onSubmit={(event) => void submit(event)}
+    >
       <Field id={id} label="Completed date" name="completedDate" type="date" defaultValue={today} />
       <Notice notice={notice} />
       <FormButtons pending={pending} submitLabel="Mark as done" />
