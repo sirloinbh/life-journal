@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util';
+
 import { type Request, type Response, Router } from 'express';
 import type { Pool, PoolClient } from 'pg';
 import { z } from 'zod/v4';
@@ -231,7 +233,9 @@ export function createEssaysRouter(pool: Pool, today: () => string) {
       );
       const row = rows[0];
       if (!row) throw notFound();
-      await audit(req, res, client).write('update', summaryOf(previous), summaryOf(row));
+      // An autosave that changed only the text would store the same facts twice (#438): the history keeps no text.
+      const [was, is] = [summaryOf(previous), summaryOf(row)];
+      if (!isDeepStrictEqual(was, is)) await audit(req, res, client).write('update', was, is);
       return row;
     });
     res.json(updated);
