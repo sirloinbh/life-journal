@@ -14,7 +14,7 @@ const MAX_PAGE_SIZE = 500;
  */
 export const allItemsKey = apiKey('/api/items', 'every page');
 /** Every table address: a change on the bucket list marks them stale, so the table asks again when it opens. */
-export const tablePagesKey = apiKey('/api/items', 'pages');
+const tablePagesKey = apiKey('/api/items', 'pages');
 /** The reading items the book report offers. */
 export const readingItemsKey = apiKey('/api/items', 'reading');
 /**
