@@ -33,6 +33,7 @@ import {
   TwelveWeeks,
   Week,
 } from './pages';
+import { ScrollToTop } from './scroll-to-top';
 import { searchContent } from './search-content';
 import { SignInGate } from './sign-in';
 
@@ -179,6 +180,7 @@ export function App({ queryClient }: { queryClient?: QueryClient }) {
   return (
     <QueryClientProvider client={client}>
       <BrowserRouter>
+        <ScrollToTop />
         <SignInGate>
           <DraftGate>
             <FirstRunGuide>
