@@ -16,6 +16,8 @@ type Options<T> = {
   onLeave?: (value: T) => void;
   /** Quiet time after the last change before saving, in milliseconds. */
   delay?: number;
+  /** While true nothing is sent, neither by the timer nor by `flush`. */
+  paused?: boolean;
   /** Compares two values; the default compares their JSON. */
   equal?: (a: T, b: T) => boolean;
 };
@@ -34,6 +36,7 @@ export function useAutosave<T>({
   onError,
   onLeave,
   delay = 3000,
+  paused = false,
   equal = sameJson,
 }: Options<T>) {
   const dirty = !equal(value, saved);
@@ -42,13 +45,13 @@ export function useAutosave<T>({
   const [failedFor, setFailedFor] = useState<{ value: T } | null>(null);
   const failed = failedFor !== null && equal(failedFor.value, value);
   // The latest values, read by the timer and by the cleanup, so neither needs the effect to restart for them.
-  const latest = useRef({ value, dirty, save, onError, onLeave, saving });
-  latest.current = { value, dirty, save, onError, onLeave, saving };
+  const latest = useRef({ value, dirty, save, onError, onLeave, saving, paused });
+  latest.current = { value, dirty, save, onError, onLeave, saving, paused };
 
   // `equal` is read through the ref in `run`; it only decides `failed` here, during render.
   const run = useCallback(async () => {
     const current = latest.current;
-    if (!current.dirty || current.saving) return;
+    if (!current.dirty || current.saving || current.paused) return;
     latest.current = { ...current, saving: true };
     setSaving(true);
     try {
@@ -64,10 +67,10 @@ export function useAutosave<T>({
 
   useEffect(() => {
     // A failed try is not repeated every few seconds on its own; the next change starts the timer again.
-    if (!dirty || saving || failed) return undefined;
+    if (!dirty || saving || failed || paused) return undefined;
     const timer = setTimeout(() => void run(), delay);
     return () => clearTimeout(timer);
-  }, [dirty, value, saving, failed, delay, run]);
+  }, [dirty, value, saving, failed, paused, delay, run]);
 
   useEffect(
     () => () => {

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useId, useRef, useState } from 'react';
+import { type FormEvent, useId, useRef } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 
 import {
@@ -23,7 +23,9 @@ import { formatDate, serviceToday } from './lib/format';
 import { NextIcon, PreviousIcon } from './lib/icons';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
 import { useNotice } from './lib/use-notice';
+import { useSyncedDraft } from './lib/use-synced-draft';
 import { LoadFailed } from './load-failed';
+import { NewerVersion } from './newer-version';
 import { ReportStreak } from './report-weeks';
 import { useSettledError } from './settled-error';
 import { isDate, shiftWeeks, weekStartOf } from './week-dates';
@@ -67,6 +69,16 @@ function WeekNav({ week, thisWeek, path }: { week: string; thisWeek: string; pat
   );
 }
 
+type Draft = { title: string; text: string; item: number | null };
+const draftOf = (report: Report | null): Draft => ({
+  title: report?.bookTitle ?? '',
+  text: report?.body ?? '',
+  item: report?.itemId ?? null,
+});
+// The server trims both texts, so spaces around them are not a change.
+const same = (a: Draft, b: Draft) =>
+  a.title.trim() === b.title.trim() && a.text.trim() === b.text.trim() && a.item === b.item;
+
 function Editor({ week, report }: { week: string; report: Report | null }) {
   const client = useQueryClient();
   const itemFieldId = useId();
@@ -74,9 +86,14 @@ function Editor({ week, report }: { week: string; report: Report | null }) {
   const textId = useId();
   // After a delete the Delete button is gone, so the dialog returns the focus to the text field.
   const field = useRef<HTMLTextAreaElement>(null);
-  const [title, setTitle] = useState(report?.bookTitle ?? '');
-  const [text, setText] = useState(report?.body ?? '');
-  const [item, setItem] = useState<number | null>(report?.itemId ?? null);
+  // The cache shows an old copy first and the refetched report later: the draft follows it (#432).
+  const { draft, setDraft, base, newer, confirm, takeNewer, keepDraft } = useSyncedDraft<Draft>({
+    incoming: draftOf(report),
+    version: report?.updatedAt ?? null,
+    equal: same,
+  });
+  const { title, text, item } = draft;
+  const change = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }));
   const { notice, status, error, clear } = useNotice();
   const reading = useApiQuery<ReadingItems>(
     apiKey('/api/items', 'reading'),
@@ -92,32 +109,29 @@ function Editor({ week, report }: { week: string; report: Report | null }) {
     () => ({ path: `/api/book-reports/${week}`, method: 'DELETE' }),
     { invalidate: [allReportsKey] },
   );
-  const changed =
-    text.trim() !== (report?.body ?? '') ||
-    title.trim() !== (report?.bookTitle ?? '') ||
-    item !== (report?.itemId ?? null);
+  const changed = !same(draft, base.value);
 
   // Picking a reading item fills the title; the title can still be edited after.
   const pick = (value: string) => {
     if (value === '') {
-      setItem(null);
+      change({ item: null });
       return;
     }
     const chosen = readingItems.find((candidate) => candidate.id === Number(value));
     if (!chosen) return;
-    setItem(chosen.id);
-    setTitle(chosen.title);
+    change({ item: chosen.id, title: chosen.title });
   };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (save.isPending) return;
+    if (save.isPending || newer) return;
     clear();
     try {
       const result = await save.mutateAsync({ itemId: item, bookTitle: title, body: text });
-      setTitle(result.bookTitle);
-      setText(result.body);
-      setItem(result.itemId);
+      // A read that started before this save would bring the old text back.
+      await client.cancelQueries({ queryKey: reportKey(week) });
+      setDraft(draftOf(result));
+      confirm(draftOf(result), result.updatedAt);
       client.setQueryData(reportKey(week), result);
       status('Saved');
     } catch (cause) {
@@ -136,15 +150,18 @@ function Editor({ week, report }: { week: string; report: Report | null }) {
         return;
       }
     }
-    setTitle('');
-    setText('');
-    setItem(null);
+    await client.cancelQueries({ queryKey: reportKey(week) });
+    setDraft(draftOf(null));
+    confirm(draftOf(null), null);
     client.setQueryData(reportKey(week), null);
     status('Deleted');
   };
 
   return (
     <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-3">
+      {newer && !save.isPending ? (
+        <NewerVersion what="report" onTake={takeNewer} onKeep={keepDraft} />
+      ) : null}
       <div className="flex flex-col gap-1">
         <Label htmlFor={itemFieldId}>Reading item (optional)</Label>
         <NativeSelect
@@ -175,7 +192,7 @@ function Editor({ week, report }: { week: string; report: Report | null }) {
           id={titleId}
           value={title}
           maxLength={MAX_TITLE_LENGTH}
-          onChange={(event) => setTitle(event.target.value)}
+          onChange={(event) => change({ title: event.target.value })}
         />
       </div>
       <Label htmlFor={textId}>Report for the week of {formatDate(week)}</Label>
@@ -185,11 +202,15 @@ function Editor({ week, report }: { week: string; report: Report | null }) {
         rows={14}
         limit={MAX_LENGTH}
         value={text}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => change({ text: event.target.value })}
         className="min-h-64"
       />
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" disabled={save.isPending} aria-busy={save.isPending || undefined}>
+        <Button
+          type="submit"
+          disabled={save.isPending || newer !== null}
+          aria-busy={save.isPending || undefined}
+        >
           {save.isPending ? <Spinner size="sm" label="Saving" /> : null}
           Save
         </Button>

@@ -1,8 +1,9 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeAll, expect, test, vi } from 'vitest';
 
-import { allowSelect, json, openAt } from './test/app';
+import { allowSelect, gate, json, openAt } from './test/app';
 import { at } from './test/at';
+import { dialogClosed, openDialog } from './test/dialog';
 
 type Essay = {
   id: number;
@@ -11,6 +12,7 @@ type Essay = {
   writtenDate: string;
   status: 'draft' | 'done';
   tags: string[];
+  updatedAt?: string;
 };
 
 const TODAY = '2026-11-26';
@@ -22,6 +24,7 @@ function fakeApi(initial: Essay[] = []) {
   const essays = new Map(initial.map((essay) => [essay.id, essay]));
   const calls: { method: string; path: string; body?: Record<string, unknown> | undefined }[] = [];
   let nextId = 100;
+  let version = 0;
   const words = (body: string) => (body.trim() ? body.trim().split(/\s+/).length : 0);
   vi.stubGlobal(
     'fetch',
@@ -68,7 +71,8 @@ function fakeApi(initial: Essay[] = []) {
       const found = one ? essays.get(Number(one[1])) : undefined;
       if (!found) return Promise.resolve(json({ error: 'Essay not found' }, 404));
       if (method === 'PATCH') {
-        const updated = { ...found, ...body };
+        version += 1;
+        const updated = { ...found, ...body, updatedAt: `v${version}` };
         essays.set(found.id, updated);
         return Promise.resolve(json(updated));
       }
@@ -282,4 +286,106 @@ test('a failed save keeps the text, says so, and asks before leaving', async () 
   );
   await waitFor(() => expect(window.location.pathname).toBe('/essays'));
   expect(api.essays.get(2)?.body).toBe('');
+});
+
+// #432: the cache shows an old copy first, and the server's newer essay arrives while the editor is open.
+const ESSAY_KEY = ['/api/essays', 'one', 1];
+async function openFromCache() {
+  const api = fakeApi([{ ...walking, body: 'Newer text', updatedAt: 'newer' }]);
+  const answer = gate();
+  const fetchMock = vi.mocked(fetch);
+  const working = fetchMock.getMockImplementation() as typeof fetch;
+  fetchMock.mockImplementation(async (path, init) => {
+    if (path === '/api/essays/1' && (init?.method ?? 'GET') === 'GET') await answer.promise;
+    return working(path, init);
+  });
+  const client = openAt('/essays');
+  client.setQueryData(ESSAY_KEY, { ...walking, body: 'Old text', updatedAt: 'old' });
+  fireEvent.click(await screen.findByRole('link', { name: /On walking/ }));
+  const text = await screen.findByLabelText(/^Text/);
+  expect(text).toHaveValue('Old text');
+  return { api, answer, text };
+}
+const patches = (api: ReturnType<typeof fakeApi>) =>
+  api.calls.filter((call) => call.method === 'PATCH');
+
+test('an editor opened from the cache shows the newer text once it arrives (#432)', async () => {
+  const { api, answer, text } = await openFromCache();
+  answer.open();
+  await waitFor(() => expect(text).toHaveValue('Newer text'));
+  expect(screen.queryByText(/changed somewhere else/)).toBeNull();
+  expect(patches(api)).toEqual([]);
+});
+
+test('typed text and a newer essay are both kept until the person chooses (#432)', async () => {
+  const { api, answer, text } = await openFromCache();
+  fireEvent.change(text, { target: { value: 'Old text and mine' } });
+  answer.open();
+  expect(await screen.findByText(/changed somewhere else/)).toBeInTheDocument();
+  expect(text).toHaveValue('Old text and mine');
+  expect(screen.getByRole('button', { name: 'Save now' })).toBeDisabled();
+
+  // Leaving sends nothing; the typed text and the question are there again on the next visit.
+  fireEvent.click(screen.getByRole('link', { name: 'All essays' }));
+  fireEvent.click(await screen.findByRole('link', { name: /On walking/ }));
+  const again = await screen.findByLabelText(/^Text/);
+  expect(again).toHaveValue('Old text and mine');
+  expect(screen.getByText(/changed somewhere else/)).toBeInTheDocument();
+  expect(patches(api)).toEqual([]);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Keep my text' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save now' }));
+  await waitFor(() => expect(api.essays.get(1)?.body).toBe('Old text and mine'));
+  expect(screen.queryByText(/changed somewhere else/)).toBeNull();
+});
+
+test('loading the newer essay drops the typed text and saves nothing (#432)', async () => {
+  const { api, answer, text } = await openFromCache();
+  fireEvent.change(text, { target: { value: 'Mine' } });
+  answer.open();
+  fireEvent.click(await screen.findByRole('button', { name: 'Load the newer text' }));
+  expect(text).toHaveValue('Newer text');
+  expect(screen.queryByText(/changed somewhere else/)).toBeNull();
+  fireEvent.click(screen.getByRole('link', { name: 'All essays' }));
+  await screen.findByRole('list', { name: 'Essays' });
+  expect(patches(api)).toEqual([]);
+});
+
+test('after a restore an essay opens with the restored text, never the earlier copy (#432)', async () => {
+  const api = fakeApi([{ ...walking, body: 'Before the restore', updatedAt: 'before' }]);
+  const fetchMock = vi.mocked(fetch);
+  const working = fetchMock.getMockImplementation() as typeof fetch;
+  fetchMock.mockImplementation((path, init) => {
+    if (path !== '/api/restore') return working(path, init);
+    api.essays.set(1, { ...walking, body: 'Restored text', updatedAt: 'restored' });
+    return Promise.resolve(
+      json({
+        restored: { items: 0, item_quotes: 0, item_logs: 0, learned_terms: 0, audit_log: 0 },
+      }),
+    );
+  });
+  const client = openAt('/essays/1', { staleTime: 30_000 });
+  expect(await screen.findByLabelText(/^Text/)).toHaveValue('Before the restore');
+  fireEvent.click(at(screen.getAllByRole('link', { name: 'Settings' }), 0));
+  localStorage.setItem('journal-draft:essay:1', JSON.stringify({ value: walking, base: {} }));
+  const file = {
+    format: 'life-journal-export',
+    version: 1,
+    exportedAt: '2026-11-26T09:05:01.123+09:00',
+    tables: { items: [], learned_terms: [] },
+  };
+  fireEvent.change(await screen.findByLabelText('Export file (JSON)'), {
+    target: { files: [new File([JSON.stringify(file)], 'export.json')] },
+  });
+  await screen.findByRole('button', { name: 'Restore from this file' });
+  const dialog = await openDialog('Restore from this file');
+  fireEvent.click(dialog.getByRole('button', { name: 'Replace all records' }));
+  await dialogClosed();
+  await waitFor(() => expect(client.getQueryData(ESSAY_KEY)).toBeUndefined());
+  expect(localStorage.getItem('journal-draft:essay:1')).toBeNull();
+
+  fireEvent.click(at(screen.getAllByRole('link', { name: 'Essays' }), 0));
+  fireEvent.click(await screen.findByRole('link', { name: /On walking/ }));
+  // The first text the editor shows is the restored one.
+  expect(await screen.findByLabelText(/^Text/)).toHaveValue('Restored text');
 });

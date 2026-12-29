@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useId, useLayoutEffect, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { AutosaveIndicator } from './components/inline-edit/autosave-indicator';
@@ -30,11 +30,14 @@ import { RequestError, requestJson } from './lib/api';
 import { deleteWithUndo, pendingKey, usePendingDeletes } from './lib/delete-with-undo';
 import { formatDate } from './lib/format';
 import { CloseIcon } from './lib/icons';
+import { readDraft, removeDraft, writeDraft } from './lib/local-draft';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
 import { useAutosave } from './lib/use-autosave';
 import { useNotice } from './lib/use-notice';
+import { useSyncedDraft } from './lib/use-synced-draft';
 import { LoadFailed } from './load-failed';
 import { applyFormat, type Format } from './markdown-format';
+import { NewerVersion } from './newer-version';
 import { useSettledError } from './settled-error';
 
 // #239: essays. The list at /essays and the editor at /essays/<id>. The editor saves a draft by itself a few
@@ -49,7 +52,7 @@ type Summary = {
   tags: string[];
   wordCount: number;
 };
-type Essay = Omit<Summary, 'wordCount'> & { body: string };
+type Essay = Omit<Summary, 'wordCount'> & { body: string; updatedAt: string };
 type EssayPage = { essays: Summary[]; nextOffset: number | null; total: number };
 
 const MAX_TITLE_LENGTH = 200;
@@ -378,8 +381,20 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
   const navigate = useNavigate();
   const ids = { title: useId(), date: useId(), text: useId() };
   const field = useRef<HTMLTextAreaElement>(null);
-  const [draft, setDraft] = useState<Draft>(() => draftOf(essay));
-  const [saved, setSaved] = useState<Draft>(() => draftOf(essay));
+  const storageKey = `essay:${essay.id}`;
+  const [restored] = useState(() => readDraft<Draft>(storageKey));
+  // The cache shows an old copy first and the refetched essay later: the draft follows it (#432).
+  const { draft, setDraft, base, newer, confirm, takeNewer, keepDraft } = useSyncedDraft<Draft>({
+    incoming: draftOf(essay),
+    version: essay.updatedAt,
+    equal: same,
+    restored,
+  });
+  // While the person has not chosen between two versions, nothing is sent; the typed text waits in this browser.
+  useEffect(() => {
+    if (newer) writeDraft(storageKey, { value: draft, base });
+    else removeDraft(storageKey);
+  }, [storageKey, newer, draft, base]);
   const [mode, setMode] = useState<'write' | 'preview'>('write');
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   // The selection to restore after a formatting button changed the text (the textarea re-renders with the new value).
@@ -403,8 +418,10 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
   // Sends the draft; only what was sent counts as saved: text typed while the request ran stays unsaved.
   const persist = async (input: Draft) => {
     const result = await save.mutateAsync(input);
+    // A read that started before this save would bring the old text back.
+    await client.cancelQueries({ queryKey: essayKey(essay.id) });
     client.setQueryData(essayKey(essay.id), result);
-    setSaved({ ...input, title: result.title });
+    confirm({ ...input, title: result.title }, result.updatedAt);
     setSavedAt(new Date());
     setDraft((current) =>
       current.title.trim() === input.title.trim() ? { ...current, title: result.title } : current,
@@ -414,14 +431,16 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
   // The autosave (#329): a few seconds after the last change, never while another save runs.
   const { status, dirty, flush } = useAutosave({
     value: draft,
-    saved,
+    saved: base.value,
     equal: same,
     save: persist,
     onError: error,
     delay: AUTOSAVE_MS,
+    paused: newer !== null,
     // Leaving the page keeps what was typed: the unsaved draft goes out when the editor closes.
     onLeave: (last) => {
-      if (discarded.current) return;
+      // With two versions waiting for a choice, sending one would overwrite the other silently.
+      if (discarded.current || newer) return;
       // The cache shows the typed text at once if the essay is opened again before the answer comes.
       client.setQueryData(essayKey(essay.id), { ...essay, ...last });
       void requestJson(`/api/essays/${essay.id}`, {
@@ -499,6 +518,9 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
               : 'No changes yet'}
         </span>
       </div>
+      {newer && status !== 'saving' ? (
+        <NewerVersion what="essay" onTake={takeNewer} onKeep={keepDraft} />
+      ) : null}
       <div className="flex flex-col gap-2">
         <Label htmlFor={ids.title}>Title</Label>
         <Input
@@ -593,7 +615,7 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="submit"
-          disabled={!dirty || save.isPending}
+          disabled={!dirty || save.isPending || newer !== null}
           aria-busy={save.isPending || undefined}
         >
           {save.isPending ? <Spinner size="sm" label="Saving" /> : null}
