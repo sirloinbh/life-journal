@@ -114,3 +114,21 @@ test('closing with unsent changes hands them to onLeave, closing with none does 
   second.unmount();
   expect(onLeave).toHaveBeenCalledExactlyOnceWith('ab');
 });
+
+test('while paused neither the timer nor flush sends, and the timer starts again after it', async () => {
+  const save = vi.fn(() => Promise.resolve());
+  const { result, rerender } = renderHook(
+    ({ paused }) => useAutosave({ value: 'ab', saved: 'a', save, delay: 3000, paused }),
+    { initialProps: { paused: true } },
+  );
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(10_000);
+    await result.current.flush();
+  });
+  expect(save).not.toHaveBeenCalled();
+  rerender({ paused: false });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(3000);
+  });
+  expect(save).toHaveBeenCalledExactlyOnceWith('ab');
+});

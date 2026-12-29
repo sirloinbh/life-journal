@@ -8,6 +8,7 @@ import { Input } from './components/ui/input';
 import { Label } from './components/ui/label';
 import { Notice } from './components/ui/notice';
 import { requestJson } from './lib/api';
+import { removeAllDrafts } from './lib/local-draft';
 import { errorText, useNotice } from './lib/use-notice';
 import {
   describeCounts,
@@ -58,6 +59,10 @@ export function RestoreRecords() {
         body: chosen.summary.body,
         timeoutMs: 120_000,
       });
+      // Every page now starts from the restored records: cached copies and unsent drafts of the old ones are dropped,
+      // so no editor can open with them and save them back (#432). What this page itself shows is refetched below.
+      removeAllDrafts();
+      queryClient.removeQueries({ type: 'inactive' });
       const counts = describeCounts({
         items: restored.items,
         quotes: restored.item_quotes,
@@ -69,7 +74,6 @@ export function RestoreRecords() {
       status(`Restored ${counts} from ${chosen.name}.`);
       setChosen(null);
       if (input.current) input.current.value = '';
-      // Every list on every page now shows the restored records.
       await queryClient.invalidateQueries();
     } catch (cause) {
       error(errorText(cause));

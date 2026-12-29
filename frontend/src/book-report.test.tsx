@@ -177,3 +177,32 @@ test('deleting a report asks first and clears the editor', async () => {
   expect(api.reports.size).toBe(0);
   expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
 });
+
+// #432: another device saved a newer report while this page still shows its earlier copy.
+async function reportChangedElsewhere(typed?: string) {
+  const api = fakeApi({ [THIS_WEEK]: 'Old report' });
+  const client = openAt(`/book-report/${THIS_WEEK}`);
+  const field = await editor();
+  if (typed) fireEvent.change(field, { target: { value: typed } });
+  const old = api.reports.get(THIS_WEEK) as Report;
+  api.reports.set(THIS_WEEK, { ...old, body: 'Newer report', updatedAt: '2026-11-10T01:00:00Z' });
+  await client.invalidateQueries();
+  return { api, field };
+}
+
+test('an untouched report shows the newer text once it arrives (#432)', async () => {
+  const { field } = await reportChangedElsewhere();
+  await waitFor(() => expect(field).toHaveValue('Newer report'));
+  expect(screen.queryByText('Unsaved changes')).toBeNull();
+});
+
+test('a typed report and a newer one are both kept until the person chooses (#432)', async () => {
+  const { api, field } = await reportChangedElsewhere('Mine');
+  expect(await screen.findByText(/changed somewhere else/)).toBeInTheDocument();
+  expect(field).toHaveValue('Mine');
+  expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Keep my text' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByText('Saved')).toBeInTheDocument();
+  expect(api.reports.get(THIS_WEEK)?.body).toBe('Mine');
+});
