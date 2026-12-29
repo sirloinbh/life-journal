@@ -85,11 +85,6 @@ export function WeekHeatmap({
   );
 }
 
-const excerpt = (body: string) => {
-  const line = body.trim().split('\n', 1)[0] ?? '';
-  return line.length > 120 ? `${line.slice(0, 120)}…` : line;
-};
-
 /** The reports of the shown weeks as a vertical timeline, newest first. */
 export function ReportTimeline({
   reports,
@@ -139,7 +134,7 @@ export function ReportTimeline({
             time={formatDate(report.weekStart)}
             dateTime={report.weekStart}
           >
-            <span className="wrap-anywhere">{excerpt(report.body)}</span>
+            <span className="wrap-anywhere">{report.excerpt}</span>
           </TimelineItem>
         ))}
       </Timeline>

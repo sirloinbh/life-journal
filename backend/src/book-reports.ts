@@ -16,6 +16,16 @@ const MAX_RANGE_ROWS = 500;
 const COLUMNS = `week_start AS "weekStart", item_id AS "itemId", book_title AS "bookTitle", body,
   created_at AS "createdAt", updated_at AS "updatedAt"`;
 
+// #436: the list goes to the start page and is asked again after each save, so it carries no full text: only the first
+// line, cut at 120 characters, and the length of the text without the white space around it.
+const EXCERPT_LENGTH = 120;
+const SUMMARIES = `SELECT week_start AS "weekStart", item_id AS "itemId", book_title AS "bookTitle",
+    CASE WHEN char_length(line) > ${EXCERPT_LENGTH} THEN left(line, ${EXCERPT_LENGTH}) || '…' ELSE line END AS excerpt,
+    char_length(trimmed) AS "textLength"
+  FROM book_reports
+  CROSS JOIN LATERAL (SELECT btrim(body, E' \\t\\r\\n') AS trimmed) AS whole
+  CROSS JOIN LATERAL (SELECT split_part(trimmed, E'\\n', 1) AS line) AS first_line`;
+
 const isRealDate = (value: string) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value < '0001-01-01') return false;
   const date = new Date(`${value}T00:00:00Z`);
@@ -100,11 +110,11 @@ const notFound = () => new HttpError(404, 'Book report not found');
 export function createBookReportsRouter(pool: Pool, today: () => string) {
   const router = Router();
 
-  // Newest week first, in a date range (both ends included); a missing end leaves that side open.
+  // Newest week first, in a date range (both ends included); a missing end leaves that side open. Summaries only (#436).
   router.get('/', async (req, res) => {
     const { from, to } = reportListQuery.parse(req.query);
     const { rows } = await pool.query(
-      `SELECT ${COLUMNS} FROM book_reports
+      `${SUMMARIES}
        WHERE ($1::date IS NULL OR week_start >= $1) AND ($2::date IS NULL OR week_start <= $2)
        ORDER BY week_start DESC LIMIT ${MAX_RANGE_ROWS}`,
       [from ?? null, to ?? null],

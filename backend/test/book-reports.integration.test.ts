@@ -50,6 +50,11 @@ type Report = {
   updatedAt: string;
 };
 
+type Summary = Pick<Report, 'weekStart' | 'itemId' | 'bookTitle'> & {
+  excerpt: string;
+  textLength: number;
+};
+
 test(
   'each week keeps its own report, saving twice updates it, and deleting an item keeps the report',
   { skip: !url },
@@ -129,6 +134,43 @@ test(
           (ranged.data['reports'] as Report[]).map(({ weekStart }) => weekStart),
           ['2026-11-15'],
         );
+
+        // The list holds a summary, never the full text (#436).
+        assert.deepEqual(all.data['reports'], [
+          {
+            weekStart: THIS_WEEK,
+            itemId: null,
+            bookTitle: 'Human Acts',
+            excerpt: 'Edited.',
+            textLength: 7,
+          },
+          {
+            weekStart: '2026-11-15',
+            itemId: defined(reading).id,
+            bookTitle: 'Human Acts',
+            excerpt: 'Last week.',
+            textLength: 10,
+          },
+        ]);
+        const summaryOf = async (body: string) => {
+          assert.equal((await put('2026-11-08', { bookTitle: 'x', body })).status, 201);
+          const { data } = await call('/api/book-reports?from=2026-11-08&to=2026-11-08');
+          await call('/api/book-reports/2026-11-08', { method: 'DELETE' });
+          const { excerpt, textLength } = defined((data['reports'] as Summary[])[0]);
+          return { excerpt, textLength };
+        };
+        assert.deepEqual(await summaryOf('가'.repeat(120)), {
+          excerpt: '가'.repeat(120),
+          textLength: 120,
+        });
+        assert.deepEqual(await summaryOf(`${'a'.repeat(121)}\nSecond line`), {
+          excerpt: `${'a'.repeat(120)}…`,
+          textLength: 133,
+        });
+        assert.deepEqual(await summaryOf('First line\nSecond line'), {
+          excerpt: 'First line',
+          textLength: 22,
+        });
 
         // Deleting the item keeps the report and its title; the link is cleared.
         await pool.query('DELETE FROM items WHERE id = $1', [defined(reading).id]);
