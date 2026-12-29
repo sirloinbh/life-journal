@@ -374,7 +374,9 @@ const draftOf = (essay: Essay): Draft => ({
   status: essay.status,
   tags: essay.tags,
 });
-const same = (a: Draft, b: Draft) => JSON.stringify(a) === JSON.stringify(b);
+// The server trims the title, so spaces around it are not a change.
+const comparable = (draft: Draft) => JSON.stringify({ ...draft, title: draft.title.trim() });
+const same = (a: Draft, b: Draft) => comparable(a) === comparable(b);
 
 function Editor({ essay, path }: { essay: Essay; path: string }) {
   const client = useQueryClient();
@@ -390,11 +392,14 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
     equal: same,
     restored,
   });
-  // While the person has not chosen between two versions, nothing is sent; the typed text waits in this browser.
+  // Set when the person chose to leave after a failed save: the unsent text is dropped on purpose.
+  const discarded = useRef(false);
+  // Text the server has not confirmed is kept in this browser too, so a failed save or a closed tab never costs it (#430).
+  const unsent = !same(draft, base.value);
   useEffect(() => {
-    if (newer) writeDraft(storageKey, { value: draft, base });
+    if (unsent) writeDraft(storageKey, { value: draft, base });
     else removeDraft(storageKey);
-  }, [storageKey, newer, draft, base]);
+  }, [storageKey, unsent, draft, base]);
   const [mode, setMode] = useState<'write' | 'preview'>('write');
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   // The selection to restore after a formatting button changed the text (the textarea re-renders with the new value).
@@ -412,8 +417,6 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
     () => ({ path: `/api/essays/${essay.id}`, method: 'DELETE' }),
     { invalidate: [listKey, tagsKey] },
   );
-  // Set when the person chose to leave after a failed save: the unsent text is dropped on purpose.
-  const discarded = useRef(false);
 
   // Sends the draft; only what was sent counts as saved: text typed while the request ran stays unsaved.
   const persist = async (input: Draft) => {
@@ -429,7 +432,7 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
   };
 
   // The autosave (#329): a few seconds after the last change, never while another save runs.
-  const { status, dirty, flush } = useAutosave({
+  const { status, dirty, flush, flushOrThrow } = useAutosave({
     value: draft,
     saved: base.value,
     equal: same,
@@ -441,12 +444,27 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
     onLeave: (last) => {
       // With two versions waiting for a choice, sending one would overwrite the other silently.
       if (discarded.current || newer) return;
-      // The cache shows the typed text at once if the essay is opened again before the answer comes.
-      client.setQueryData(essayKey(essay.id), { ...essay, ...last });
-      void requestJson(`/api/essays/${essay.id}`, {
+      // Until the server confirms it, the text is only in this browser's draft, which a reopened editor starts from.
+      requestJson<Essay>(`/api/essays/${essay.id}`, {
         method: 'PATCH',
         body: { ...last, title: last.title.trim() },
-      }).then(() => client.invalidateQueries({ queryKey: essaysKey }));
+      }).then(
+        async (result) => {
+          const stored = readDraft<Draft>(storageKey);
+          if (stored && same(stored.value, last)) removeDraft(storageKey);
+          await client.cancelQueries({ queryKey: essayKey(essay.id) });
+          client.setQueryData(essayKey(essay.id), result);
+          return client.invalidateQueries({ queryKey: essaysKey });
+        },
+        (cause: unknown) => {
+          const reason = cause instanceof Error ? cause.message : 'The save failed';
+          toast.error(
+            readDraft(storageKey)
+              ? `"${last.title.trim() || 'Untitled'}" was not saved: ${reason}. Your text is kept in this browser; open the essay to save it.`
+              : `"${last.title.trim() || 'Untitled'}" was not saved: ${reason}`,
+          );
+        },
+      );
     },
   });
 
@@ -471,7 +489,8 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
 
   // A failed save keeps the text and the editor: leaving asks first instead of dropping it silently (#336).
   const failed = status === 'failed';
-  const { guard, dialogProps } = useUnsavedChanges({ dirty: failed, onSave: flush });
+  // The browser's own prompt covers all unsent text: a closing tab cannot wait for the autosave (#430).
+  const { guard, dialogProps } = useUnsavedChanges({ dirty, onSave: flushOrThrow });
   const format = (kind: Format) => {
     const area = field.current;
     if (!area) return;
@@ -634,10 +653,7 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
             onClick={(event) => {
               if (!failed) return;
               event.preventDefault();
-              guard(() => {
-                discarded.current = true;
-                void navigate(path);
-              });
+              guard(() => void navigate(path));
             }}
           >
             All essays
@@ -647,6 +663,11 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
       <Notice notice={notice} />
       <UnsavedChangesDialog
         {...dialogProps}
+        onDiscard={() => {
+          discarded.current = true;
+          removeDraft(storageKey);
+          dialogProps.onDiscard();
+        }}
         title="This essay could not be saved. Leave anyway?"
         discardLabel="Leave without saving"
         saveLabel="Try saving again"

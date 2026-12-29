@@ -30,9 +30,11 @@ export function useSyncedDraft<T>({ incoming, version, equal, restored }: Option
     setSeen(version);
     const arrived = { value: incoming, version };
     const clean = equal(draft, base.value);
+    // The text this editor started from may have been sent when the page was left: its arrival is no news (#430).
+    const own = restored ? equal(incoming, restored.value) : false;
     if (version === base.version) {
       setNewer(null);
-    } else if (clean || equal(incoming, base.value) || equal(incoming, draft)) {
+    } else if (clean || own || equal(incoming, base.value) || equal(incoming, draft)) {
       setBase(arrived);
       setNewer(null);
       if (clean) setDraft(incoming);

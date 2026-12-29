@@ -26,8 +26,9 @@ const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringif
 
 /**
  * Saves a draft a few seconds after the last change (#329). It never starts a second save while one runs: text typed
- * during a save stays unsaved and goes out in the next one. `flush` saves at once (the Save button); the unsent
- * draft goes to `onLeave` when the component unmounts.
+ * during a save stays unsaved and goes out in the next one. `flush` saves at once (the Save button) and never rejects;
+ * `flushOrThrow` rejects when the text could not be saved, for a caller that acts on the result (#430). The unsent draft
+ * goes to `onLeave` when the component unmounts.
  */
 export function useAutosave<T>({
   value,
@@ -49,9 +50,10 @@ export function useAutosave<T>({
   latest.current = { value, dirty, save, onError, onLeave, saving, paused };
 
   // `equal` is read through the ref in `run`; it only decides `failed` here, during render.
-  const run = useCallback(async () => {
+  const flushOrThrow = useCallback(async () => {
     const current = latest.current;
-    if (!current.dirty || current.saving || current.paused) return;
+    if (!current.dirty) return;
+    if (current.saving || current.paused) throw new Error('The text is not saved yet');
     latest.current = { ...current, saving: true };
     setSaving(true);
     try {
@@ -60,10 +62,13 @@ export function useAutosave<T>({
     } catch (cause) {
       setFailedFor({ value: current.value });
       current.onError?.(cause);
+      throw cause;
     } finally {
       setSaving(false);
     }
   }, []);
+  // For the timer and the Save button: the reason of a failure went to `onError` and `status` already.
+  const run = useCallback(() => flushOrThrow().catch(() => undefined), [flushOrThrow]);
 
   useEffect(() => {
     // A failed try is not repeated every few seconds on its own; the next change starts the timer again.
@@ -81,5 +86,5 @@ export function useAutosave<T>({
   );
 
   const status: AutosaveStatus = saving ? 'saving' : failed ? 'failed' : dirty ? 'dirty' : 'saved';
-  return { status, dirty, saving, flush: run };
+  return { status, dirty, saving, flush: run, flushOrThrow };
 }

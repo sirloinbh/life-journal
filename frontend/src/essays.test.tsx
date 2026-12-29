@@ -390,3 +390,99 @@ test('after a restore an essay opens with the restored text, never the earlier c
   // The first text the editor shows is the restored one.
   expect(await screen.findByLabelText(/^Text/)).toHaveValue('Restored text');
 });
+
+// Every PATCH of an essay fails until `up` is called.
+function failSaves() {
+  const fetchMock = vi.mocked(fetch);
+  const working = fetchMock.getMockImplementation() as typeof fetch;
+  let down = true;
+  fetchMock.mockImplementation((path, init) =>
+    down && init?.method === 'PATCH'
+      ? Promise.resolve(json({ error: 'Down' }, 500))
+      : working(path, init),
+  );
+  return { up: () => (down = false) };
+}
+
+test('"Try saving again" keeps the editor and the text when the save fails again (#430)', async () => {
+  const api = fakeApi([rain]);
+  const server = failSaves();
+  openAt('/essays/2');
+  const text = await screen.findByLabelText(/^Text/);
+  fireEvent.change(text, { target: { value: 'Keep me' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save now' }));
+  await screen.findByText('Could not save');
+  fireEvent.click(screen.getByRole('link', { name: 'All essays' }));
+  const dialog = within(await screen.findByRole('dialog'));
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  fireEvent.click(dialog.getByRole('button', { name: 'Try saving again' }));
+  await waitFor(() => expect(console.error).toHaveBeenCalled());
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  expect(window.location.pathname).toBe('/essays/2');
+  expect(text).toHaveValue('Keep me');
+
+  // With the server back, the same button saves and leaves.
+  server.up();
+  fireEvent.click(dialog.getByRole('button', { name: 'Try saving again' }));
+  await waitFor(() => expect(window.location.pathname).toBe('/essays'));
+  expect(api.essays.get(2)?.body).toBe('Keep me');
+  await waitFor(() => expect(localStorage.getItem('journal-draft:essay:2')).toBeNull());
+});
+
+test('a failed save on leaving is reported, and the reopened essay still has the text (#430)', async () => {
+  const api = fakeApi([rain]);
+  const server = failSaves();
+  openAt('/essays/2');
+  fireEvent.change(await screen.findByLabelText(/^Text/), { target: { value: 'Quick note' } });
+  fireEvent.click(screen.getByRole('link', { name: 'All essays' }));
+  expect(await screen.findByText(/"Rain" was not saved: Down/)).toBeInTheDocument();
+  expect(api.essays.get(2)?.body).toBe('');
+
+  server.up();
+  fireEvent.click(await screen.findByRole('link', { name: /Rain/ }));
+  expect(await screen.findByLabelText(/^Text/)).toHaveValue('Quick note');
+  fireEvent.click(screen.getByRole('button', { name: 'Save now' }));
+  await waitFor(() => expect(api.essays.get(2)?.body).toBe('Quick note'));
+  await waitFor(() => expect(localStorage.getItem('journal-draft:essay:2')).toBeNull());
+});
+
+test('typing on while the save from leaving is still running asks nothing (#430)', async () => {
+  const api = fakeApi([rain]);
+  const answer = gate();
+  const fetchMock = vi.mocked(fetch);
+  const working = fetchMock.getMockImplementation() as typeof fetch;
+  fetchMock.mockImplementation(async (path, init) => {
+    if (init?.method === 'PATCH') await answer.promise;
+    return working(path, init);
+  });
+  openAt('/essays/2');
+  fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'Rain ' } });
+  fireEvent.change(screen.getByLabelText(/^Text/), { target: { value: 'One.' } });
+  fireEvent.click(screen.getByRole('link', { name: 'All essays' }));
+  fireEvent.click(await screen.findByRole('link', { name: /Rain/ }));
+  const text = await screen.findByLabelText(/^Text/);
+  expect(text).toHaveValue('One.');
+  fireEvent.change(text, { target: { value: 'One. Two.' } });
+  answer.open();
+  await waitFor(() => expect(api.essays.get(2)?.body).toBe('One.'));
+  await waitFor(() =>
+    expect(localStorage.getItem('journal-draft:essay:2')).toContain('"version":"v1"'),
+  );
+  expect(text).toHaveValue('One. Two.');
+  expect(screen.queryByText(/changed somewhere else/)).toBeNull();
+});
+
+test('closing the tab with unsent text asks first, and a reload still has the text (#430)', async () => {
+  fakeApi([rain]);
+  openAt('/essays/2');
+  const closing = () => {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  const text = await screen.findByLabelText(/^Text/);
+  expect(closing()).toBe(false);
+  fireEvent.change(text, { target: { value: 'Two seconds old' } });
+  expect(closing()).toBe(true);
+  expect(localStorage.getItem('journal-draft:essay:2')).toContain('Two seconds old');
+});
