@@ -1,27 +1,50 @@
 // Reading a chosen export file before a restore (#209). The server checks every row again; this only
 // catches the wrong file early and gives the counts for the confirmation.
 
+import type { ExportTableName } from '../../shared/contract';
+
 /** The server's body limit for a restore (backend/src/restore.ts). */
 export const MAX_RESTORE_BYTES = 100 * 1024 * 1024;
+
+type Counts = Partial<Record<ExportTableName, number>>;
 
 export type ExportSummary = {
   /** When the file was made, as written in it (Asia/Seoul), cut to minutes for the screen. */
   exportedAt: string;
-  items: number;
-  /** Book quotes and tastings or visits; files from before #217 and #214 have none. */
-  quotes: number;
-  logs: number;
-  learnedTerms: number;
-  /** Change history rows (audit_log); files from before 2026-11-26 have none. */
-  history: number;
-  /** Essays (#253); files from before it have none. */
-  essays: number;
+  /** Rows per table; a table that an older file does not have is left out. */
+  counts: Counts;
+  /** Rows in the Level section, or undefined when the file has no such section. */
+  levelRows: number | undefined;
   /** The parsed file, sent as it is. */
   body: unknown;
 };
 
+/** What each table of the file is called on screen, in the order of the text (#451). `always` names it at 0 too. */
+const KINDS: Record<ExportTableName, { one: string; many: string; always?: true }> = {
+  items: { one: 'item', many: 'items', always: true },
+  item_quotes: { one: 'quote', many: 'quotes' },
+  item_logs: { one: 'tasting or visit', many: 'tastings or visits' },
+  // The pictures themselves are not in the file.
+  item_photos: { one: 'photo record', many: 'photo records' },
+  book_reports: { one: 'book report', many: 'book reports' },
+  essays: { one: 'essay', many: 'essays' },
+  learned_terms: { one: 'learned term', many: 'learned terms', always: true },
+  audit_log: { one: 'history entry', many: 'history entries' },
+};
+const kinds = Object.entries(KINDS) as [ExportTableName, (typeof KINDS)[ExportTableName]][];
+const LEVEL = 'Level data';
+
+const listed = (parts: string[]) => new Intl.ListFormat('en-US').format(parts);
+
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** All rows of a section's tables, such as the Level section. */
+const rowsIn = (tables: unknown) =>
+  Object.values(isObject(tables) ? tables : {}).reduce<number>(
+    (sum, rows) => sum + (Array.isArray(rows) ? rows.length : 0),
+    0,
+  );
 
 /** The summary of an export file's text, or an Error that says what is wrong with it. */
 export function summarizeExport(text: string): ExportSummary {
@@ -46,37 +69,38 @@ export function summarizeExport(text: string): ExportSummary {
     exportedAt: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(exportedAt)
       ? exportedAt.slice(0, 16).replace('T', ' ')
       : 'an unknown time',
-    items: tables['items'].length,
-    quotes: Array.isArray(tables['item_quotes']) ? tables['item_quotes'].length : 0,
-    logs: Array.isArray(tables['item_logs']) ? tables['item_logs'].length : 0,
-    learnedTerms: tables['learned_terms'].length,
-    history: Array.isArray(tables['audit_log']) ? tables['audit_log'].length : 0,
-    essays: Array.isArray(tables['essays']) ? tables['essays'].length : 0,
+    counts: Object.fromEntries(
+      kinds.flatMap(([table]) => {
+        const rows = tables[table];
+        return Array.isArray(rows) ? [[table, rows.length]] : [];
+      }),
+    ),
+    levelRows: isObject(body['level']) ? rowsIn(body['level']['tables']) : undefined,
     body,
   };
 }
 
-const count = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`;
+/** "2 items, 1 quote, and 1 learned term": items and learned terms always, the other kinds only when there are some. */
+export function describeCounts(counts: Counts, levelRows = 0) {
+  const parts = kinds.flatMap(([table, { one, many, always }]) => {
+    const value = counts[table] ?? 0;
+    return value > 0 || always ? [`${value} ${value === 1 ? one : many}`] : [];
+  });
+  return listed(levelRows > 0 ? [...parts, LEVEL] : parts);
+}
 
-/** "2 items, 1 quote, and 1 learned term": quotes, tastings or visits, and history only when there are some. */
-export function describeCounts({
-  items,
-  quotes,
-  logs,
-  learnedTerms,
-  history = 0,
-  essays = 0,
-}: Pick<ExportSummary, 'items' | 'quotes' | 'logs' | 'learnedTerms'> &
-  Partial<Pick<ExportSummary, 'history' | 'essays'>>) {
-  const parts = [
-    count(items, 'item', 'items'),
-    quotes > 0 && count(quotes, 'quote', 'quotes'),
-    logs > 0 && count(logs, 'tasting or visit', 'tastings or visits'),
-    essays > 0 && count(essays, 'essay', 'essays'),
-    count(learnedTerms, 'learned term', 'learned terms'),
-    history > 0 && count(history, 'history entry', 'history entries'),
-  ].filter((part): part is string => typeof part === 'string');
-  return parts.length === 2
-    ? parts.join(' and ')
-    : `${parts.slice(0, -1).join(', ')}, and ${parts.at(-1)}`;
+/** What the restore deletes without putting anything back, because the file holds none of it (#451). */
+export function describeMissing({
+  counts,
+  levelRows,
+}: Pick<ExportSummary, 'counts' | 'levelRows'>) {
+  const missing = kinds.flatMap(([table, { many }]) => (counts[table] ? [] : [many]));
+  if (levelRows === 0) missing.push(LEVEL);
+  return [
+    missing.length > 0 &&
+      `The file has no ${new Intl.ListFormat('en-US', { type: 'disjunction' }).format(missing)}: any you have now will be deleted.`,
+    levelRows === undefined && 'The file has no Level section: your Level data stays as it is.',
+  ]
+    .filter((text) => text !== false)
+    .join(' ');
 }

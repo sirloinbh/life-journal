@@ -5,7 +5,7 @@ import express, { Router } from 'express';
 import type { Pool, PoolClient } from 'pg';
 import { z } from 'zod/v4';
 
-import { CATEGORY_KEYS, LOG_CATEGORIES } from './contract.js';
+import { CATEGORY_KEYS, type ExportTableName, LOG_CATEGORIES } from './contract.js';
 import { EXPORT_FORMAT, EXPORT_VERSION } from './export.js';
 import { withTransaction } from './standard/db.js';
 import { HttpError, sendError } from './standard/http.js';
@@ -361,8 +361,7 @@ export async function replaceRecords(client: Pick<PoolClient, 'query'>, file: Ex
   // Another user's restore never touches the owner's Level tables (no user_id yet).
   const level =
     file.level && currentIsOwner() ? await restoreLevel(client, file.level, 'replace') : undefined;
-  return {
-    ...(level ? { level } : {}),
+  const restored: Record<ExportTableName, number> = {
     items: items.length,
     item_quotes: item_quotes.length,
     item_logs: item_logs.length,
@@ -372,6 +371,7 @@ export async function replaceRecords(client: Pick<PoolClient, 'query'>, file: Ex
     essays: essays.length,
     book_reports: book_reports.length,
   };
+  return { ...(level ? { level } : {}), ...restored };
 }
 
 // A row the database refuses (a CHECK, a bad value) is the file's fault: a 400 that names the rule.
