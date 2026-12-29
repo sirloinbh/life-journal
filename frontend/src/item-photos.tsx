@@ -23,17 +23,16 @@ import {
   PHOTO_TYPES,
   photosPath,
   photoUrl,
-  pictureUrl,
   thumbnailUrl,
 } from './item-photos-data';
 import type { Item } from './items';
 import { useApiMutation, useApiQuery } from './lib/query';
-import { useNotice } from './lib/use-notice';
+import { errorText, useNotice } from './lib/use-notice';
 import { LoadFailed } from './load-failed';
 import { makeThumbnail } from './photo-thumbnail';
 
-/** A photo of an item (#29). The picture is read from `pictureUrl`; the list holds only its facts. */
-type Photo = { id: number; contentType: string; sizeBytes: number; createdAt: string };
+/** A photo of an item (#29). The picture is read from `photoUrl`; the list holds only its facts. */
+type Photo = { id: number; contentType: string; sizeBytes: number };
 
 async function uploadPhoto(itemId: number, file: File): Promise<Photo> {
   let response: Response;
@@ -78,7 +77,9 @@ export function ItemPhotos({ item }: { item: Item }) {
   const queryClient = useQueryClient();
   const key = photosKey(item.id);
   const query = useApiQuery<{ photos: Photo[]; enabled: boolean }>(key, photosPath(item.id));
-  const { notice, status, error, clear } = useNotice();
+  const { notice, status, clear } = useNotice();
+  // #487: a failed delete shows beside its photo, because the notice above can be off the screen.
+  const [failedDelete, setFailedDelete] = useState<{ photoId: number; text: string } | null>(null);
   const [viewing, setViewing] = useState<number | null>(null);
   // #449: where the focus goes after the large photo closes or a photo is deleted.
   const thumbnails = useRef(new Map<number, HTMLButtonElement>());
@@ -192,7 +193,7 @@ export function ItemPhotos({ item }: { item: Item }) {
               </DialogHeader>
               {open ? (
                 <img
-                  src={pictureUrl(item.id, open)}
+                  src={photoUrl(item.id, open.id)}
                   alt={`${item.title}, large`}
                   className="max-h-[70dvh] w-full rounded-md border object-contain"
                 />
@@ -223,7 +224,7 @@ export function ItemPhotos({ item }: { item: Item }) {
                   >
                     {enabled ? (
                       <img
-                        src={thumbnailUrl(item.id, photo)}
+                        src={thumbnailUrl(item.id, photo.id)}
                         alt={`${item.title}, ${index + 1} of ${photos.length}`}
                         loading="lazy"
                         className="aspect-square w-full rounded object-cover"
@@ -237,6 +238,8 @@ export function ItemPhotos({ item }: { item: Item }) {
                     description={<span className="wrap-anywhere">This deletes the photo.</span>}
                     returnFocusRef={focusAfterDelete}
                     onConfirm={async () => {
+                      clear();
+                      setFailedDelete(null);
                       // Set before the request: the photo and this dialog may be gone when it ends.
                       const neighbour = photos[index + 1] ?? photos[index - 1];
                       focusAfterDelete.current =
@@ -250,13 +253,21 @@ export function ItemPhotos({ item }: { item: Item }) {
                       } catch (cause) {
                         // The photo stays, and so does its Delete button.
                         focusAfterDelete.current = null;
-                        error(cause);
+                        setFailedDelete({ photoId: photo.id, text: errorText(cause) });
                       }
                     }}
                     trigger={
                       <Button size="sm" variant="outline" aria-label={`Delete photo ${index + 1}`}>
                         Delete
                       </Button>
+                    }
+                  />
+                  <Notice
+                    className="wrap-anywhere"
+                    notice={
+                      failedDelete?.photoId === photo.id
+                        ? { kind: 'error', text: `Not deleted: ${failedDelete.text}` }
+                        : undefined
                     }
                   />
                 </li>

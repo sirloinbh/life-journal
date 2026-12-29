@@ -2,6 +2,8 @@
 
 Issue: [#439](https://github.com/sirloinbh/life-journal/issues/439), part of #424.
 
+> **Changed by [#487](487-photo-revalidate.md):** the one-year cache and the version in the address are gone. The ETag and the 304 stay.
+
 ## Problem
 
 After a day the browser asked again for each photo, and the API fetched the picture (up to 5 MB) from S3 before it answered 304.
