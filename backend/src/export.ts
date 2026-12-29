@@ -4,6 +4,7 @@
 import { Router } from 'express';
 import type { Pool, PoolClient } from 'pg';
 
+import type { ExportTableName } from './contract.js';
 import { csvCell } from './standard/files.js';
 import { serviceDate } from './standard/http.js';
 import { exportLevel, LEVEL_TABLES, type LevelBackup } from './standard/level.js';
@@ -19,7 +20,8 @@ const utc = (column: string) =>
 
 /**
  * Every data table in the export, in restore order (a table after the tables it refers to), with its
- * columns in file order. A new data table is added here, to docs/export-format.md, and to restore.
+ * columns in file order. A new data table is added here, to the
+ * list in shared/contract.ts, to docs/export-format.md, and to restore.
  * DATE columns come back as YYYY-MM-DD and BIGINT as numbers (pool.ts); rating (items and item_logs) is
  * numeric(2,1), sent as a number; text[] columns (tags, companions) are JSON arrays of strings; jsonb
  * columns (details, sub_ratings, audit_log before/after) are JSON values.
@@ -111,7 +113,7 @@ export const EXPORT_TABLES = {
             "before", "after", request_id
           FROM audit_log ORDER BY id`,
   },
-} as const;
+} as const satisfies Record<ExportTableName, { columns: readonly string[]; sql: string }>;
 
 type ExportTable = keyof typeof EXPORT_TABLES;
 type Row = Record<string, unknown>;

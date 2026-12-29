@@ -1,7 +1,13 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 
-import { describeCounts, MAX_RESTORE_BYTES, summarizeExport } from './restore-file';
+import type { ExportTableName } from '../../shared/contract';
+import {
+  describeCounts,
+  describeMissing,
+  MAX_RESTORE_BYTES,
+  summarizeExport,
+} from './restore-file';
 import { json, openAt } from './test/app';
 import { dialogClosed, openDialog } from './test/dialog';
 import { findLive, queryLive } from './test/live';
@@ -14,6 +20,21 @@ const exportBody = {
     items: [{ id: 1 }, { id: 2 }],
     learned_terms: [{ term_id: 'wine-tannin' }],
   },
+};
+
+const rows = (count: number) => Array.from({ length: count }, (_, index) => ({ id: index + 1 }));
+const fullBody = {
+  ...exportBody,
+  tables: {
+    ...exportBody.tables,
+    item_quotes: rows(1),
+    item_logs: rows(2),
+    item_photos: rows(3),
+    book_reports: rows(2),
+    essays: rows(2),
+    audit_log: rows(3),
+  } satisfies Record<ExportTableName, unknown[]>,
+  level: { version: 1, tables: { goal_settings: rows(1), goal_metrics: rows(1), sub_goals: [] } },
 };
 
 function fakeApi(
@@ -140,28 +161,21 @@ test('choosing another file replaces the earlier summary and message', async () 
 test('summarizeExport reads the counts and refuses files it cannot restore', () => {
   expect(summarizeExport(JSON.stringify(exportBody))).toMatchObject({
     exportedAt: '2026-11-26 09:05',
-    items: 2,
-    quotes: 0,
-    logs: 0,
-    learnedTerms: 1,
-    history: 0,
-    essays: 0,
+    counts: { items: 2, learned_terms: 1 },
+    levelRows: undefined,
   });
-  const withChildren = {
-    ...exportBody,
-    tables: {
-      ...exportBody.tables,
-      item_quotes: [{ id: 1 }],
-      item_logs: [{ id: 1 }, { id: 2 }],
-      audit_log: [{ id: 1 }, { id: 2 }, { id: 3 }],
-      essays: [{ id: 1 }, { id: 2 }],
+  expect(summarizeExport(JSON.stringify(fullBody))).toMatchObject({
+    counts: {
+      items: 2,
+      item_quotes: 1,
+      item_logs: 2,
+      item_photos: 3,
+      learned_terms: 1,
+      book_reports: 2,
+      essays: 2,
+      audit_log: 3,
     },
-  };
-  expect(summarizeExport(JSON.stringify(withChildren))).toMatchObject({
-    quotes: 1,
-    logs: 2,
-    history: 3,
-    essays: 2,
+    levelRows: 2,
   });
   expect(summarizeExport(JSON.stringify({ ...exportBody, exportedAt: 7 })).exportedAt).toBe(
     'an unknown time',
@@ -173,23 +187,59 @@ test('summarizeExport reads the counts and refuses files it cannot restore', () 
   expect(MAX_RESTORE_BYTES).toBe(100 * 1024 * 1024);
 });
 
-test('describeCounts names essays only when the file has some', () => {
-  expect(describeCounts({ items: 1, quotes: 0, logs: 0, learnedTerms: 1, essays: 2 })).toBe(
-    '1 item, 2 essays, and 1 learned term',
+test('describeCounts always names items and learned terms, and the other kinds only when there are some', () => {
+  expect(describeCounts({ items: 2, learned_terms: 1 })).toBe('2 items and 1 learned term');
+  expect(describeCounts({ items: 1, item_quotes: 3, item_logs: 0, learned_terms: 0 })).toBe(
+    '1 item, 3 quotes, and 0 learned terms',
+  );
+  expect(describeCounts({ items: 1, item_photos: 1, book_reports: 1, learned_terms: 1 }, 4)).toBe(
+    '1 item, 1 photo record, 1 book report, 1 learned term, and Level data',
   );
 });
 
-test('describeCounts names quotes and tastings or visits only when the file has some', () => {
-  expect(describeCounts({ items: 2, quotes: 0, logs: 0, learnedTerms: 1 })).toBe(
-    '2 items and 1 learned term',
+test('describeMissing warns about each kind the file lacks or holds empty', () => {
+  const { counts, levelRows } = summarizeExport(JSON.stringify(fullBody));
+  expect(describeMissing({ counts, levelRows })).toBe('');
+  expect(describeMissing({ counts: { ...counts, essays: 0 }, levelRows: 0 })).toBe(
+    'The file has no essays or Level data: any you have now will be deleted.',
   );
-  expect(describeCounts({ items: 1, quotes: 3, logs: 0, learnedTerms: 0 })).toBe(
-    '1 item, 3 quotes, and 0 learned terms',
+});
+
+test('the confirmation and the result name every kind in the file, with book reports, photos and Level data (#451)', async () => {
+  fakeApi(() =>
+    json({
+      restored: {
+        level: { restored: true, deleted: 0, added: { goal_settings: 1, goal_metrics: 1 } },
+        items: 2,
+        item_quotes: 1,
+        item_logs: 2,
+        item_photos: 3,
+        learned_terms: 1,
+        audit_log: 3,
+        essays: 2,
+        book_reports: 2,
+      },
+    }),
   );
-  expect(describeCounts({ items: 5, quotes: 1, logs: 2, learnedTerms: 4 })).toBe(
-    '5 items, 1 quote, 2 tastings or visits, and 4 learned terms',
-  );
-  expect(describeCounts({ items: 1, quotes: 0, logs: 0, learnedTerms: 2, history: 1 })).toBe(
-    '1 item, 2 learned terms, and 1 history entry',
-  );
+  openAt('/settings');
+  await chooseFile(JSON.stringify(fullBody));
+  const all =
+    '2 items, 1 quote, 2 tastings or visits, 3 photo records, 2 book reports, 2 essays, 1 learned term, 3 history entries, and Level data';
+  const dialog = await openDialog('Restore from this file');
+  expect(dialog.getByText(new RegExp(`replaced by the ${all} in`))).toBeInTheDocument();
+  expect(dialog.queryByText(/will be deleted/)).toBeNull();
+  fireEvent.click(dialog.getByRole('button', { name: 'Replace all records' }));
+  expect(await findLive('status', restoreCard())).toHaveTextContent(`Restored ${all} from`);
+});
+
+test('a file from before the book reports warns that the current ones will be deleted (#451)', async () => {
+  fakeApi();
+  openAt('/settings');
+  await chooseFile(JSON.stringify(exportBody));
+  const dialog = await openDialog('Restore from this file');
+  expect(
+    dialog.getByText(
+      /The file has no quotes, tastings or visits, photo records, book reports, essays, or history entries: any you have now will be deleted\. The file has no Level section: your Level data stays as it is\./,
+    ),
+  ).toBeInTheDocument();
 });
