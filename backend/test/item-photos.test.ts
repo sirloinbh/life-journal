@@ -386,6 +386,63 @@ test('the thumbnail is served for size=thumb, and the photo itself stays the ori
   });
 });
 
+test('a copy the browser still has is a 304 without a storage read (#439)', async () => {
+  const { pool, storage } = fakes();
+  await withServer(pool, storage, async (call) => {
+    const path = await addPhoto(call, THUMBNAIL);
+    const reads: string[] = [];
+    const { get } = storage;
+    storage.get = (key) => {
+      reads.push(key);
+      return get(key);
+    };
+    for (const address of [`${path}?v=1`, `${path}?size=thumb&v=1`]) {
+      const first = await call(address);
+      assert.equal(first.status, 200);
+      assert.equal(first.headers['cache-control'], 'private, max-age=31536000, immutable');
+      assert.equal(reads.length, 1);
+      const again = await call(address, { etag: String(first.headers['etag']) });
+      assert.equal(again.status, 304);
+      assert.equal(again.headers['etag'], first.headers['etag']);
+      assert.equal(again.headers['cache-control'], first.headers['cache-control']);
+      assert.equal(reads.length, 1);
+      const other = await call(address, { etag: '"photos/1/other.png"' });
+      assert.equal(other.status, 200);
+      assert.deepEqual(other.body, first.body);
+      reads.length = 0;
+    }
+    // Another item's address does not answer for this photo, whatever the browser says it has.
+    const { headers } = await call(path);
+    const foreign = path.replace('/items/1/', '/items/2/');
+    assert.equal((await call(foreign, { etag: String(headers['etag']) })).status, 404);
+    assert.equal((await call(`${path}?v=x`)).status, 400);
+  });
+});
+
+test('only a picture that cannot change is kept for good, and an error never is (#439)', async () => {
+  const { pool, storage, objects } = fakes();
+  await withServer(pool, storage, async (call) => {
+    const path = await addPhoto(call);
+    const day = 'private, max-age=86400';
+    // Without the version a restore could give the address to another photo.
+    assert.equal((await call(path)).headers['cache-control'], day);
+    // The original in place of a missing thumbnail.
+    const instead = await call(`${path}?size=thumb&v=1`);
+    assert.equal(instead.headers['cache-control'], day);
+    const again = await call(`${path}?size=thumb&v=1`, { etag: String(instead.headers['etag']) });
+    assert.equal(again.status, 304);
+    assert.equal(again.headers['cache-control'], day);
+    objects.clear();
+    const missing = await call(`${path}?v=1`);
+    assert.equal(missing.status, 404);
+    assert.doesNotMatch(String(missing.headers['cache-control']), /max-age/);
+    storage.get = () => Promise.reject(new Error('storage down'));
+    const failed = await call(`${path}?v=1`);
+    assert.equal(failed.status, 500);
+    assert.doesNotMatch(String(failed.headers['cache-control']), /max-age/);
+  });
+});
+
 test('a photo without a readable thumbnail shows the original (#437)', async () => {
   const { pool, storage } = fakes();
   await withServer(pool, storage, async (call) => {

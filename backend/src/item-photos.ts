@@ -30,7 +30,14 @@ const TYPES = {
 type PhotoType = keyof typeof TYPES;
 
 export const photoQuery = z.strictObject(
-  { size: z.literal('thumb', { error: 'Photo size must be thumb' }).optional() },
+  {
+    size: z.literal('thumb', { error: 'Photo size must be thumb' }).optional(),
+    // When the photo was added. The answer does not depend on it; it only makes the address unique (#439).
+    v: z
+      .string({ error: 'Photo version must be a number' })
+      .regex(/^\d{1,16}$/, 'Photo version must be a number')
+      .optional(),
+  },
   { error: 'The photo request contains an unknown filter' },
 );
 
@@ -162,28 +169,45 @@ export function addPhotoRoutes(router: Router, pool: Pool, storage: PhotoStorage
   router.get('/:id/photos/:photoId', async (req, res) => {
     const id = parseId(req.params.id, 'item');
     const photoId = parseId(req.params.photoId, 'photo');
-    const { size } = photoQuery.parse(req.query);
+    const { size, v } = photoQuery.parse(req.query);
     if (!storage) throw noStorage();
     const photo = await objectOf(id, photoId);
+    // Private: only this signed-in user. A key never changes its picture, but a restore can give an old id to a new
+    // photo, so only an address with the version is kept for good (#439).
+    const forDay = 'private, max-age=86400';
+    const forGood = v === undefined ? forDay : 'private, max-age=31536000, immutable';
+    const headers = (key: string, cacheControl: string) => ({
+      'Cache-Control': cacheControl,
+      ETag: `"${key}"`,
+    });
+    /** Answers 304 when the browser still has this picture; else leaves no header, so no error answer is ever kept. */
+    const answeredUnchanged = (key: string, cacheControl: string) => {
+      res.set(headers(key, cacheControl));
+      if (req.fresh) {
+        res.status(304).end();
+        return true;
+      }
+      res.removeHeader('Cache-Control');
+      res.removeHeader('ETag');
+      return false;
+    };
+    const small = size === 'thumb' ? thumbnailKey(photo.objectKey) : null;
+    // The original in place of a thumbnail is kept for a day only, because the thumbnail may be readable later.
+    const originalCache = small ? forDay : forGood;
+    // Before the storage is read (#439).
+    if (small && answeredUnchanged(small, forGood)) return;
+    if (answeredUnchanged(photo.objectKey, originalCache)) return;
     // A thumbnail that cannot be read is no error, the original is shown instead. S3 may answer 403 for a missing key.
-    const thumbnail =
-      size === 'thumb' ? await storage.get(thumbnailKey(photo.objectKey)).catch(() => null) : null;
+    const thumbnail = small ? await storage.get(small).catch(() => null) : null;
     const stored = thumbnail ?? (await storage.get(photo.objectKey));
     if (!stored) throw photoNotFound();
-    // The key never changes its picture, so the browser may keep it; private: only this signed-in user.
     res.set({
       'Content-Type': thumbnail ? 'image/jpeg' : photo.contentType,
       ...(stored.size === undefined ? {} : { 'Content-Length': String(stored.size) }),
-      'Cache-Control': 'private, max-age=86400',
       'X-Content-Type-Options': 'nosniff',
       'Content-Disposition': 'inline',
-      ETag: `"${thumbnail ? thumbnailKey(photo.objectKey) : photo.objectKey}"`,
+      ...(small && thumbnail ? headers(small, forGood) : headers(photo.objectKey, originalCache)),
     });
-    if (req.fresh) {
-      stored.body.destroy();
-      res.status(304).end();
-      return;
-    }
     try {
       await pipeline(stored.body, res);
     } catch (cause) {

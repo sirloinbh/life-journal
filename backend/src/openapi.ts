@@ -267,7 +267,7 @@ export const operations: Record<string, Operation> = {
   },
   'GET /api/items/:id/photos/:photoId': {
     summary:
-      'Get the picture of one photo of the item (private cache for a day); size=thumb gets the small picture, or the original when the photo has none',
+      'Get the picture of one photo of the item (private cache: a day, or a year when v names the version); size=thumb gets the small picture, or the original when the photo has none',
     query: photoQuery,
     status: [200, 400, 401, 404, 500, 503],
     produces: 'image/jpeg',

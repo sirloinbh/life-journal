@@ -23,6 +23,7 @@ import {
   PHOTO_TYPES,
   photosPath,
   photoUrl,
+  pictureUrl,
   thumbnailUrl,
 } from './item-photos-data';
 import type { Item } from './items';
@@ -31,8 +32,8 @@ import { useNotice } from './lib/use-notice';
 import { LoadFailed } from './load-failed';
 import { makeThumbnail } from './photo-thumbnail';
 
-/** A photo of an item (#29). The picture is read from `photoUrl`; the list holds only its facts. */
-type Photo = { id: number; contentType: string; sizeBytes: number };
+/** A photo of an item (#29). The picture is read from `pictureUrl`; the list holds only its facts. */
+type Photo = { id: number; contentType: string; sizeBytes: number; createdAt: string };
 
 async function uploadPhoto(itemId: number, file: File): Promise<Photo> {
   let response: Response;
@@ -191,7 +192,7 @@ export function ItemPhotos({ item }: { item: Item }) {
               </DialogHeader>
               {open ? (
                 <img
-                  src={photoUrl(item.id, open.id)}
+                  src={pictureUrl(item.id, open)}
                   alt={`${item.title}, large`}
                   className="max-h-[70dvh] w-full rounded-md border object-contain"
                 />
@@ -222,7 +223,7 @@ export function ItemPhotos({ item }: { item: Item }) {
                   >
                     {enabled ? (
                       <img
-                        src={thumbnailUrl(item.id, photo.id)}
+                        src={thumbnailUrl(item.id, photo)}
                         alt={`${item.title}, ${index + 1} of ${photos.length}`}
                         loading="lazy"
                         className="aspect-square w-full rounded object-cover"
