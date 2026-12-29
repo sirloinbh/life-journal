@@ -19,9 +19,13 @@ Three paths lost essay text silently: "Try saving again" left the page even when
 
 ## Verification
 
-- `essays.test.tsx`, `book-report.test.tsx`, `use-autosave.test.tsx`: 38 passed, 5 of them new: the retry fails and then works, the save on leaving fails and the text is there again, typing on while that save runs, the closing prompt, and `flushOrThrow`.
+- `essays.test.tsx`, `book-report.test.tsx`, `use-autosave.test.tsx`: 39 passed, 6 of them new: the retry fails and then works, the save on leaving fails and the text is there again, typing on while that save runs, the closing prompt, a late answer of that save, and `flushOrThrow`.
 - ESLint on the changed files: no findings. The full `npm run check` runs in CI, because the PC was short of memory.
 - Not done: the browser check at 390x844 and 1440x900, for the same reason.
+
+## Review
+
+- Round 1: one finding, fixed. When the answer to the save on leaving came after a newer save of the reopened essay, it replaced the newer text on the screen.
 
 ## Limits
 

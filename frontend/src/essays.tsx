@@ -453,7 +453,10 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
           const stored = readDraft<Draft>(storageKey);
           if (stored && same(stored.value, last)) removeDraft(storageKey);
           await client.cancelQueries({ queryKey: essayKey(essay.id) });
-          client.setQueryData(essayKey(essay.id), result);
+          // The essay may have been opened and saved again meanwhile: this older answer must not replace that one.
+          client.setQueryData<Essay>(essayKey(essay.id), (current) =>
+            current && current.updatedAt !== essay.updatedAt ? current : result,
+          );
           return client.invalidateQueries({ queryKey: essaysKey });
         },
         (cause: unknown) => {

@@ -486,3 +486,34 @@ test('closing the tab with unsent text asks first, and a reload still has the te
   expect(closing()).toBe(true);
   expect(localStorage.getItem('journal-draft:essay:2')).toContain('Two seconds old');
 });
+
+test('a late answer to the save from leaving does not replace a newer save (#430)', async () => {
+  const api = fakeApi([rain]);
+  const late = gate();
+  const refetch = gate();
+  const fetchMock = vi.mocked(fetch);
+  const working = fetchMock.getMockImplementation() as typeof fetch;
+  let saves = 0;
+  fetchMock.mockImplementation(async (path, init) => {
+    // The server stores the first save at once; only its answer is late.
+    const answer = await working(path, init);
+    if (init?.method === 'PATCH' && ++saves === 1) await late.promise;
+    if (path === '/api/essays/2' && init?.method !== 'PATCH' && saves > 1) await refetch.promise;
+    return answer;
+  });
+  const client = openAt('/essays/2', { staleTime: 30_000 });
+  fireEvent.change(await screen.findByLabelText(/^Text/), { target: { value: 'One.' } });
+  fireEvent.click(screen.getByRole('link', { name: 'All essays' }));
+  fireEvent.click(await screen.findByRole('link', { name: /Rain/ }));
+  const text = await screen.findByLabelText(/^Text/);
+  fireEvent.change(text, { target: { value: 'One. Two.' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save now' }));
+  await waitFor(() => expect(api.essays.get(2)?.body).toBe('One. Two.'));
+  await screen.findByText('Saved');
+  const invalidated = vi.spyOn(client, 'invalidateQueries');
+  late.open();
+  await waitFor(() => expect(invalidated).toHaveBeenCalled());
+  expect(client.getQueryData(['/api/essays', 'one', 2])).toMatchObject({ body: 'One. Two.' });
+  expect(text).toHaveValue('One. Two.');
+  refetch.open();
+});
