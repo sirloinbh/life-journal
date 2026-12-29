@@ -12,9 +12,11 @@ import {
   MAX_PHOTOS_PER_ITEM,
   MAX_THUMBNAIL_BYTES,
 } from '../src/item-photos.js';
+import { operations } from '../src/openapi.js';
 import { createS3PhotoStorage, type PhotoStorage } from '../src/photo-storage.js';
 import { assertErrorLines, captureErrors } from './helpers.js';
 import { listenLocally } from './standard/api.js';
+import { expectResponse } from './standard/response.js';
 
 // A pool that knows one table, item_photos, and the items 1 and 2; and an S3 stand-in in memory.
 function fakes(options: { failInsert?: boolean } = {}) {
@@ -55,7 +57,7 @@ function fakes(options: { failInsert?: boolean } = {}) {
             id: row.id,
             contentType: row.content_type,
             sizeBytes: row.size_bytes,
-            createdAt: 'now',
+            createdAt: '2026-11-29T00:00:00.000Z',
           },
         ],
         rowCount: 1,
@@ -68,7 +70,7 @@ function fakes(options: { failInsert?: boolean } = {}) {
           id: p.id,
           contentType: p.content_type,
           sizeBytes: p.size_bytes,
-          createdAt: 'now',
+          createdAt: '2026-11-29T00:00:00.000Z',
         }));
       return Promise.resolve({ rows, rowCount: rows.length });
     }
@@ -203,6 +205,7 @@ test('a JPEG, a PNG and a WebP are stored under a random key and listed', async 
     ] as const) {
       const { status, json } = await call('/api/items/1/photos', { method: 'POST', type, body });
       assert.equal(status, 201);
+      expectResponse(operations, 'POST /api/items/:id/photos', { status, data: json });
       assert.equal(json['contentType'], type);
       assert.equal(json['sizeBytes'], body.length);
       const key = [...objects.keys()].find((k) => k.endsWith(`.${ext}`));
@@ -211,6 +214,7 @@ test('a JPEG, a PNG and a WebP are stored under a random key and listed', async 
     }
     const listed = await call('/api/items/1/photos');
     assert.equal(listed.status, 200);
+    expectResponse(operations, 'GET /api/items/:id/photos', { status: 200, data: listed.json });
     assert.equal((listed.json['photos'] as unknown[]).length, 3);
     assert.equal(listed.json['enabled'], true);
   });

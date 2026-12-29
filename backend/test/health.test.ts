@@ -4,12 +4,12 @@ import { test } from 'node:test';
 import type { Pool } from 'pg';
 
 import { serviceDate } from '../src/standard/http.js';
-import { withApi } from './helpers.js';
+import { withCheckedApi } from './helpers.js';
 
 const pool = (query: () => Promise<unknown>) => ({ query }) as unknown as Pool;
 
 test('health reports the service and the injected service date when the DB answers', async () => {
-  await withApi(
+  await withCheckedApi(
     pool(async () => ({ rows: [] })),
     async (call) => {
       const { status, data } = await call('/api/health');
@@ -29,7 +29,7 @@ test('a DB failure becomes a Korean 500 without leaking the error', async () => 
   const original = console.error;
   console.error = () => {};
   try {
-    await withApi(
+    await withCheckedApi(
       pool(async () => {
         throw new Error('password authentication failed for user secret');
       }),
@@ -45,7 +45,7 @@ test('a DB failure becomes a Korean 500 without leaking the error', async () => 
 });
 
 test('unknown API paths return a Korean 404 JSON body', async () => {
-  await withApi(
+  await withCheckedApi(
     pool(async () => ({ rows: [] })),
     async (call) => {
       const { status, data } = await call('/api/does-not-exist');
@@ -56,7 +56,7 @@ test('unknown API paths return a Korean 404 JSON body', async () => {
 });
 
 test('API requests beyond 600 per minute get a 429, and the health check is not counted', async () => {
-  await withApi(
+  await withCheckedApi(
     pool(async () => ({ rows: [] })),
     async (call) => {
       for (let request = 1; request <= 600; request++) {
@@ -78,7 +78,7 @@ test('service date follows Asia/Seoul across the UTC day boundary', () => {
 
 test('every response has an X-Request-Id, and a valid incoming one is kept (#134)', async (t) => {
   const logged = t.mock.method(console, 'log', () => {});
-  await withApi(
+  await withCheckedApi(
     pool(async () => ({ rows: [] })),
     async (call) => {
       const made = await call('/api/health');

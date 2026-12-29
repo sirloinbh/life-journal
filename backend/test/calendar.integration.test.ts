@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 
-import { testPool, withApi } from './helpers.js';
+import { testPool, withCheckedApi } from './helpers.js';
 
 const url = process.env['TEST_DATABASE_URL'];
 const SCHEMA = 'test_calendar';
@@ -64,7 +64,7 @@ test(
     await insert('no dates', null, null);
     await insert('completed in December last year', null, '2025-12-15');
 
-    await withApi(
+    await withCheckedApi(
       pool,
       async (call) => {
         const { status, data } = await call('/api/calendar?month=2026-11');

@@ -4,8 +4,10 @@ import { createServer, type IncomingHttpHeaders, request } from 'node:http';
 import { Pool, type PoolConfig } from 'pg';
 
 import { createApp } from '../src/app.js';
+import { operations } from '../src/openapi.js';
 import { pgTypes } from '../src/pool.js';
 import { listenLocally } from './standard/api.js';
+import { expectResponse } from './standard/response.js';
 
 // A pool on the test DB with the app's type parsers (#143): DATE as YYYY-MM-DD, BIGINT as a number.
 export function testPool(config: PoolConfig = {}) {
@@ -84,6 +86,41 @@ export async function withApi(
     );
   }
 }
+
+/** The route of the operation table that answers a call: the one with the most fixed words wins (`/names` over `/:id`). */
+function routeOf(method: string, path: string) {
+  const parts = (path.split('?')[0] ?? '').split('/');
+  const matches = Object.keys(operations).filter((route) => {
+    const [verb, pattern = ''] = route.split(' ');
+    const words = pattern.split('/');
+    return (
+      verb === method &&
+      words.length === parts.length &&
+      words.every((word, index) => word.startsWith(':') || word === parts[index])
+    );
+  });
+  const names = (route: string) => route.split(':').length;
+  return matches.sort((a, b) => names(a) - names(b))[0];
+}
+
+/** `withApi` that also checks each answer against the operation table (#429). For tests whose answers are real rows. */
+export const withCheckedApi: typeof withApi = (pool, run, options) =>
+  withApi(
+    pool,
+    (call) =>
+      run(async (path, init) => {
+        const answer = await call(path, init);
+        const route = routeOf(init?.method ?? 'GET', path);
+        if (route) {
+          const [success = 200, ...others] = defined(operations[route]).status;
+          // A route may have a second success status (a book report is 201 when new, else 200) with the same body.
+          const second = others.includes(answer.status) && answer.status < 300;
+          expectResponse(operations, route, second ? { ...answer, status: success } : answer);
+        }
+        return answer;
+      }),
+    options,
+  );
 
 /** The value itself, or a thrown error when it is missing: for rows and cells a test knows are there. */
 export function defined<T>(value: T | undefined | null, what = 'value'): T {

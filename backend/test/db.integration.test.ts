@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import type { Pool } from 'pg';
 
 import { connectPool } from '../src/pool.js';
-import { testPool, withApi } from './helpers.js';
+import { testPool, withCheckedApi } from './helpers.js';
 
 const url = process.env['TEST_DATABASE_URL'];
 const TODAY = '2026-10-31';
@@ -21,7 +21,7 @@ test(
       "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'app_settings'",
     );
     assert.equal(tables.rowCount, 1, 'Apply database/migrations/001_initial.sql to the test DB');
-    await withApi(pool, async (call) => {
+    await withCheckedApi(pool, async (call) => {
       const { status, data } = await call('/api/health');
       assert.equal(status, 200);
       assert.equal(data['ok'], true);
@@ -151,7 +151,7 @@ test('a learned mark on a term is stored, repeatable, and cleared', { skip: !url
   const pool = testPool();
   t.after(() => pool.end());
   await pool.query('DELETE FROM learned_terms');
-  await withApi(pool, async (call) => {
+  await withCheckedApi(pool, async (call) => {
     const learned = async () => {
       const { status, data } = await call('/api/terms');
       assert.equal(status, 200);
@@ -176,7 +176,7 @@ test('a learned mark on a term that no longer exists is ignored', { skip: !url }
   });
   await pool.query('DELETE FROM learned_terms');
   await pool.query("INSERT INTO learned_terms (term_id) VALUES ('wine-removed-term')");
-  await withApi(pool, async (call) => {
+  await withCheckedApi(pool, async (call) => {
     const { status, data } = await call('/api/terms');
     assert.equal(status, 200);
     assert.deepEqual(data['learned'], []);
@@ -244,7 +244,7 @@ test('items of all six categories are stored and read back', { skip: !url }, asy
       link: 'https://www.coupang.com/vp/products/1',
     },
   ];
-  await withApi(
+  await withCheckedApi(
     pool,
     async (call) => {
       const ids: unknown[] = [];
@@ -286,7 +286,7 @@ test('items of all six categories are stored and read back', { skip: !url }, asy
 test('items are updated, checked as a whole, and deleted', { skip: !url }, async (t) => {
   const pool = testPool();
   t.after(() => pool.end());
-  await withApi(
+  await withCheckedApi(
     pool,
     async (call) => {
       const created = await call('/api/items', {
@@ -362,7 +362,7 @@ test('items are updated, checked as a whole, and deleted', { skip: !url }, async
 test('ratings of a done item are stored, kept, and cleared with it', { skip: !url }, async (t) => {
   const pool = testPool();
   t.after(() => pool.end());
-  await withApi(
+  await withCheckedApi(
     pool,
     async (call) => {
       const created = await call('/api/items', {
@@ -444,7 +444,7 @@ test('ratings of a done item are stored, kept, and cleared with it', { skip: !ur
 test('a review of a done item is stored, kept, edited, and cleared', { skip: !url }, async (t) => {
   const pool = testPool();
   t.after(() => pool.end());
-  await withApi(
+  await withCheckedApi(
     pool,
     async (call) => {
       const created = await call('/api/items', {
@@ -546,7 +546,7 @@ test('search, filters, and sorting return the right items', { skip: !url }, asyn
     },
     { category: 'screen', subtype: 'movie', title: 'back\\slash', costKrw: null },
   ];
-  await withApi(
+  await withCheckedApi(
     pool,
     async (call) => {
       for (const body of samples) {
@@ -628,7 +628,7 @@ test(
     SELECT 'reading', 'book ' || n, n FROM generate_series(1, 101) AS n`);
     await pool.query(`INSERT INTO items (category, title, status, completed_date, cost_krw)
     SELECT 'travel', 'trip ' || n, 'done', DATE '2026-01-01' + n, n * 1000 FROM generate_series(1, 4) AS n`);
-    await withApi(
+    await withCheckedApi(
       pool,
       async (call) => {
         const list = async (query: string) => {
@@ -693,7 +693,7 @@ test(
 test('a link is stored, kept by other edits, and cleared', { skip: !url }, async (t) => {
   const pool = testPool();
   t.after(() => pool.end());
-  await withApi(pool, async (call) => {
+  await withCheckedApi(pool, async (call) => {
     const created = await call('/api/items', {
       method: 'POST',
       body: {
@@ -728,7 +728,7 @@ test('a link is stored, kept by other edits, and cleared', { skip: !url }, async
 test('tags and companions are trimmed, merged, kept, and replaced', { skip: !url }, async (t) => {
   const pool = testPool();
   t.after(() => pool.end());
-  await withApi(pool, async (call) => {
+  await withCheckedApi(pool, async (call) => {
     const created = await call('/api/items', {
       method: 'POST',
       body: {
@@ -781,7 +781,7 @@ test(
     const pool = testPool();
     t.after(() => pool.end());
     await pool.query('DELETE FROM items');
-    await withApi(
+    await withCheckedApi(
       pool,
       async (call) => {
         const samples = [
@@ -865,7 +865,7 @@ test('concurrent patches of different fields both survive', { skip: !url }, asyn
   const pool = testPool();
   t.after(() => pool.end());
   const id = await createTestItem(pool);
-  await withApi(pool, async (call) => {
+  await withCheckedApi(pool, async (call) => {
     const holder = await pool.connect();
     try {
       await holder.query('BEGIN');
@@ -910,7 +910,7 @@ test('a patch that fails after its UPDATE leaves the row unchanged', { skip: !ur
   const original = console.error;
   console.error = () => {};
   try {
-    await withApi(failingCommit, async (call) => {
+    await withCheckedApi(failingCommit, async (call) => {
       const { status } = await call(`/api/items/${id}`, {
         method: 'PATCH',
         body: { title: '사라질 제목' },
@@ -934,7 +934,7 @@ test(
     const original = console.error;
     console.error = () => {};
     try {
-      await withApi(pool, async (call) => {
+      await withCheckedApi(pool, async (call) => {
         const holder = await pool.connect();
         try {
           await holder.query('BEGIN');
@@ -961,7 +961,7 @@ test('a patch cannot set a completed date after the service date', { skip: !url 
   const pool = testPool();
   t.after(() => pool.end());
   const id = await createTestItem(pool);
-  await withApi(
+  await withCheckedApi(
     pool,
     async (call) => {
       const { status, data } = await call(`/api/items/${id}`, {

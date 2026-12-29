@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import type { Pool } from 'pg';
 
-import { withApi } from './helpers.js';
+import { withCheckedApi } from './helpers.js';
 
 // #212: a year that is not 4 digits is refused before any query reaches the database.
 function untouchedPool() {
@@ -29,7 +29,7 @@ const refused: { name: string; query: string; error: string }[] = [
 
 for (const { name, query, error } of refused) {
   test(`the statistics refuse ${name}`, async () => {
-    await withApi(untouchedPool(), async (call) => {
+    await withCheckedApi(untouchedPool(), async (call) => {
       const { status, data } = await call(`/api/stats?${query}`);
       assert.equal(status, 400);
       assert.equal(data['error'], error);
@@ -47,7 +47,7 @@ test('the statistics default to the year of today and fill empty months', async 
       return Promise.resolve({ rows: [] });
     },
   } as unknown as Pool;
-  await withApi(
+  await withCheckedApi(
     pool,
     async (call) => {
       const { status, data } = await call('/api/stats');

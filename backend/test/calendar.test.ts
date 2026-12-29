@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import type { Pool } from 'pg';
 
-import { withApi } from './helpers.js';
+import { withCheckedApi } from './helpers.js';
 
 // #213: a month that is not a real YYYY-MM is refused before any query reaches the database.
 function untouchedPool() {
@@ -53,7 +53,7 @@ const refused: { name: string; query: string; error: string }[] = [
 
 for (const { name, query, error } of refused) {
   test(`the calendar refuses ${name}`, async () => {
-    await withApi(untouchedPool(), async (call) => {
+    await withCheckedApi(untouchedPool(), async (call) => {
       const { status, data } = await call(`/api/calendar?${query}`);
       assert.equal(status, 400);
       assert.equal(data['error'], error);
@@ -70,7 +70,7 @@ test('the calendar defaults to the month of today', async () => {
       return { rows: [] };
     },
   } as unknown as Pool;
-  await withApi(
+  await withCheckedApi(
     pool,
     async (call) => {
       const { status, data } = await call('/api/calendar');

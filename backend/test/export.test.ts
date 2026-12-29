@@ -5,10 +5,12 @@ import type { Pool } from 'pg';
 
 import { createApp } from '../src/app.js';
 import { EXPORT_TABLES, seoulTime, toCsv } from '../src/export.js';
+import { operations } from '../src/openapi.js';
 import { LEVEL_TABLES } from '../src/standard/level.js';
 import { parseCsv } from './csv.js';
 import { defined } from './helpers.js';
 import { withApi } from './standard/api.js';
+import { expectResponse } from './standard/response.js';
 
 test('CSV keeps commas, quotes, line breaks, empty text, and null apart', () => {
   const rows = [
@@ -163,6 +165,7 @@ test('GET /api/export answers a dated JSON download of every table from one snap
   await withApi(createApp(pool, { today: () => '2026-11-26' }), async (call) => {
     const { status, data, headers } = await call('/api/export');
     assert.equal(status, 200);
+    expectResponse(operations, 'GET /api/export', { status, data });
     assert.equal(
       headers.get('content-disposition'),
       'attachment; filename=life-journal-2026-11-26.json',

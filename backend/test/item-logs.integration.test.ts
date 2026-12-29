@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 
-import { testPool, withApi } from './helpers.js';
+import { testPool, withCheckedApi } from './helpers.js';
 
 const url = process.env['TEST_DATABASE_URL'];
 const TODAY = '2026-10-31';
@@ -60,7 +60,7 @@ test(
   { skip: !url },
   async (t) => {
     const pool = await scratchPool(t);
-    await withApi(
+    await withCheckedApi(
       pool,
       async (call) => {
         const item = await call('/api/items', { method: 'POST', body: wine });
@@ -135,7 +135,7 @@ test(
   { skip: !url },
   async (t) => {
     const pool = await scratchPool(t);
-    await withApi(
+    await withCheckedApi(
       pool,
       async (call) => {
         const book = await call('/api/items', {
@@ -186,7 +186,7 @@ test(
 
 test('logs go with their item, and the table refuses bad rows', { skip: !url }, async (t) => {
   const pool = await scratchPool(t);
-  await withApi(
+  await withCheckedApi(
     pool,
     async (call) => {
       const item = await call('/api/items', { method: 'POST', body: wine });

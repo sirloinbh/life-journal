@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 
-import { defined, testPool, withApi } from './helpers.js';
+import { defined, testPool, withCheckedApi } from './helpers.js';
 
 const url = process.env['TEST_DATABASE_URL'];
 const SCHEMA = 'test_book_reports';
@@ -70,7 +70,7 @@ test(
     } = await pool.query<{ id: number }>(
       "INSERT INTO items (category, title) VALUES ('movie', 'A film') RETURNING id",
     );
-    await withApi(
+    await withCheckedApi(
       pool,
       async (call) => {
         const put = (week: string, body: unknown) =>

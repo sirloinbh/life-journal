@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 
-import { testPool, withApi } from './helpers.js';
+import { testPool, withCheckedApi } from './helpers.js';
 
 const url = process.env['TEST_DATABASE_URL'];
 const SCHEMA = 'test_stats';
@@ -114,7 +114,7 @@ test(
       await seed(item);
     }
 
-    await withApi(pool, async (call) => {
+    await withCheckedApi(pool, async (call) => {
       const { status, data } = await call('/api/stats?year=2026');
       assert.equal(status, 200);
       assert.equal(data['year'], '2026');

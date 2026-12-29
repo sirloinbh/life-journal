@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 
-import { testPool, withApi } from './helpers.js';
+import { testPool, withCheckedApi } from './helpers.js';
 
 const url = process.env['TEST_DATABASE_URL'];
 const SCHEMA = 'test_essays';
@@ -57,7 +57,7 @@ const titles = (essays: unknown) => (essays as Essay[]).map(({ title }) => title
 
 test('an essay is created, edited, listed, searched, and deleted', { skip: !url }, async (t) => {
   const pool = await scratchPool(t);
-  await withApi(
+  await withCheckedApi(
     pool,
     async (call) => {
       // A draft can start with nothing: the title becomes Untitled and the date today.

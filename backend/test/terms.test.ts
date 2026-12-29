@@ -11,7 +11,7 @@ import { OPERA_TERMS } from '../../shared/terms/opera.js';
 import { WHISKY_TERMS } from '../../shared/terms/whisky.js';
 import { WINE_TERMS } from '../../shared/terms/wine.js';
 import { TERM_IDS } from '../src/term-ids.js';
-import { withApi } from './helpers.js';
+import { withCheckedApi } from './helpers.js';
 
 const noDatabase = {
   query: () => Promise.reject(new Error('No query is expected')),
@@ -174,7 +174,7 @@ test('the term list sends only the learned ids, a few KB instead of every term (
     query: () =>
       Promise.resolve({ rows: [{ term_id: 'wine-pinot-noir' }, { term_id: 'whisky-islay' }] }),
   } as unknown as Pool;
-  await withApi(pool, async (call) => {
+  await withCheckedApi(pool, async (call) => {
     const { status, data } = await call('/api/terms');
     assert.equal(status, 200);
     assert.deepEqual(data, { learned: ['wine-pinot-noir', 'whisky-islay'] });
@@ -184,7 +184,7 @@ test('the term list sends only the learned ids, a few KB instead of every term (
 for (const method of ['PUT', 'DELETE']) {
   for (const id of ['no-such-term', '__proto__', 'wine-tannin%00']) {
     test(`${method} on the unknown term ${id} is a 404`, async () => {
-      await withApi(noDatabase, async (call) => {
+      await withCheckedApi(noDatabase, async (call) => {
         const { status, data } = await call(`/api/terms/${id}/learned`, { method });
         assert.equal(status, 404);
         assert.equal(data['error'], 'Term not found');
