@@ -23,6 +23,22 @@ export const MAX_ITEM_NAME_LENGTH = 50;
 /** Repeated tastings and visits of an item (#214): the note of a log is this long at most. */
 export const MAX_LOG_NOTE_LENGTH = 500;
 
+/**
+ * The tables of an export file (#208), in restore order. The export and the restore screen are typed by this list, so a
+ * new table does not compile until both name it (#451).
+ */
+export const EXPORT_TABLE_NAMES = [
+  'items',
+  'item_quotes',
+  'item_logs',
+  'item_photos',
+  'learned_terms',
+  'book_reports',
+  'essays',
+  'audit_log',
+] as const;
+export type ExportTableName = (typeof EXPORT_TABLE_NAMES)[number];
+
 /** A detail field: free text up to `maxLength` characters, or a 4-digit year sent as a number. */
 export type DetailField =
   | { key: string; label: string; type: 'text'; maxLength: number }

@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useRef, useState } from 'react';
 
+import type { ExportTableName } from '../../shared/contract';
 import { Button } from './components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './components/ui/card';
 import { ConfirmDialog } from './components/ui/confirm-dialog';
@@ -12,20 +13,16 @@ import { removeAllDrafts } from './lib/local-draft';
 import { errorText, useNotice } from './lib/use-notice';
 import {
   describeCounts,
+  describeMissing,
   type ExportSummary,
   MAX_RESTORE_BYTES,
   summarizeExport,
 } from './restore-file';
 
 type Restored = {
-  restored: {
-    items: number;
-    item_quotes: number;
-    item_logs: number;
-    learned_terms: number;
-    audit_log: number;
-    // Missing in an answer from a server older than #253.
-    essays?: number;
+  // Rows put back per table. The Level part is there only when the file had a Level section and the owner restored it.
+  restored: Partial<Record<ExportTableName, number>> & {
+    level?: { added: Record<string, number> };
   };
 };
 
@@ -63,15 +60,9 @@ export function RestoreRecords() {
       // so no editor can open with them and save them back (#432). What this page itself shows is refetched below.
       removeAllDrafts();
       queryClient.removeQueries({ type: 'inactive' });
-      const counts = describeCounts({
-        items: restored.items,
-        quotes: restored.item_quotes,
-        logs: restored.item_logs,
-        learnedTerms: restored.learned_terms,
-        history: restored.audit_log,
-        ...(restored.essays === undefined ? {} : { essays: restored.essays }),
-      });
-      status(`Restored ${counts} from ${chosen.name}.`);
+      const { level, ...counts } = restored;
+      const levelRows = Object.values(level?.added ?? {}).reduce((sum, rows) => sum + rows, 0);
+      status(`Restored ${describeCounts(counts, levelRows)} from ${chosen.name}.`);
       setChosen(null);
       if (input.current) input.current.value = '';
       await queryClient.invalidateQueries();
@@ -81,15 +72,16 @@ export function RestoreRecords() {
   };
 
   const summary = chosen?.summary;
-  const contents = summary && describeCounts(summary);
+  const contents = summary && describeCounts(summary.counts, summary.levelRows);
   return (
     <Card>
       <CardHeader>
         <CardTitle asHeading="h2">Restore records</CardTitle>
         <CardDescription>
-          Choose a JSON file downloaded above. A restore replaces every current record, learned
-          term, essay, and history entry with the ones in the file, so download a fresh export first
-          to keep what you have now.
+          Choose a JSON file downloaded above. A restore replaces every current item with its
+          quotes, tastings, visits and photo records, and every book report, essay, learned term and
+          history entry, with the ones in the file. Level data is replaced when the file has it.
+          Download a fresh export first to keep what you have now.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
@@ -110,7 +102,7 @@ export function RestoreRecords() {
             </p>
             <ConfirmDialog
               title="Replace all records?"
-              description={`Every current record and learned term is replaced by the ${contents} in ${chosen.name}. This cannot be undone.`}
+              description={`Every current record is replaced by the ${contents} in ${chosen.name}. ${describeMissing(summary)} This cannot be undone.`}
               confirmLabel="Replace all records"
               onConfirm={restore}
               returnFocusRef={input}
