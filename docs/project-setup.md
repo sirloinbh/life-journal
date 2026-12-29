@@ -659,7 +659,7 @@ For requests to add a feature, fix, refactor, change settings, docs, or skills, 
 - Do not commit or record .env, tokens, real backups, or Terraform state.
 - Do not overwrite user changes, and stage only the files you need.
 - Install or remove npm packages only after the user reconfirms, preferring --ignore-scripts.
-- Sub-repository sync (scripts/push-repositories.ps1) and AWS deploys only on a separate request.
+- Sub-repository sync (scripts/push-repositories.ps1) and manual AWS deploys only on a separate request. A merge to `main` deploys to production by itself once CI passes (`deploy/autodeploy.sh`).
 
 ## Verification commands
 
