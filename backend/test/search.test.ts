@@ -55,7 +55,7 @@ test('the search asks for the word patterns and answers { results } of content r
         rows: [
           { title: 'Coffee notes', path: '/essays/7', snippet: 'Beans from Ethiopia' },
           { title: 'x'.repeat(100), path: '/essays/8', snippet: null },
-          { title: 'Dune & more', path: '/table?q=', snippet: 'reading' },
+          { title: 'Dune & more', path: '/bucket-list/reading#item-3', snippet: 'reading' },
         ],
       });
     },
@@ -71,7 +71,7 @@ test('the search asks for the word patterns and answers { results } of content r
       { title: `${'x'.repeat(79)}…`, href: '/essays/8', kind: 'content' },
       {
         title: 'Dune & more',
-        href: '/table?q=Dune%20%26%20more',
+        href: '/bucket-list/reading#item-3',
         kind: 'content',
         snippet: 'reading',
       },

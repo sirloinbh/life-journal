@@ -53,7 +53,17 @@ test(
       const dune = (await call('/api/search?q=scifi%20dune')).data['results'] as { href: string }[];
       assert.deepEqual(
         dune.map((r) => r.href),
-        ['/table?q=Dune'],
+        ['/bucket-list/reading#item-1'],
+      );
+      // #428: a title longer than the table's search term still has a working link.
+      const { rows } = await pool.query<{ id: number }>(
+        `INSERT INTO items (category, title) VALUES ('travel', $1) RETURNING id`,
+        [`Quokka ${'x'.repeat(190)}`],
+      );
+      const long = (await call('/api/search?q=quokka')).data['results'] as { href: string }[];
+      assert.deepEqual(
+        long.map((r) => r.href),
+        [`/bucket-list/travel#item-${String(rows[0]?.id)}`],
       );
       assert.deepEqual((await call('/api/search?q=%25')).data['results'], []);
     });
@@ -104,10 +114,10 @@ test(
         )
           .map((r) => r.href)
           .sort();
-      assert.deepEqual(await hrefs('파친코'), [`/table?q=${encodeURIComponent('파친코')}`]);
-      assert.deepEqual(await hrefs('이민진'), [`/table?q=${encodeURIComponent('파친코')}`]);
+      assert.deepEqual(await hrefs('파친코'), ['/bucket-list/reading#item-1']);
+      assert.deepEqual(await hrefs('이민진'), ['/bucket-list/reading#item-1']);
       assert.deepEqual(await hrefs('커피'), ['/essays/1']);
-      assert.deepEqual(await hrefs('이민진 파친코'), [`/table?q=${encodeURIComponent('파친코')}`]);
+      assert.deepEqual(await hrefs('이민진 파친코'), ['/bucket-list/reading#item-1']);
     });
     const client = await pool.connect();
     try {
