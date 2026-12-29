@@ -5,8 +5,9 @@ import { test } from 'node:test';
 import type { Pool } from 'pg';
 
 import { createApp } from '../src/app.js';
-import { MAX_PHOTO_BYTES, MAX_PHOTOS_PER_ITEM } from '../src/item-photos.js';
+import { deletePhotoObjects, MAX_PHOTO_BYTES, MAX_PHOTOS_PER_ITEM } from '../src/item-photos.js';
 import { createS3PhotoStorage, type PhotoStorage } from '../src/photo-storage.js';
+import { assertErrorLines, captureErrors } from './helpers.js';
 import { listenLocally } from './standard/api.js';
 
 // A pool that knows one table, item_photos, and the items 1 and 2; and an S3 stand-in in memory.
@@ -358,6 +359,19 @@ test('deleting an item removes its photos from the bucket too', async () => {
       ['2'],
     );
   });
+});
+
+test('a photo object that stays behind is an error line with its key (#448)', async (t) => {
+  const { storage } = fakes();
+  const errors = captureErrors();
+  t.after(errors.restore);
+  storage.delete = () => Promise.reject(new Error('AccessDenied'));
+  await deletePhotoObjects(storage, ['photos/1/a.jpg']);
+  await deletePhotoObjects(null, ['photos/1/a.jpg', 'photos/1/b.jpg']);
+  assertErrorLines(errors.logged, [
+    { event: 'photo_object_left', key: 'photos/1/a.jpg', message: 'AccessDenied' },
+    { event: 'photo_objects_left', reason: 'storage not set up', count: 2 },
+  ]);
 });
 
 test('without a bucket the photo calls answer 503 and the list says photos are off', async () => {
