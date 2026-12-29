@@ -14,6 +14,7 @@ import type { PhotoStorage } from './photo-storage.js';
 import { withTransaction } from './standard/db.js';
 import { checkUpload } from './standard/files.js';
 import { HttpError, parseId } from './standard/http.js';
+import { rawBody } from './validation.js';
 
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 export const MAX_PHOTOS_PER_ITEM = 10;
@@ -87,10 +88,8 @@ export function addPhotoRoutes(router: Router, pool: Pool, storage: PhotoStorage
       const contentType = (Object.keys(TYPES) as PhotoType[]).find((known) => known === declared);
       if (!contentType) throw new HttpError(400, 'Photos must be JPEG, PNG or WebP files');
       const type = TYPES[contentType];
-      const body: unknown = req.body;
-      if (!(body instanceof Buffer) || body.byteLength === 0) {
-        throw new HttpError(400, 'Choose a photo to upload');
-      }
+      const body = rawBody(req);
+      if (!body) throw new HttpError(400, 'Choose a photo to upload');
       // The bytes decide, not the header (#417, standard/files.ts).
       if (!checkUpload(body, { maxBytes: MAX_PHOTO_BYTES, allow: [type.kind] }).ok) {
         throw new HttpError(400, 'The file is not a valid JPEG, PNG or WebP image');
@@ -143,11 +142,8 @@ export function addPhotoRoutes(router: Router, pool: Pool, storage: PhotoStorage
       const id = parseId(req.params.id, 'item');
       const photoId = parseId(req.params.photoId, 'photo');
       if (!storage) throw noStorage();
-      const body: unknown = req.body;
-      if (
-        !(body instanceof Buffer) ||
-        !checkUpload(body, { maxBytes: MAX_THUMBNAIL_BYTES, allow: ['jpeg'] }).ok
-      ) {
+      const body = rawBody(req);
+      if (!body || !checkUpload(body, { maxBytes: MAX_THUMBNAIL_BYTES, allow: ['jpeg'] }).ok) {
         throw new HttpError(400, 'The thumbnail must be a JPEG image');
       }
       const key = thumbnailKey((await objectOf(id, photoId)).objectKey);
