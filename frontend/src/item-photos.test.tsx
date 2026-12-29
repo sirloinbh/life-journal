@@ -6,7 +6,7 @@ import { ItemPhotos } from './item-photos';
 import { MAX_PHOTO_BYTES, MAX_PHOTOS_PER_ITEM } from './item-photos-data';
 import type { Item } from './items';
 import { createQueryClient } from './lib/query';
-import { json } from './test/app';
+import { gate, json } from './test/app';
 
 afterEach(() => {
   cleanup();
@@ -171,4 +171,69 @@ test('the upload is off once an item has ten photos', async () => {
   show();
   expect(await screen.findByLabelText(/Add a photo/)).toBeDisabled();
   expect(screen.getByText('An item can have 10 photos at most.')).toBeInTheDocument();
+});
+
+// #427: the first upload waits for `answer`; the others are answered at once. `fail` refuses a file by its size.
+async function duringAnUpload(fail?: number) {
+  const calls = fakeApi([]);
+  const answer = gate();
+  const real = globalThis.fetch;
+  const sent: number[] = [];
+  let refuse = fail;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (path: string, init: RequestInit = {}) => {
+      if (init.method !== 'POST') return real(path, init);
+      const size = (init.body as File).size;
+      sent.push(size);
+      if (size === refuse) {
+        refuse = undefined;
+        return json({ error: 'Busy' }, 503);
+      }
+      if (size === 1) await answer.promise;
+      return real(path, init);
+    }),
+  );
+  show();
+  await screen.findByText('No photos yet');
+  return { answer, sent, calls };
+}
+const queued = () => within(screen.getByRole('list', { name: 'Photo uploads' }));
+
+test('a photo added while another uploads is uploaded after it (#427)', async () => {
+  const { answer, sent } = await duringAnUpload();
+  pick(file('first.jpg', 'image/jpeg', 1));
+  await waitFor(() => expect(sent).toEqual([1]));
+  pick(file('second.jpg', 'image/jpeg', 2));
+  expect(queued().getByText('Waiting')).toBeInTheDocument();
+  // Still one at a time.
+  expect(sent).toEqual([1]);
+  answer.open();
+  expect(await screen.findByRole('img', { name: '샤또 마고, 2 of 2' })).toBeInTheDocument();
+  expect(sent).toEqual([1, 2]);
+  await waitFor(() => expect(screen.queryByRole('list', { name: 'Photo uploads' })).toBeNull());
+});
+
+test('a waiting photo removed during an upload is not uploaded (#427)', async () => {
+  const { answer, sent } = await duringAnUpload();
+  pick(file('first.jpg', 'image/jpeg', 1));
+  pick(file('mistake.jpg', 'image/jpeg', 2));
+  pick(file('third.jpg', 'image/jpeg', 3));
+  fireEvent.click(screen.getByRole('button', { name: 'Remove mistake.jpg' }));
+  answer.open();
+  expect(await screen.findByRole('img', { name: '샤또 마고, 2 of 2' })).toBeInTheDocument();
+  expect(sent).toEqual([1, 3]);
+});
+
+test('a retry pressed while another photo uploads runs after it (#427)', async () => {
+  const { answer, sent } = await duringAnUpload(2);
+  pick(file('failed.jpg', 'image/jpeg', 2));
+  await screen.findByText(/Failed: Busy/);
+  pick(file('first.jpg', 'image/jpeg', 1));
+  await waitFor(() => expect(sent).toEqual([2, 1]));
+  fireEvent.click(screen.getByRole('button', { name: 'Retry failed.jpg' }));
+  expect(queued().getByText('Waiting')).toBeInTheDocument();
+  answer.open();
+  expect(await screen.findByRole('img', { name: '샤또 마고, 2 of 2' })).toBeInTheDocument();
+  expect(sent).toEqual([2, 1, 2]);
 });
