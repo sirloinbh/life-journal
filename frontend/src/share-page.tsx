@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
+import { MAX_ITEM_TITLE_LENGTH } from '../../shared/contract';
 import { useItemWrites } from './bucket-list/use-items';
 import { Button } from './components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './components/ui/card';
@@ -10,12 +11,38 @@ import { NativeSelect } from './components/ui/native-select';
 import { Notice } from './components/ui/notice';
 import { toast } from './components/ui/sonner';
 import { Spinner } from './components/ui/spinner';
-import { categories, MAX_ITEM_NAME_LENGTH } from './items';
+import { categories } from './items';
 import { readShare, type Share } from './lib/share-target';
 import { useNotice } from './lib/use-notice';
 
 // The phone share sheet (#1318, project-standards docs/share-target.md): what another app shared opens here as a new
 // wish list item. Nothing is written until the person presses Save. Photos are not attached to items from here.
+
+/** The first http(s) address in `text`, without the punctuation that ends a sentence or closes a bracket after it. */
+function linkIn(text: string) {
+  const found = /https?:\/\/[^\s<>"]+/i.exec(text)?.[0] ?? '';
+  let link = found.replace(/[.,;:!?'’”]+$/, '');
+  // A closing bracket belongs to the address only when it was opened in it, as in a Wikipedia link.
+  while (link.endsWith(')') && link.split(')').length > link.split('(').length) {
+    link = link.slice(0, -1).replace(/[.,;:!?'’”]+$/, '');
+  }
+  return URL.canParse(link) ? link : '';
+}
+
+/** Android sometimes puts the link inside the text and leaves the url empty (#433), so it is looked up there too. */
+function titleAndLink({ title, text, url }: Share) {
+  const inText = url ? '' : linkIn(text);
+  const link = url || inText;
+  // The title a share leaves out: its text without the address, or the address when there is nothing else.
+  const rest = link
+    ? text
+        .replace(link, '')
+        .replace(/\(\s*\)/, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+    : text;
+  return { title: (title || rest || link).slice(0, MAX_ITEM_TITLE_LENGTH), link };
+}
 
 function ShareForm({ share, bucketListPath }: { share: Share; bucketListPath: string }) {
   const firstCategory = categories[0];
@@ -23,10 +50,9 @@ function ShareForm({ share, bucketListPath }: { share: Share; bucketListPath: st
   const navigate = useNavigate();
   const { save } = useItemWrites();
   const { notice, error, clear } = useNotice();
-  const [title, setTitle] = useState(() =>
-    (share.title || share.text || share.url).slice(0, MAX_ITEM_NAME_LENGTH),
-  );
-  const [link, setLink] = useState(share.url);
+  const [shared] = useState(() => titleAndLink(share));
+  const [title, setTitle] = useState(shared.title);
+  const [link, setLink] = useState(shared.link);
   const [categoryKey, setCategoryKey] = useState(firstCategory.key);
   const category = categories.find(({ key }) => key === categoryKey) ?? firstCategory;
   const [subtype, setSubtype] = useState('');

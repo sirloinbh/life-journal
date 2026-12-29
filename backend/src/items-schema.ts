@@ -8,6 +8,7 @@ import {
   type DetailField,
   MAX_ITEM_NAME_LENGTH,
   MAX_ITEM_NAMES,
+  MAX_ITEM_TITLE_LENGTH,
   MAX_REVIEW_LENGTH,
   MAX_REVIEW_LINES,
 } from './contract.js';
@@ -150,7 +151,7 @@ const itemShape = {
     error: categoryMessage,
   }),
   subtype: text('Subtype', 50).nullable().optional(),
-  title: text('Title', 200),
+  title: text('Title', MAX_ITEM_TITLE_LENGTH),
   status,
   costKrw: costKrw.nullable().optional(),
   plannedDate: date('Planned date').nullable().optional(),
