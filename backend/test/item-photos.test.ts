@@ -3,6 +3,8 @@ import { createServer, request } from 'node:http';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
 
+import { createAuthMiddleware } from '@sirloinbh/auth-client';
+import type { RequestHandler } from 'express';
 import type { Pool } from 'pg';
 
 import { createApp } from '../src/app.js';
@@ -31,7 +33,8 @@ function fakes(options: { failInsert?: boolean } = {}) {
   let nextId = 1;
   const query = (text: string, params: unknown[] = []) => {
     const sql = text.replace(/\s+/g, ' ').trim();
-    if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql))
+    // The last two name the signed-in user on the connection (user-scope.ts).
+    if (/^(BEGIN|COMMIT|ROLLBACK|SELECT set_config.*|RESET app\.user_id)$/.test(sql))
       return Promise.resolve({ rows: [], rowCount: 0 });
     if (sql.startsWith('SELECT 1 FROM items')) {
       const found = items.has(Number(params[0]));
@@ -150,11 +153,18 @@ async function withServer(
   run: (
     call: (
       path: string,
-      init?: { method?: string; type?: string | undefined; body?: Buffer; etag?: string },
+      init?: {
+        method?: string;
+        type?: string | undefined;
+        body?: Buffer;
+        etag?: string;
+        cookie?: string;
+      },
     ) => Promise<Answer>,
   ) => Promise<void>,
+  auth?: RequestHandler,
 ) {
-  const server = createServer(createApp(pool, { photoStorage: storage }));
+  const server = createServer(createApp(pool, { photoStorage: storage, auth }));
   const port = await listenLocally(server);
   try {
     await run(
@@ -170,6 +180,7 @@ async function withServer(
               headers: {
                 ...(init.type ? { 'content-type': init.type } : {}),
                 ...(init.etag ? { 'if-none-match': init.etag } : {}),
+                ...(init.cookie ? { cookie: init.cookie } : {}),
               },
             },
             (res) => {
@@ -386,60 +397,80 @@ test('the thumbnail is served for size=thumb, and the photo itself stays the ori
   });
 });
 
-test('a copy the browser still has is a 304 without a storage read (#439)', async () => {
+test('every view asks the server: an unchanged picture is a 304 without a storage read, and a 401 without a session (#439, #487)', async () => {
   const { pool, storage } = fakes();
-  await withServer(pool, storage, async (call) => {
-    const path = await addPhoto(call, THUMBNAIL);
-    const reads: string[] = [];
-    const { get } = storage;
-    storage.get = (key) => {
-      reads.push(key);
-      return get(key);
-    };
-    for (const address of [`${path}?v=1`, `${path}?size=thumb&v=1`]) {
-      const first = await call(address);
-      assert.equal(first.status, 200);
-      assert.equal(first.headers['cache-control'], 'private, max-age=31536000, immutable');
-      assert.equal(reads.length, 1);
-      const again = await call(address, { etag: String(first.headers['etag']) });
-      assert.equal(again.status, 304);
-      assert.equal(again.headers['etag'], first.headers['etag']);
-      assert.equal(again.headers['cache-control'], first.headers['cache-control']);
-      assert.equal(reads.length, 1);
-      const other = await call(address, { etag: '"photos/1/other.png"' });
-      assert.equal(other.status, 200);
-      assert.deepEqual(other.body, first.body);
-      reads.length = 0;
-    }
-    // Another item's address does not answer for this photo, whatever the browser says it has.
-    const { headers } = await call(path);
-    const foreign = path.replace('/items/1/', '/items/2/');
-    assert.equal((await call(foreign, { etag: String(headers['etag']) })).status, 404);
-    assert.equal((await call(`${path}?v=x`)).status, 400);
+  const reads: string[] = [];
+  const { get } = storage;
+  storage.get = (key) => {
+    reads.push(key);
+    return get(key);
+  };
+  // The real sign-in check with a stand-in for shared-auth.
+  const auth = createAuthMiddleware({
+    authUrl: 'http://shared-auth-api:3110',
+    fetch: (_url, init) => {
+      const cookie = (init?.['headers'] as Record<string, string> | undefined)?.['cookie'] ?? '';
+      const user = { id: 'u1', email: 'me@example.com', name: 'Me', image: null };
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve(cookie.includes('session_token=good') ? { user } : null),
+      });
+    },
   });
+  const cookie = 'sirloinbh.session_token=good';
+  await withServer(
+    pool,
+    storage,
+    async (signedOut) => {
+      const call: Call = (path, init) => signedOut(path, { ...init, cookie });
+      const path = await addPhoto(call, THUMBNAIL);
+      for (const address of [path, `${path}?size=thumb`]) {
+        reads.length = 0;
+        const first = await call(address);
+        assert.equal(first.status, 200);
+        assert.equal(first.headers['cache-control'], 'private, no-cache');
+        assert.equal(reads.length, 1);
+        const etag = String(first.headers['etag']);
+        const again = await call(address, { etag });
+        assert.equal(again.status, 304);
+        assert.equal(again.body.length, 0);
+        assert.equal(again.headers['etag'], etag);
+        assert.equal(again.headers['cache-control'], 'private, no-cache');
+        const refused = await signedOut(address, { etag });
+        assert.equal(refused.status, 401);
+        const ended = await signedOut(address, { etag, cookie: 'sirloinbh.session_token=old' });
+        assert.equal(ended.status, 401);
+        assert.equal(reads.length, 1);
+        const other = await call(address, { etag: '"photos/1/other.png"' });
+        assert.equal(other.status, 200);
+        assert.deepEqual(other.body, first.body);
+        // Another item's address does not answer for this photo, whatever the browser says it has.
+        const foreign = address.replace('/items/1/', '/items/2/');
+        assert.equal((await call(foreign, { etag })).status, 404);
+      }
+    },
+    auth,
+  );
 });
 
-test('only a picture that cannot change is kept for good, and an error never is (#439)', async () => {
+test('an original shown for a missing thumbnail is a 304 too, and an error carries no ETag (#439)', async () => {
   const { pool, storage, objects } = fakes();
   await withServer(pool, storage, async (call) => {
     const path = await addPhoto(call);
-    const day = 'private, max-age=86400';
-    // Without the version a restore could give the address to another photo.
-    assert.equal((await call(path)).headers['cache-control'], day);
-    // The original in place of a missing thumbnail.
-    const instead = await call(`${path}?size=thumb&v=1`);
-    assert.equal(instead.headers['cache-control'], day);
-    const again = await call(`${path}?size=thumb&v=1`, { etag: String(instead.headers['etag']) });
-    assert.equal(again.status, 304);
-    assert.equal(again.headers['cache-control'], day);
+    const address = `${path}?size=thumb`;
+    const instead = await call(address);
+    assert.equal(instead.headers['cache-control'], 'private, no-cache');
+    const etag = String(instead.headers['etag']);
+    assert.equal((await call(address, { etag })).status, 304);
     objects.clear();
-    const missing = await call(`${path}?v=1`);
+    const missing = await call(path);
     assert.equal(missing.status, 404);
-    assert.doesNotMatch(String(missing.headers['cache-control']), /max-age/);
+    assert.doesNotMatch(String(missing.headers['etag']), /photos/);
     storage.get = () => Promise.reject(new Error('storage down'));
-    const failed = await call(`${path}?v=1`);
+    const failed = await call(path);
     assert.equal(failed.status, 500);
-    assert.doesNotMatch(String(failed.headers['cache-control']), /max-age/);
+    assert.doesNotMatch(String(failed.headers['etag']), /photos/);
   });
 });
 

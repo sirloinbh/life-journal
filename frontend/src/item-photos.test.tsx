@@ -17,11 +17,9 @@ afterEach(() => {
 const item = { id: 5, title: '샤또 마고' } as Item;
 
 type Photo = { id: number; contentType: string; sizeBytes: number };
-const createdAt = '2026-10-31T03:00:00.000Z';
-const VERSION = `v=${Date.parse(createdAt)}`;
 
 function fakeApi(initial: Photo[], enabled = true) {
-  let photos = initial.map((photo) => ({ ...photo, createdAt }));
+  let photos = [...initial];
   const calls: { path: string; method: string; type?: string | undefined }[] = [];
   vi.stubGlobal(
     'fetch',
@@ -36,7 +34,6 @@ function fakeApi(initial: Photo[], enabled = true) {
           id: photos.length + 10,
           contentType: 'image/jpeg',
           sizeBytes: 3,
-          createdAt,
         };
         photos = [...photos, photo];
         return Promise.resolve(json(photo, 201));
@@ -76,13 +73,13 @@ test('the photos of an item are shown as thumbnails and one opens large', async 
   const list = await screen.findByRole('list', { name: 'Photos of 샤또 마고' });
   const images = within(list).getAllByRole('img');
   expect(images.map((image) => image.getAttribute('src'))).toEqual([
-    `/api/items/5/photos/1?size=thumb&${VERSION}`,
-    `/api/items/5/photos/2?size=thumb&${VERSION}`,
+    '/api/items/5/photos/1?size=thumb',
+    '/api/items/5/photos/2?size=thumb',
   ]);
   fireEvent.click(screen.getByRole('button', { name: 'View photo 2 large' }));
   expect(screen.getByRole('img', { name: '샤또 마고, large' })).toHaveAttribute(
     'src',
-    `/api/items/5/photos/2?${VERSION}`,
+    '/api/items/5/photos/2',
   );
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
   expect(screen.queryByRole('img', { name: '샤또 마고, large' })).toBeNull();
@@ -336,4 +333,25 @@ test('after a photo is deleted the focus is on the next one, the one before, or 
   await deletePhoto(1);
   await screen.findByText('No photos yet');
   await waitFor(() => expect(screen.getByLabelText(/Add a photo/)).toHaveFocus());
+});
+
+test('a failed photo delete shows beside its photo, returns the focus, and goes away on the next try (#487)', async () => {
+  fakeApi([jpeg(1), jpeg(2)]);
+  show();
+  await screen.findByRole('button', { name: 'Delete photo 2' });
+  const answer = fetch;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(json({ error: 'A server error occurred' }, 500))),
+  );
+  await deletePhoto(2);
+  const message = await screen.findByText('Not deleted: A server error occurred');
+  expect(message).toHaveAttribute('role', 'alert');
+  const button = screen.getByRole('button', { name: 'Delete photo 2' });
+  expect(message.closest('li')).toBe(button.closest('li'));
+  await waitFor(() => expect(button).toHaveFocus());
+  vi.stubGlobal('fetch', answer);
+  await deletePhoto(2);
+  await screen.findByText('Deleted the photo');
+  expect(screen.queryByText(/Not deleted/)).toBeNull();
 });
