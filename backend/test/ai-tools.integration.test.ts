@@ -111,16 +111,50 @@ test('AI tools: list_items with scopes, signatures and audit rows', { skip }, as
       'INSERT INTO item_logs (item_id, logged_on) SELECT id, $2 FROM items WHERE title = $1',
       [`${marker} 1`, date],
     );
-    const today = await call('today_summary', token('life-journal:read', 'today_summary'), {
-      date,
-    });
-    assert.equal(today.status, 200);
-    assert.deepEqual(((await today.json()) as { result: unknown }).result, {
+    const summaryOf = async (day: string) => {
+      const answer = await call('today_summary', token('life-journal:read', 'today_summary'), {
+        date: day,
+      });
+      assert.equal(answer.status, 200);
+      return ((await answer.json()) as { result: Record<string, unknown> }).result;
+    };
+    assert.deepEqual(await summaryOf(date), {
       date,
       headline: '1 item log',
       items: [{ label: 'Item logs', value: '1' }],
       empty: false,
       path: '/',
+    });
+
+    // #435: a completed item, an essay and a book report count too, each on its own day in Seoul.
+    await pool.query("UPDATE items SET status = 'done', completed_date = $2 WHERE title = $1", [
+      `${marker} 2`,
+      '1991-03-02',
+    ]);
+    await pool.query('INSERT INTO essays (title, body, written_date) VALUES ($1, $2, $3)', [
+      marker,
+      'Test text',
+      '1991-03-03',
+    ]);
+    // Saved 30 minutes after midnight in Seoul, which is still the day before in UTC, and changed two days later.
+    await pool.query(
+      `INSERT INTO book_reports (week_start, book_title, body, created_at, updated_at)
+       VALUES ('1991-03-03', $1, 'Test text', '1991-03-04T00:30:00+09:00', '1991-03-06T23:30:00+09:00')`,
+      [marker],
+    );
+    const headlines: Record<string, unknown> = {};
+    for (const day of [2, 3, 4, 5, 6, 7]) {
+      const summary = await summaryOf(`1991-03-0${day}`);
+      headlines[day] = summary['headline'];
+      assert.equal(summary['empty'], summary['headline'] === 'Nothing recorded today');
+    }
+    assert.deepEqual(headlines, {
+      2: '1 completed item',
+      3: '1 essay',
+      4: '1 book report',
+      5: 'Nothing recorded today',
+      6: '1 book report',
+      7: 'Nothing recorded today',
     });
 
     const rows = (
@@ -136,13 +170,16 @@ test('AI tools: list_items with scopes, signatures and audit rows', { skip }, as
         ['list_items', 'read', 'ok'],
         ['list_items', 'read', 'ok'],
         ['list_items', 'read', 'error'],
-        ['today_summary', 'read', 'ok'],
+        // One for each day asked above.
+        ...Array.from({ length: 7 }, () => ['today_summary', 'read', 'ok']),
       ],
     );
     assert.equal(rows[1].entity, 'item');
     assert.equal(rows[1].client, 'stdio');
   } finally {
     await pool.query('DELETE FROM items WHERE title LIKE $1', [`${marker}%`]);
+    await pool.query('DELETE FROM essays WHERE title = $1', [marker]);
+    await pool.query('DELETE FROM book_reports WHERE book_title = $1', [marker]);
     server.close();
     await pool.end();
   }
