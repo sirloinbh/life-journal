@@ -50,9 +50,28 @@ The app runs at `life-journal.<root domain>` behind the shared owner-only sign-i
 
 ## Run
 
+### On your PC
+
+Needs Docker, the Node.js version in [CONTRIBUTING.md](CONTRIBUTING.md), and a GitHub token that can read the private `@sirloinbh` packages, in the environment variable `NODE_AUTH_TOKEN`.
+
 ```powershell
-Copy-Item .env.example .env   # change the password, then run
-docker compose up --build -d
+Copy-Item .env.example .env   # change the password in both POSTGRES_PASSWORD and DATABASE_URL
+npm ci
+docker compose up -d db       # only the database
+npm run db:migrate            # a new volume has no tables
+npm run dev                   # API and web
 ```
 
-Open http://localhost:8104 . Data is stored in the `life-journal-data` volume; `docker compose down -v` deletes it. Photos need `PHOTO_BUCKET` in `.env` and are unavailable without it. Node versions, the command table, ports and the repo layout are in [CONTRIBUTING.md](CONTRIBUTING.md).
+Open http://localhost:5204 . `AUTH_DISABLED=1` in `.env` runs the API without sign-in, on 127.0.0.1 only. Data is stored in the `life-journal-data` volume; `docker compose down -v` deletes it. Photos need `PHOTO_BUCKET` in `.env` and are unavailable without it. The command table, ports and the repo layout are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+### All containers, as on the server
+
+`docker compose up --build -d` also builds and starts the API and web containers. They always use the shared sign-in, so they need more:
+
+- the Docker networks `shared-auth` and `shared-ai` (`docker network create <name>` when missing);
+- a running [shared-auth](https://github.com/sirloinbh/shared-auth);
+- `OWNER_USER_ID` in `.env`: the API does not start without it, because the default database role skips row-level security;
+- `NODE_AUTH_TOKEN` in the environment, for the image build;
+- the migrations: start `db` and run `npm run db:migrate` first.
+
+The web container listens on http://localhost:8104 . The sign-in works only under the root domain, so on `localhost` the screens open but the API answers 401.
