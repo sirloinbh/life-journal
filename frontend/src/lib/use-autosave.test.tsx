@@ -132,3 +132,22 @@ test('while paused neither the timer nor flush sends, and the timer starts again
   });
   expect(save).toHaveBeenCalledExactlyOnceWith('ab');
 });
+
+test('flushOrThrow rejects when the save fails or cannot run, and resolves when it worked (#430)', async () => {
+  const save = vi.fn(() => Promise.reject(new Error('offline')));
+  const onError = vi.fn();
+  const { result, rerender } = setup(save, { onError });
+  await act(() => result.current.flushOrThrow());
+  expect(save).not.toHaveBeenCalled();
+  rerender({ value: 'ab', saved: 'a' });
+  await act(() => expect(result.current.flushOrThrow()).rejects.toThrow('offline'));
+  expect(onError).toHaveBeenCalledTimes(1);
+  expect(result.current.status).toBe('failed');
+  save.mockImplementation((() => Promise.resolve()) as never);
+  await act(() => result.current.flushOrThrow());
+  expect(save).toHaveBeenCalledTimes(2);
+
+  const paused = setup(save, { paused: true });
+  paused.rerender({ value: 'ab', saved: 'a' });
+  await act(() => expect(paused.result.current.flushOrThrow()).rejects.toThrow('not saved yet'));
+});
