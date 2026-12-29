@@ -31,9 +31,13 @@ export function useReport(week: string) {
   });
 }
 
-/** Every weekly report, newest first (the server caps the list at 500 weeks): the streak and the 12 weeks read this one list. */
-export type ReportSummary = Pick<Report, 'weekStart' | 'bookTitle' | 'body'>;
+/** A report in the list (#436): its first line, cut at 120 characters, and the length of its text, not the text itself. */
+export type ReportSummary = Pick<Report, 'weekStart' | 'itemId' | 'bookTitle'> & {
+  excerpt: string;
+  textLength: number;
+};
 export const allReportsKey = apiKey('/api/book-reports', 'all');
+/** Every weekly report, newest first (the server caps the list at 500 weeks): the streak and the 12 weeks read this one list. */
 export function useAllReports() {
   return useQuery<{ reports: ReportSummary[] }, RequestError>({
     queryKey: allReportsKey,

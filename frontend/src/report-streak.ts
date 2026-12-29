@@ -7,9 +7,9 @@ export const PARTIAL_BELOW = 100;
 
 export type WeekState = 'written' | 'partial' | 'none';
 
-export function weekState(report: { body: string } | undefined): WeekState {
+export function weekState(report: { textLength: number } | undefined): WeekState {
   if (!report) return 'none';
-  return report.body.trim().length < PARTIAL_BELOW ? 'partial' : 'written';
+  return report.textLength < PARTIAL_BELOW ? 'partial' : 'written';
 }
 
 /**

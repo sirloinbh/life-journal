@@ -23,6 +23,6 @@ test('the longest run is found anywhere in the history', () => {
 
 test('a report is partial below the length limit', () => {
   expect(weekState(undefined)).toBe('none');
-  expect(weekState({ body: 'x'.repeat(PARTIAL_BELOW - 1) })).toBe('partial');
-  expect(weekState({ body: 'x'.repeat(PARTIAL_BELOW) })).toBe('written');
+  expect(weekState({ textLength: PARTIAL_BELOW - 1 })).toBe('partial');
+  expect(weekState({ textLength: PARTIAL_BELOW })).toBe('written');
 });
