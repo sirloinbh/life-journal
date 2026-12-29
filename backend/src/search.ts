@@ -39,9 +39,10 @@ export const wordPatterns = (query: string) =>
 const flat = (column: string) => `regexp_replace(${column}, '\\s+', ' ', 'g')`;
 
 // Each branch: a sort time, a title, a path, a snippet and the text the words are looked up in. The text comes from
-// the functions of migration 025, which have trigram indexes.
+// the functions of migration 025, which have trigram indexes. An item opens in its bucket list, scrolled to and marked
+// (#428), as from the table and the calendar.
 const BRANCHES = `
-  SELECT created_at AS recorded, title, '/table?q=' AS path, id::text AS key,
+  SELECT created_at AS recorded, title, '/bucket-list/' || category || '#item-' || id AS path, id::text AS key,
          concat_ws(' · ', category, subtype, left(${flat("coalesce(review, '')")}, 100)) AS snippet,
          items_search_text(title, subtype, review, tags, companions, details) AS haystack
     FROM items
@@ -71,8 +72,7 @@ export function createSearchRouter(pool: Pool) {
           row.title.length > MAX_TITLE_LENGTH
             ? `${row.title.slice(0, MAX_TITLE_LENGTH - 1)}…`
             : row.title,
-        // Items have no screen of their own: the table opens filtered to the title.
-        href: row.path === '/table?q=' ? `/table?q=${encodeURIComponent(row.title)}` : row.path,
+        href: row.path,
         kind: 'content',
         ...(row.snippet ? { snippet: row.snippet } : {}),
       })),
