@@ -66,6 +66,12 @@ export function ItemPhotos({ item }: { item: Item }) {
   const [viewing, setViewing] = useState<number | null>(null);
   // The upload queue (#335): files wait, upload one after another, and a failed one stays with its reason and a Retry.
   const [queue, setQueue] = useState<UploadItem[]>([]);
+  // The same queue for the running upload loop, which must see files added, retried, or removed meanwhile (#427).
+  const entries = useRef<UploadItem[]>([]);
+  const update = (change: (current: UploadItem[]) => UploadItem[]) => {
+    entries.current = change(entries.current);
+    setQueue(entries.current);
+  };
   const busy = useRef(false);
   const counter = useRef(0);
   const remove = useApiMutation<void, number>(
@@ -76,7 +82,7 @@ export function ItemPhotos({ item }: { item: Item }) {
   const enabled = query.data?.enabled ?? true;
 
   const patch = (id: string, change: Partial<UploadItem>) =>
-    setQueue((current) =>
+    update((current) =>
       current.map((entry) => (entry.id === id ? { ...entry, ...change } : entry)),
     );
 
@@ -85,7 +91,7 @@ export function ItemPhotos({ item }: { item: Item }) {
     try {
       await uploadPhoto(item.id, entry.file);
       await queryClient.invalidateQueries({ queryKey: key });
-      setQueue((current) => current.filter(({ id: queued }) => queued !== entry.id));
+      update((current) => current.filter(({ id: queued }) => queued !== entry.id));
       status('Added the photo');
     } catch (cause) {
       patch(entry.id, {
@@ -96,11 +102,15 @@ export function ItemPhotos({ item }: { item: Item }) {
   };
 
   // One at a time, so the server's limit of ten photos is checked in order.
-  const drain = async (entries: UploadItem[]) => {
+  const drain = async () => {
     if (busy.current) return;
     busy.current = true;
     try {
-      for (const entry of entries) await upload(entry);
+      for (;;) {
+        const next = entries.current.find((entry) => entry.status === 'queued');
+        if (!next) break;
+        await upload(next);
+      }
     } finally {
       busy.current = false;
     }
@@ -108,17 +118,17 @@ export function ItemPhotos({ item }: { item: Item }) {
 
   const addFiles = (files: File[]) => {
     clear();
-    const entries = files.map<UploadItem>((file) => {
+    const added = files.map<UploadItem>((file) => {
       counter.current += 1;
       return { id: String(counter.current), file, status: 'queued' };
     });
-    setQueue((current) => [...current, ...entries]);
-    void drain(entries);
+    update((current) => [...current, ...added]);
+    void drain();
   };
 
   const retry = (id: string) => {
-    const entry = queue.find((queued) => queued.id === id);
-    if (entry) void drain([entry]);
+    patch(id, { status: 'queued', error: undefined });
+    void drain();
   };
 
   const open = photos?.find(({ id: photoId }) => photoId === viewing);
@@ -224,7 +234,7 @@ export function ItemPhotos({ item }: { item: Item }) {
                 items={queue}
                 onRetry={retry}
                 onRemove={(queued) =>
-                  setQueue((current) => current.filter(({ id: entry }) => entry !== queued))
+                  update((current) => current.filter(({ id: entry }) => entry !== queued))
                 }
               />
               {photos.length >= MAX_PHOTOS_PER_ITEM ? (
