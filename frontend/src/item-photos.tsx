@@ -79,6 +79,11 @@ export function ItemPhotos({ item }: { item: Item }) {
   const query = useApiQuery<{ photos: Photo[]; enabled: boolean }>(key, photosPath(item.id));
   const { notice, status, error, clear } = useNotice();
   const [viewing, setViewing] = useState<number | null>(null);
+  // #449: where the focus goes after the large photo closes or a photo is deleted.
+  const thumbnails = useRef(new Map<number, HTMLButtonElement>());
+  const pressed = useRef<HTMLButtonElement | null>(null);
+  const uploadBox = useRef<HTMLDivElement>(null);
+  const focusAfterDelete = useRef<HTMLElement | null>(null);
   // The upload queue (#335): files wait, upload one after another, and a failed one stays with its reason and a Retry.
   const [queue, setQueue] = useState<UploadItem[]>([]);
   // The same queue for the running upload loop, which must see files added, retried, or removed meanwhile (#427).
@@ -172,7 +177,14 @@ export function ItemPhotos({ item }: { item: Item }) {
             </p>
           ) : null}
           <Dialog open={Boolean(open)} onOpenChange={(next) => !next && setViewing(null)}>
-            <DialogContent className="sm:max-w-3xl">
+            <DialogContent
+              className="sm:max-w-3xl"
+              onCloseAutoFocus={(event) => {
+                // This dialog has no trigger for Radix to return to.
+                event.preventDefault();
+                pressed.current?.focus();
+              }}
+            >
               <DialogHeader>
                 <DialogTitle>Photo</DialogTitle>
                 <DialogDescription className="wrap-anywhere">{item.title}</DialogDescription>
@@ -198,8 +210,15 @@ export function ItemPhotos({ item }: { item: Item }) {
                 <li key={photo.id} className="flex flex-col gap-2 rounded-md border p-2">
                   <button
                     type="button"
+                    ref={(button) => {
+                      if (button) thumbnails.current.set(photo.id, button);
+                      return () => void thumbnails.current.delete(photo.id);
+                    }}
                     aria-label={`View photo ${index + 1} large`}
-                    onClick={() => setViewing(photo.id)}
+                    onClick={(event) => {
+                      pressed.current = event.currentTarget;
+                      setViewing(photo.id);
+                    }}
                   >
                     {enabled ? (
                       <img
@@ -215,12 +234,21 @@ export function ItemPhotos({ item }: { item: Item }) {
                   <ConfirmDialog
                     title="Delete this photo?"
                     description={<span className="wrap-anywhere">This deletes the photo.</span>}
+                    returnFocusRef={focusAfterDelete}
                     onConfirm={async () => {
+                      // Set before the request: the photo and this dialog may be gone when it ends.
+                      const neighbour = photos[index + 1] ?? photos[index - 1];
+                      focusAfterDelete.current =
+                        (neighbour && thumbnails.current.get(neighbour.id)) ??
+                        uploadBox.current?.querySelector('input') ??
+                        null;
                       try {
                         await remove.mutateAsync(photo.id);
                         if (viewing === photo.id) setViewing(null);
                         status('Deleted the photo');
                       } catch (cause) {
+                        // The photo stays, and so does its Delete button.
+                        focusAfterDelete.current = null;
                         error(cause);
                       }
                     }}
@@ -235,7 +263,7 @@ export function ItemPhotos({ item }: { item: Item }) {
             </ul>
           )}
           {enabled ? (
-            <div className="flex flex-col gap-3 border-t pt-4">
+            <div ref={uploadBox} className="flex flex-col gap-3 border-t pt-4">
               <FileUpload
                 accept={PHOTO_TYPES.join(',')}
                 maxSize={MAX_PHOTO_BYTES}

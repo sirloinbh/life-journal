@@ -2,7 +2,6 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { expect, test, vi } from 'vitest';
 
 import { json, openAt } from './test/app';
-import { findLive, queryLive } from './test/live';
 import { sidebarMenu } from './test/menu';
 
 // The terms are a lazy chunk and the domains are static data (#327); the test stands in for both, so each test
@@ -232,11 +231,11 @@ test('a failed mark shows the message and leaves the box as it was', async () =>
   const tannin = await box('Tannin learned');
   api.failNext = { status: 500, error: 'A server error occurred' };
   fireEvent.click(tannin);
-  expect(await findLive('alert')).toHaveTextContent('Tannin: A server error occurred');
+  expect(await screen.findByText('Tannin: A server error occurred')).toBeInTheDocument();
   expect(tannin).not.toBeChecked();
   fireEvent.click(tannin);
   await waitFor(() => expect(tannin).toBeChecked());
-  expect(queryLive('alert')).toBeNull();
+  await waitFor(() => expect(screen.queryByText('Tannin: A server error occurred')).toBeNull());
 });
 
 test('a mark failing after a move to another domain names its term there', async () => {
@@ -254,7 +253,7 @@ test('a mark failing after a move to another domain names its term there', async
     open();
     await api.changeGate;
   });
-  expect(await findLive('alert')).toHaveTextContent('Tannin: A server error occurred');
+  expect(await screen.findByText('Tannin: A server error occurred')).toBeInTheDocument();
 });
 
 test('more clicks during a mark on its way send nothing and keep the keyboard focus', async () => {
@@ -289,7 +288,7 @@ test('a term the server does not know is reported and the learned ids are read a
   const tannin = await box('Tannin learned');
   api.failNext = { status: 404, error: 'Term not found' };
   fireEvent.click(tannin);
-  expect(await findLive('alert')).toHaveTextContent('Tannin: Term not found');
+  expect(await screen.findByText('Tannin: Term not found')).toBeInTheDocument();
   await waitFor(() => expect(api.lists).toBe(2));
   expect(tannin).not.toBeChecked();
 });
@@ -305,7 +304,7 @@ test('a mark confirmed during a list on its way keeps both the mark and the refr
   });
   api.failNext = { status: 404, error: 'Term not found' };
   fireEvent.click(tannin);
-  expect(await findLive('alert')).toHaveTextContent('Term not found');
+  expect(await screen.findByText('Tannin: Term not found')).toBeInTheDocument();
 
   // The held list was read before this mark, so the mark asks for a newer one.
   fireEvent.click(terroir);
@@ -330,10 +329,10 @@ test('a message about a mark goes away on another domain', async () => {
   const tannin = await box('Tannin learned');
   api.failNext = { status: 500, error: 'A server error occurred' };
   fireEvent.click(tannin);
-  expect(await findLive('alert')).toHaveTextContent('A server error occurred');
+  expect(await screen.findByText('Tannin: A server error occurred')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('link', { name: 'Opera' }));
   await box('Aria learned');
-  await waitFor(() => expect(queryLive('alert')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('Tannin: A server error occurred')).toBeNull());
 });
 
 test('a failed list can be tried again', async () => {

@@ -1,5 +1,6 @@
-import { type FormEvent, useId } from 'react';
+import { type FormEvent, useEffect, useId, useState } from 'react';
 
+import { Checkbox } from '../components/ui/checkbox';
 import { Label } from '../components/ui/label';
 import { Notice } from '../components/ui/notice';
 import {
@@ -10,9 +11,10 @@ import {
   SelectValue,
 } from '../components/ui/select';
 import { ItemNamesField } from '../item-names-field';
-import { type Category, type Item, itemFields } from '../items';
+import { type Category, doneFields, type Item, itemFields } from '../items';
 import { useFormChanges } from '../lib/form-changes';
 import { useNotice } from '../lib/use-notice';
+import { DoneFields } from './done-fields';
 import { Field, FormButtons } from './form-parts';
 import { NameSuggestions, SaveItem } from './types';
 
@@ -32,6 +34,11 @@ export function ItemForm({
   const id = useId();
   const { form, check } = useFormChanges();
   const { notice, error } = useNotice();
+  // #442: a new item can be one that is already done.
+  const [done, setDone] = useState(false);
+  const [review, setReview] = useState('');
+  // The date, rating and review count as input only while they show.
+  useEffect(() => check(), [check, done]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -39,7 +46,8 @@ export function ItemForm({
     const fields = itemFields(category, values);
     try {
       if (item === null) {
-        await save(null, { category: category.key, ...fields }, 'Saved');
+        const finished = done ? doneFields(values, review) : {};
+        await save(null, { category: category.key, ...fields, ...finished }, 'Saved');
       } else {
         const completedDate = values.get('completedDate') || null;
         const body = item.status === 'done' ? { ...fields, completedDate } : fields;
@@ -80,6 +88,27 @@ export function ItemForm({
             </SelectContent>
           </Select>
         </div>
+      ) : null}
+      {item === null ? (
+        <>
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id={`${id}-done`}
+              checked={done}
+              onCheckedChange={(checked) => setDone(checked === true)}
+            />
+            <Label htmlFor={`${id}-done`}>Already done</Label>
+          </div>
+          {/* Hidden, not removed, so a typed review is still there when the box is ticked again. */}
+          <fieldset
+            aria-label="Already done"
+            hidden={!done}
+            disabled={!done}
+            className="flex min-w-0 flex-col gap-4"
+          >
+            <DoneFields id={id} review={review} onReview={setReview} />
+          </fieldset>
+        </>
       ) : null}
       {category.fields.map(({ key, label, numeric }) => (
         <Field

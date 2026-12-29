@@ -1223,3 +1223,142 @@ test('the item panel has Info, Quotes and Photos tabs with counts, and opens on 
   fireEvent.mouseDown(dialog.getByRole('tab', { name: /^Photos/ }), { button: 0 });
   expect(await dialog.findByText('No photos yet')).toBeInTheDocument();
 });
+
+const LONG_REVIEW = 'First line of a test review\nSecond line of a test review';
+
+test('the title and the review preview of a card open the whole review on the Info tab (#441)', async () => {
+  fakeApi([{ title: 'Test book', status: 'done', completedDate: TODAY, review: LONG_REVIEW }]);
+  openAt('/bucket-list/reading');
+  for (const name of ['Test book', 'Read the review: First line of a test review']) {
+    const button = await screen.findByRole('button', { name });
+    fireEvent.click(button);
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByRole('tab', { name: 'Info', selected: true })).toBeInTheDocument();
+    expect(dialog.getByText(/Second line of a test review/)).toBeInTheDocument();
+    expect(dialog.queryByRole('textbox')).toBeNull();
+    pressEscape();
+    await dialogClosed();
+    await waitFor(() => expect(button).toHaveFocus());
+  }
+});
+
+test('an item that is already done is added with its date, rating and review in one request (#442)', async () => {
+  const api = fakeApi();
+  openAt('/bucket-list/reading');
+  const dialog = await openDialog('Add item');
+  type(dialog, 'Title', 'Test book');
+  expect(dialog.queryByRole('group', { name: 'Already done' })).toBeNull();
+  const box = dialog.getByRole('checkbox', { name: 'Already done' });
+  fireEvent.click(box);
+  expect(dialog.getByLabelText('Completed date')).toHaveValue(TODAY);
+  type(dialog, 'Completed date', '2026-10-01');
+  type(dialog, 'Review (optional)', LONG_REVIEW);
+  await choose(dialog, 'Overall rating (optional)', '4.5');
+  // Unticking and ticking again keeps what was typed.
+  fireEvent.click(box);
+  expect(dialog.queryByRole('group', { name: 'Already done' })).toBeNull();
+  fireEvent.click(box);
+  fireEvent.click(dialog.getByRole('button', { name: 'Save' }));
+  await dialogClosed();
+  expect(api.requests).toHaveLength(1);
+  expect(api.requests[0]).toMatchObject({
+    method: 'POST',
+    body: {
+      title: 'Test book',
+      status: 'done',
+      completedDate: '2026-10-01',
+      rating: 4.5,
+      review: LONG_REVIEW,
+    },
+  });
+});
+
+test('an unticked "Already done" sends nothing about it, and a long review is stopped (#442)', async () => {
+  const api = fakeApi();
+  openAt('/bucket-list/reading');
+  const dialog = await openDialog('Add item');
+  type(dialog, 'Title', 'Test book');
+  const box = dialog.getByRole('checkbox', { name: 'Already done' });
+  fireEvent.click(box);
+  type(dialog, 'Review (optional)', '1\n2\n3\n4\n5\n6');
+  fireEvent.click(dialog.getByRole('button', { name: 'Save' }));
+  expect(await dialog.findByText('Review must be 5 lines or fewer')).toBeInTheDocument();
+  expect(api.requests).toEqual([]);
+  fireEvent.click(box);
+  fireEvent.click(dialog.getByRole('button', { name: 'Save' }));
+  await dialogClosed();
+  const body = api.requests[0]?.body ?? {};
+  for (const field of ['status', 'completedDate', 'rating', 'review']) {
+    expect(body).not.toHaveProperty(field);
+  }
+});
+
+test('"Mark as done" takes a rating and a review in the same request (#442)', async () => {
+  const api = fakeApi([{ title: 'Test book' }]);
+  openAt('/bucket-list/reading?status=wishlist');
+  const dialog = await openDialog('Mark Test book as done');
+  await choose(dialog, 'Overall rating (optional)', '3');
+  type(dialog, 'Review (optional)', 'A test review');
+  fireEvent.click(dialog.getByRole('button', { name: 'Mark as done' }));
+  await dialogClosed();
+  expect(api.requests).toEqual([
+    {
+      method: 'PATCH',
+      path: '/api/items/1',
+      body: { status: 'done', completedDate: TODAY, rating: 3, review: 'A test review' },
+    },
+  ]);
+});
+
+const DONE = { status: 'done', completedDate: TODAY } as const;
+
+test('a failed "Mark as not done" shows a toast and keeps its dialog open to try again (#446)', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  const api = fakeApi([{ title: 'Test book', ...DONE }]);
+  openAt('/bucket-list/reading');
+  const dialog = await openDialog('Mark Test book as not done');
+  api.failNext = { status: 500, error: 'A server error occurred' };
+  const confirm = dialog.getByRole('button', { name: 'Mark as not done' });
+  fireEvent.click(confirm);
+  expect(
+    await screen.findByText('Test book was not changed: A server error occurred'),
+  ).toBeInTheDocument();
+  await waitFor(() => expect(confirm).not.toHaveAttribute('aria-disabled'));
+  fireEvent.click(confirm);
+  await dialogClosed();
+  expect(api.items[0]?.status).toBe('wishlist');
+});
+
+test('"Mark as not done" on an item that is gone closes its dialog and says so (#446)', async () => {
+  const api = fakeApi([
+    { title: 'First book', ...DONE },
+    { title: 'Second book', ...DONE },
+  ]);
+  openAt('/bucket-list/reading');
+  const dialog = await openDialog('Mark First book as not done');
+  api.items = api.items.slice(1);
+  api.failNext = { status: 404, error: 'Item not found' };
+  fireEvent.click(dialog.getByRole('button', { name: 'Mark as not done' }));
+  await dialogClosed();
+  expect(await screen.findByText('First book was not changed: Item not found')).toBeInTheDocument();
+  await waitFor(() => expect(document.getElementById('item-1')).toBeNull());
+  expect(document.getElementById('item-2')).toHaveFocus();
+});
+
+for (const [address, focused] of [
+  ['/bucket-list/reading', 'item-1'],
+  // The card leaves this list, so the next one takes the focus.
+  ['/bucket-list/reading?status=done', 'item-2'],
+] as const) {
+  test(`after "Mark as not done" on ${address} the focus is on ${focused} (#449)`, async () => {
+    fakeApi([
+      { title: 'First book', ...DONE },
+      { title: 'Second book', ...DONE },
+    ]);
+    openAt(address);
+    const dialog = await openDialog('Mark First book as not done');
+    fireEvent.click(dialog.getByRole('button', { name: 'Mark as not done' }));
+    await dialogClosed();
+    await waitFor(() => expect(document.getElementById(focused)).toHaveFocus());
+  });
+}

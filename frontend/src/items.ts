@@ -182,6 +182,23 @@ export function ratingFields(category: Category, form: FormData) {
   return { rating: chosen('rating'), subRatings };
 }
 
+/**
+ * The fields of an item that is done (#442): the completed date, and the rating and the review when they were given.
+ * Throws when the review is too long.
+ */
+export function doneFields(form: FormData, text: string) {
+  const { review, ...size } = measureReview(text);
+  const problem = reviewProblem(size);
+  if (problem) throw new Error(problem);
+  const rating = form.get('rating');
+  return {
+    status: 'done',
+    completedDate: form.get('completedDate') || null,
+    ...(rating && rating !== NO_SCORE ? { rating: Number(rating) } : {}),
+    ...(review ? { review } : {}),
+  };
+}
+
 /** The sub-rating line. Its average is for reference only; the overall rating is set by hand. */
 export function ratingSummary(item: Item, category: Category) {
   const scored = category.criteria.flatMap(({ key, label }) => {

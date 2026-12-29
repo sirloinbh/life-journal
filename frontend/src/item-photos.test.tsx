@@ -295,3 +295,38 @@ test('a retry pressed while another photo uploads runs after it (#427)', async (
   expect(await screen.findByRole('img', { name: '샤또 마고, 2 of 2' })).toBeInTheDocument();
   expect(sent).toEqual([2, 1, 2]);
 });
+
+const jpeg = (id: number) => ({ id, contentType: 'image/jpeg', sizeBytes: 10 });
+const deletePhoto = async (number: number) => {
+  fireEvent.click(await screen.findByRole('button', { name: `Delete photo ${number}` }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+};
+
+test('closing the large photo returns the focus to its thumbnail (#449)', async () => {
+  fakeApi([jpeg(1), jpeg(2)]);
+  show();
+  const thumbnail = await screen.findByRole('button', { name: 'View photo 2 large' });
+  fireEvent.click(thumbnail);
+  fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
+  await waitFor(() => expect(thumbnail).toHaveFocus());
+});
+
+test('after a photo is deleted the focus is on the next one, the one before, or the add button (#449)', async () => {
+  fakeApi([jpeg(1), jpeg(2), jpeg(3)]);
+  show();
+  await screen.findByRole('button', { name: 'View photo 3 large' });
+  const [first, , third] = screen.getAllByRole('button', { name: /^View photo/ });
+  await deletePhoto(2);
+  await waitFor(() => expect(third).toHaveFocus());
+  await waitFor(() =>
+    expect(screen.getAllByRole('button', { name: /^View photo/ })).toHaveLength(2),
+  );
+  await deletePhoto(2);
+  await waitFor(() => expect(first).toHaveFocus());
+  await waitFor(() =>
+    expect(screen.getAllByRole('button', { name: /^View photo/ })).toHaveLength(1),
+  );
+  await deletePhoto(1);
+  await screen.findByText('No photos yet');
+  await waitFor(() => expect(screen.getByLabelText(/Add a photo/)).toHaveFocus());
+});

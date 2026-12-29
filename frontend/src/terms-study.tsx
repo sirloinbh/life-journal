@@ -9,10 +9,10 @@ import { Checkbox } from './components/ui/checkbox';
 import { EmptyState } from './components/ui/empty-state';
 import { Input } from './components/ui/input';
 import { Label } from './components/ui/label';
-import { Notice } from './components/ui/notice';
+import { toast } from './components/ui/sonner';
 import { RequestError } from './lib/api';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
-import { errorText, useNotice } from './lib/use-notice';
+import { errorText } from './lib/use-notice';
 import { LoadFailed } from './load-failed';
 import { useSettledError } from './settled-error';
 import { loadDomainTerms, type StudyTerm, TERM_DOMAINS } from './term-data';
@@ -21,6 +21,10 @@ type Term = StudyTerm & { learned: boolean };
 
 // The API answers only the learned ids; the terms are a lazy chunk per domain (#327).
 type LearnedAnswer = { learned: string[] };
+
+// One message about a failed mark at a time, as a toast: the page can be far longer than the screen (#446).
+const MARK_TOAST = 'term-mark';
+const clear = () => void toast.dismiss(MARK_TOAST);
 
 const termsKey = apiKey('/api/terms');
 
@@ -164,7 +168,6 @@ export function TermsStudy({ path }: { path: string }) {
   const domainParam = params['domain'];
   const domain = TERM_DOMAINS.find(({ key }) => key === domainParam);
   const chunk = useDomainTerms(domain?.key);
-  const { notice, error, clear } = useNotice();
   // A mark on its way ignores more clicks, so the answers cannot arrive out of order. The box stays
   // enabled because disabling it would drop the keyboard focus.
   const saving = useRef(new Set<string>());
@@ -174,7 +177,7 @@ export function TermsStudy({ path }: { path: string }) {
   }));
 
   // A message about one domain's term does not belong on another domain's tab.
-  useEffect(() => clear(), [domainParam, clear]);
+  useEffect(() => clear, [domainParam]);
 
   const changeLearned = async (term: Term, learned: boolean) => {
     if (saving.current.has(term.id)) return;
@@ -185,7 +188,7 @@ export function TermsStudy({ path }: { path: string }) {
       keepLearned(term.id, learned);
     } catch (cause) {
       // The answer may arrive on another domain's tab, so the message says which term it is about.
-      error(`${term.term}: ${errorText(cause)}`);
+      toast.error(`${term.term}: ${errorText(cause)}`, { id: MARK_TOAST });
       if (cause instanceof RequestError && cause.status === 404) void reload();
     } finally {
       saving.current.delete(term.id);
@@ -222,7 +225,6 @@ export function TermsStudy({ path }: { path: string }) {
       <CategoryTabs path={path} tabs={TERM_DOMAINS} />
       {/* A failed reload keeps the last terms on screen, but says so and offers a retry. */}
       {loadError ? <LoadFailed cause={loadError} reload={reload} /> : null}
-      <Notice notice={notice} className="wrap-anywhere" />
       <DomainTerms
         key={domain.key}
         label={domain.label}

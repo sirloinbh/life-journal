@@ -1,4 +1,4 @@
-import { type MouseEvent, useRef } from 'react';
+import { type MouseEvent, type RefObject, useRef } from 'react';
 
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
@@ -17,6 +17,7 @@ import { AttachedRecords } from './attached-records';
 export function ItemCard({
   item,
   category,
+  onDetails,
   onEdit,
   onRate,
   onReview,
@@ -29,6 +30,8 @@ export function ItemCard({
 }: {
   item: Item;
   category: Category;
+  /** Opens the panel on its Info tab, where the whole review can be read (#441). */
+  onDetails: (event: MouseEvent<HTMLButtonElement>) => void;
   onEdit: (event: MouseEvent<HTMLButtonElement>) => void;
   onQuotes: (event: MouseEvent<HTMLButtonElement>) => void;
   onLogs: (event: MouseEvent<HTMLButtonElement>) => void;
@@ -36,7 +39,8 @@ export function ItemCard({
   onRate: (event: MouseEvent<HTMLButtonElement>) => void;
   onReview: (event: MouseEvent<HTMLButtonElement>) => void;
   onComplete: (event: MouseEvent<HTMLButtonElement>) => void;
-  onReopen: () => Promise<void>;
+  /** Gets the ref that takes the focus target, because the pressed button goes away (#449). */
+  onReopen: (focusRef: RefObject<HTMLElement | null>) => Promise<void>;
   /** Hides the item and returns the element that takes the focus, because this card goes away. */
   onDelete: () => HTMLElement | null;
 }) {
@@ -49,11 +53,18 @@ export function ItemCard({
   const logs = logWords(item.category);
   // Empty until the delete is confirmed: after Cancel the focus goes back to the Delete button.
   const focusAfterDelete = useRef<HTMLElement | null>(null);
+  const focusAfterReopen = useRef<HTMLElement | null>(null);
   return (
     <Card>
       <CardHeader>
         <CardTitle asHeading="h2" className="flex flex-wrap items-center gap-2">
-          <span className="min-w-0 wrap-anywhere">{item.title}</span>
+          <button
+            type="button"
+            className="min-w-0 cursor-pointer rounded-sm text-left wrap-anywhere underline decoration-border underline-offset-4 outline-none hover:decoration-current focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:min-h-11"
+            onClick={onDetails}
+          >
+            {item.title}
+          </button>
           {subtype ? <Badge variant="outline">{subtype.label}</Badge> : null}
           <Badge variant={item.status === 'done' ? 'success' : 'secondary'}>
             {item.status === 'done' ? 'Done' : 'Want to do'}
@@ -77,7 +88,15 @@ export function ItemCard({
           ) : null}
           {item.companions.length > 0 ? <p>With {item.companions.join(', ')}</p> : null}
           {ratings ? <p>{ratings}</p> : null}
-          {preview ? <p className="truncate">{preview}</p> : null}
+          {preview ? (
+            <button
+              type="button"
+              className="w-full cursor-pointer truncate rounded-sm text-left outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:min-h-11"
+              onClick={onDetails}
+            >
+              <span className="sr-only">Read the review:</span> {preview}
+            </button>
+          ) : null}
           {item.link ? (
             <p>
               <a
@@ -113,7 +132,8 @@ export function ItemCard({
               confirmLabel="Mark as not done"
               cancelLabel="Close"
               destructive={false}
-              onConfirm={onReopen}
+              returnFocusRef={focusAfterReopen}
+              onConfirm={() => onReopen(focusAfterReopen)}
               trigger={
                 <Button size="sm" variant="outline" aria-label={`Mark ${item.title} as not done`}>
                   Mark as not done

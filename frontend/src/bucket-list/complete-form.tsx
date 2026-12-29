@@ -1,11 +1,11 @@
 import { type FormEvent, useId, useState } from 'react';
 
 import { Notice } from '../components/ui/notice';
-import type { Item } from '../items';
+import { doneFields, type Item } from '../items';
 import { useFormChanges } from '../lib/form-changes';
-import { serviceToday } from '../lib/format';
 import { useNotice } from '../lib/use-notice';
-import { Field, FormButtons } from './form-parts';
+import { DoneFields } from './done-fields';
+import { FormButtons } from './form-parts';
 import { SaveItem } from './types';
 
 export function CompleteForm({
@@ -20,13 +20,13 @@ export function CompleteForm({
   const id = useId();
   const { form } = useFormChanges();
   const { notice, error } = useNotice();
-  const [today] = useState(serviceToday);
+  const [review, setReview] = useState('');
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const completedDate = new FormData(event.currentTarget).get('completedDate') || null;
+    const values = new FormData(event.currentTarget);
     try {
-      await save(item.id, { status: 'done', completedDate }, `Marked ${item.title} as done`);
+      await save(item.id, doneFields(values, review), `Marked ${item.title} as done`);
     } catch (cause) {
       error(cause);
     }
@@ -39,7 +39,7 @@ export function CompleteForm({
       className="flex flex-col gap-4"
       onSubmit={(event) => void submit(event)}
     >
-      <Field id={id} label="Completed date" name="completedDate" type="date" defaultValue={today} />
+      <DoneFields id={id} review={review} onReview={setReview} />
       <Notice notice={notice} />
       <FormButtons pending={pending} submitLabel="Mark as done" />
     </form>
