@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import type { Pool } from 'pg';
 
-import { withApi } from './helpers.js';
+import { withCheckedApi } from './helpers.js';
 
 // #239: input that breaks the essay rules is refused before any query reaches the database.
 const untouched = {
@@ -75,7 +75,7 @@ const refused: { name: string; method: string; path: string; body?: unknown; err
 
 for (const { name, method, path, body, error } of refused) {
   test(`essays refuse ${name}`, async () => {
-    await withApi(untouched, async (call) => {
+    await withCheckedApi(untouched, async (call) => {
       const { status, data } = await call(path, { method, body });
       assert.equal(status, 400);
       assert.equal(data['error'], error);

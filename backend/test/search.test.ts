@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { Pool } from 'pg';
 
 import { wordPatterns } from '../src/search.js';
-import { withApi } from './helpers.js';
+import { withCheckedApi } from './helpers.js';
 
 // #277: the search endpoint refuses a bad query before any database use, escapes the words, and maps the rows.
 function untouchedPool() {
@@ -34,7 +34,7 @@ const refused: { name: string; query: string; error: string }[] = [
 
 for (const { name, query, error } of refused) {
   test(`the search refuses ${name}`, async () => {
-    await withApi(untouchedPool(), async (call) => {
+    await withCheckedApi(untouchedPool(), async (call) => {
       const { status, data } = await call(`/api/search?${query}`);
       assert.equal(status, 400);
       assert.equal(data['error'], error);
@@ -60,7 +60,7 @@ test('the search asks for the word patterns and answers { results } of content r
       });
     },
   } as unknown as Pool;
-  await withApi(pool, async (call) => {
+  await withCheckedApi(pool, async (call) => {
     const { status, data } = await call('/api/search?q=%20Coffee%20beans%20');
     assert.equal(status, 200);
     assert.deepEqual(asked[0]?.params, ['%Coffee%', '%beans%']);

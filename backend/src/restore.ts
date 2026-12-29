@@ -239,6 +239,24 @@ export const exportFile = z
     unique(file.tables.book_reports, (row) => row.week_start, ctx, 'book_reports');
   });
 
+/** What `GET /api/export` answers (#429): every table and the Level section, always. */
+export const exportAnswer = z.strictObject({
+  format: z.literal(EXPORT_FORMAT),
+  version: z.literal(EXPORT_VERSION),
+  exportedAt: z.string(),
+  tables: z.strictObject({
+    items: z.array(itemRow),
+    item_quotes: z.array(quoteRow),
+    item_logs: z.array(logRow),
+    item_photos: z.array(photoRow),
+    learned_terms: z.array(learnedTermRow),
+    book_reports: z.array(bookReportRow),
+    essays: z.array(essayRow),
+    audit_log: z.array(auditRow),
+  } satisfies Record<ExportTableName, z.ZodType>),
+  level: levelBackup,
+});
+
 type ExportInput = z.infer<typeof exportFile>;
 
 /** "tables.items.3.title: Title must not be empty" for the first few problems of a refused file. */

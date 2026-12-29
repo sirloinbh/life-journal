@@ -4,8 +4,10 @@ import { test } from 'node:test';
 import type { Pool } from 'pg';
 
 import { createApp } from '../src/app.js';
+import { operations } from '../src/openapi.js';
 import { LEVEL_TABLES } from '../src/standard/level.js';
 import { withApi } from './standard/api.js';
+import { expectResponse } from './standard/response.js';
 
 const item = (id: number, fields: Record<string, unknown> = {}) => ({
   id,
@@ -180,6 +182,7 @@ test('a valid file replaces every record in one transaction and answers the coun
   await withApi(createApp(pool), async (call) => {
     const { status, data } = await call('/api/restore', { method: 'POST', body: exportFile() });
     assert.equal(status, 200);
+    expectResponse(operations, 'POST /api/restore', { status, data });
     assert.deepEqual(data, {
       restored: {
         items: 2,
@@ -233,6 +236,7 @@ test('a file with a Level section restores it in the same transaction', async ()
       body: { ...exportFile(), level: { version: 1, tables } },
     });
     assert.equal(status, 200);
+    expectResponse(operations, 'POST /api/restore', { status, data });
     assert.equal((data['restored'] as { level: { restored: boolean } }).level.restored, true);
   });
   assert.ok(asked.some((sql) => sql.startsWith('LOCK TABLE goal_settings')));

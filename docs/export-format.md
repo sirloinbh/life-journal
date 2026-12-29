@@ -92,7 +92,7 @@ Restore replaces the Level tables with the section in the same transaction as th
 
 - `app_settings`: no code reads or writes it yet. It joins the export when a setting is stored there.
 - `schema_migrations`: the migration runner's own table.
-- Photos (#29): not included until that issue decides where they are stored.
+- The pictures of the photos (#29): they are in the photo bucket. The file holds only their list (`item_photos`).
 
 ## Restore
 

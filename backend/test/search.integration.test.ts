@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 
 import { searchSql } from '../src/search.js';
-import { testPool, withApi } from './helpers.js';
+import { testPool, withCheckedApi } from './helpers.js';
 
 const url = process.env['TEST_DATABASE_URL'];
 const SCHEMA = 'test_search';
@@ -44,7 +44,7 @@ test(
     await pool.query(
       `INSERT INTO essays (title, body, written_date) VALUES ('Morning', 'A walk with zebra stripes', '2026-11-01')`,
     );
-    await withApi(pool, async (call) => {
+    await withCheckedApi(pool, async (call) => {
       const zebra = (await call('/api/search?q=ZEBRA')).data['results'] as {
         title: string;
         href: string;
@@ -105,7 +105,7 @@ test(
     await pool.query(
       `INSERT INTO essays (title, body, written_date) VALUES ('아침', '창가에 앉아 커피를 마셨다', '2026-11-01')`,
     );
-    await withApi(pool, async (call) => {
+    await withCheckedApi(pool, async (call) => {
       const hrefs = async (q: string) =>
         (
           (await call(`/api/search?q=${encodeURIComponent(q)}`)).data['results'] as {

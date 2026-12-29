@@ -61,6 +61,25 @@ test('the operation table and the registered routes are the same set', () => {
   assert.deepEqual(Object.keys(operations).sort(), [...routes].sort());
 });
 
+test('every route of the app describes what it answers (#429)', () => {
+  // The shared modules answer these; their shapes belong to sirloinbh/project-standards.
+  const shared = [
+    'GET /api/feedback',
+    'GET /api/me',
+    'GET /api/me/summary',
+    'GET /api/settings',
+    'POST /api/feedback',
+    'PUT /api/settings',
+  ];
+  const undescribed = Object.entries(operations)
+    .filter(([route, op]) => {
+      const described = op.response ?? op.produces;
+      return !described && op.status[0] !== 204 && !route.includes(' /api/level');
+    })
+    .map(([route]) => route);
+  assert.deepEqual(undescribed.sort(), shared);
+});
+
 test('API paths start with /api and use lowercase words joined by hyphens', () => {
   const routes = registeredRoutes(app());
   assert.ok(routes.includes('GET /api/health'));
