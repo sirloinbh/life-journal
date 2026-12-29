@@ -19,6 +19,7 @@ import {
   numberOrText,
 } from './items';
 import { deleteWithUndo, pendingKey, usePendingDeletes } from './lib/delete-with-undo';
+import { useFormChanges } from './lib/form-changes';
 import { formatDate, serviceToday } from './lib/format';
 import { useApiMutation, useApiQuery } from './lib/query';
 import { useNotice } from './lib/use-notice';
@@ -95,6 +96,7 @@ function LogForm({
   useEffect(() => {
     if (editedId !== null) date.current?.focus();
   }, [editedId, date]);
+  const formChanges = useFormChanges();
   const { notice, error } = useNotice();
   const [pending, setPending] = useState(false);
   const today = serviceToday();
@@ -114,6 +116,7 @@ function LogForm({
 
   return (
     <form
+      {...formChanges.form}
       noValidate
       aria-label={log === null ? `Add a ${words.one}` : `Edit the ${words.one}`}
       className="flex flex-col gap-3"

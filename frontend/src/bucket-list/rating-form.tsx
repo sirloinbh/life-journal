@@ -2,6 +2,7 @@ import { type FormEvent, useId } from 'react';
 
 import { Notice } from '../components/ui/notice';
 import { type Category, type Item, ratingFields } from '../items';
+import { useFormChanges } from '../lib/form-changes';
 import { useNotice } from '../lib/use-notice';
 import { ScoreField } from '../score-field';
 import { FormButtons } from './form-parts';
@@ -19,6 +20,7 @@ export function RatingForm({
   save: SaveItem;
 }) {
   const id = useId();
+  const { form } = useFormChanges();
   const { notice, error } = useNotice();
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -32,7 +34,12 @@ export function RatingForm({
   };
 
   return (
-    <form noValidate className="flex flex-col gap-4" onSubmit={(event) => void submit(event)}>
+    <form
+      {...form}
+      noValidate
+      className="flex flex-col gap-4"
+      onSubmit={(event) => void submit(event)}
+    >
       <ScoreField id={`${id}-rating`} label="Overall rating" name="rating" value={item.rating} />
       {category.criteria.map(({ key, label }) => (
         <ScoreField

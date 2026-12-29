@@ -21,6 +21,13 @@ beforeEach(() => {
 
 const fakeApi = (initial: Partial<Item>[] = []) => fakeItemsApi(initial, TODAY);
 
+const QUESTION = { name: 'Discard unsaved changes?' };
+const question = () => screen.findByRole('dialog', QUESTION);
+const keepEditing = async () => {
+  fireEvent.click(within(await question()).getByRole('button', { name: 'Keep editing' }));
+  await waitFor(() => expect(screen.queryByRole('dialog', QUESTION)).toBeNull());
+};
+
 const cases = [
   { tab: 'Reading', key: 'reading', field: 'Author (optional)', detail: { author: '헤세' } },
   {
@@ -493,7 +500,9 @@ test('the form cannot close while saving, so a failure is still shown', async ()
   api.gate = null;
   held.open();
   expect(await dialog.findByRole('alert')).toHaveTextContent('A server error occurred');
+  // The input was not saved, so closing asks first (#444).
   pressEscape();
+  fireEvent.click(within(await question()).getByRole('button', { name: 'Discard' }));
   await dialogClosed();
 });
 
@@ -669,6 +678,85 @@ for (const name of ['Add item', 'Edit 데미안', 'Mark 데미안 as done', 'Del
     await waitFor(() => expect(document.activeElement).toBe(button));
   });
 }
+
+const pressOutside = async () => {
+  // Radix starts to listen for an outside press one tick after the dialog opened.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  const overlay = document.querySelector('[data-slot="dialog-overlay"]');
+  if (!overlay) throw new Error('No dialog is open');
+  fireEvent.pointerDown(overlay, { button: 0, pointerType: 'mouse' });
+  fireEvent.click(overlay);
+};
+
+for (const [name, close] of [
+  ['an outside press', pressOutside],
+  ['Escape', () => void pressEscape()],
+  ['the X', () => void fireEvent.click(at(screen.getAllByRole('button', { name: 'Close' }), 0))],
+] as const) {
+  test(`${name} asks before it drops a typed review, and closes an untouched one at once (#444)`, async () => {
+    fakeApi([{ title: '데미안', status: 'done', completedDate: TODAY }]);
+    openAt('/bucket-list/reading');
+    await openDialog('Review 데미안');
+    await close();
+    await dialogClosed();
+
+    const dialog = await openDialog('Review 데미안');
+    type(dialog, 'Review', 'Test review');
+    await close();
+    await keepEditing();
+    expect(dialog.getByLabelText('Review')).toHaveValue('Test review');
+
+    await close();
+    fireEvent.click(within(await question()).getByRole('button', { name: 'Discard' }));
+    await dialogClosed();
+    const reopened = await openDialog('Review 데미안');
+    expect(reopened.getByLabelText('Review')).toHaveValue('');
+  });
+}
+
+test('a new item with an added tag or a chosen subtype asks, and taken back text does not (#444)', async () => {
+  fakeApi();
+  openAt('/bucket-list/screen');
+  let dialog = await openDialog('Add item');
+  type(dialog, 'Title', 'Test');
+  type(dialog, 'Title', '');
+  pressEscape();
+  await dialogClosed();
+
+  dialog = await openDialog('Add item');
+  type(dialog, 'Tags (optional)', 'one');
+  fireEvent.click(dialog.getByRole('button', { name: 'Add tag' }));
+  pressEscape();
+  fireEvent.click(within(await question()).getByRole('button', { name: 'Discard' }));
+  await dialogClosed();
+
+  dialog = await openDialog('Add item');
+  await choose(dialog, 'Subtype', 'Movie');
+  pressEscape();
+  await question();
+});
+
+test('a typed quote is not dropped by closing the panel or changing its tab, and a saved one asks nothing (#444)', async () => {
+  fakeApi([{ title: '데미안' }]);
+  openAt('/bucket-list/reading');
+  const dialog = await openDialog('Quotes of 데미안');
+  await dialog.findByText('No quotes yet');
+  type(dialog, 'Quote', 'Test quote');
+  pressEscape();
+  await keepEditing();
+
+  const info = dialog.getByRole('tab', { name: /Info/ });
+  // A browser also moves the focus to the pressed tab, and the closed question returns it there.
+  fireEvent.mouseDown(info, { button: 0 });
+  act(() => info.focus());
+  await keepEditing();
+  expect(dialog.getByLabelText('Quote')).toHaveValue('Test quote');
+
+  fireEvent.click(dialog.getByRole('button', { name: 'Add quote' }));
+  await dialog.findByText('Added the quote');
+  pressEscape();
+  await dialogClosed();
+});
 
 test('a linked item is focused once, and a later reload does not move the focus', async () => {
   fakeApi([{ title: '데미안' }, { title: '수레바퀴' }]);

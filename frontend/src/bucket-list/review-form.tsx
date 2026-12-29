@@ -10,6 +10,7 @@ import {
   measureReview,
   reviewProblem,
 } from '../items';
+import { useFormChanges } from '../lib/form-changes';
 import { useNotice } from '../lib/use-notice';
 import { FormButtons } from './form-parts';
 import { SaveItem } from './types';
@@ -24,6 +25,7 @@ export function ReviewForm({
   save: SaveItem;
 }) {
   const id = useId();
+  const { form } = useFormChanges();
   const { notice, error, clear } = useNotice();
   const [text, setText] = useState(item.review ?? '');
   const measured = measureReview(text);
@@ -43,7 +45,12 @@ export function ReviewForm({
   };
 
   return (
-    <form noValidate className="flex flex-col gap-4" onSubmit={(event) => void submit(event)}>
+    <form
+      {...form}
+      noValidate
+      className="flex flex-col gap-4"
+      onSubmit={(event) => void submit(event)}
+    >
       <div className="flex flex-col gap-2">
         <Label htmlFor={id}>Review</Label>
         <Textarea

@@ -12,6 +12,7 @@ import { Textarea } from './components/ui/textarea';
 import { quotesKey, quotesPath } from './item-keys';
 import { type Item, MAX_QUOTE_LENGTH, MAX_QUOTE_NOTE_LENGTH, numberOrText } from './items';
 import { deleteWithUndo, pendingKey, usePendingDeletes } from './lib/delete-with-undo';
+import { useFormChanges } from './lib/form-changes';
 import { useApiMutation, useApiQuery } from './lib/query';
 import { useNotice } from './lib/use-notice';
 import { LoadFailed } from './load-failed';
@@ -50,6 +51,7 @@ function QuoteForm({
   useEffect(() => {
     if (editedId !== null) text.current?.focus();
   }, [editedId, text]);
+  const changes = useFormChanges();
   const { notice, error } = useNotice();
   const [pending, setPending] = useState(false);
 
@@ -68,6 +70,7 @@ function QuoteForm({
 
   return (
     <form
+      {...changes.form}
       noValidate
       aria-label={quote === null ? 'Add a quote' : 'Edit the quote'}
       className="flex flex-col gap-3"

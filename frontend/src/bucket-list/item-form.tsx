@@ -11,6 +11,7 @@ import {
 } from '../components/ui/select';
 import { ItemNamesField } from '../item-names-field';
 import { type Category, type Item, itemFields } from '../items';
+import { useFormChanges } from '../lib/form-changes';
 import { useNotice } from '../lib/use-notice';
 import { Field, FormButtons } from './form-parts';
 import { NameSuggestions, SaveItem } from './types';
@@ -29,17 +30,18 @@ export function ItemForm({
   suggestions: NameSuggestions;
 }) {
   const id = useId();
+  const { form, check } = useFormChanges();
   const { notice, error } = useNotice();
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const fields = itemFields(category, form);
+    const values = new FormData(event.currentTarget);
+    const fields = itemFields(category, values);
     try {
       if (item === null) {
         await save(null, { category: category.key, ...fields }, 'Saved');
       } else {
-        const completedDate = form.get('completedDate') || null;
+        const completedDate = values.get('completedDate') || null;
         const body = item.status === 'done' ? { ...fields, completedDate } : fields;
         await save(item.id, body, 'Saved');
       }
@@ -49,7 +51,12 @@ export function ItemForm({
   };
 
   return (
-    <form noValidate className="flex flex-col gap-4" onSubmit={(event) => void submit(event)}>
+    <form
+      {...form}
+      noValidate
+      className="flex flex-col gap-4"
+      onSubmit={(event) => void submit(event)}
+    >
       <Field
         id={`${id}-title`}
         label="Title"
@@ -115,6 +122,7 @@ export function ItemForm({
         noun="tag"
         initial={item?.tags ?? []}
         suggestions={suggestions.tags}
+        onNamesChange={check}
       />
       <ItemNamesField
         id={`${id}-companions`}
@@ -123,6 +131,7 @@ export function ItemForm({
         noun="companion"
         initial={item?.companions ?? []}
         suggestions={suggestions.companions}
+        onNamesChange={check}
       />
       {item?.status === 'done' ? (
         <Field

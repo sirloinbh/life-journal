@@ -22,10 +22,13 @@ import {
 } from './components/ui/dialog';
 import { EmptyState } from './components/ui/empty-state';
 import { Notice } from './components/ui/notice';
+import { UnsavedChangesDialog } from './components/unsaved-changes/unsaved-changes-dialog';
+import { useUnsavedChanges } from './components/unsaved-changes/use-unsaved-changes';
 import { type DetailTab, ItemDetail } from './item-detail';
 import { categories, type Category, type Item, itemAnchor, itemCount, usedNames } from './items';
 import { ItemsExcel } from './items-excel';
 import { RequestError } from './lib/api';
+import { FormChangesContext, useChangedForms } from './lib/form-changes';
 import { AddIcon } from './lib/icons';
 import { useNotice } from './lib/use-notice';
 import { useUrlParam } from './lib/use-url-param';
@@ -106,6 +109,9 @@ function CategoryItems({
   const linked = useLinkedItem();
   // A closing form is still on screen during its animation and must not submit again.
   const pending = saving || !formOpen;
+  // #444: typed input is not dropped without a question, by closing the dialog or by changing its tab.
+  const { changed, report } = useChangedForms();
+  const { guard, dialogProps } = useUnsavedChanges({ dirty: changed });
 
   const openForm = (next: FormModal, event: MouseEvent<HTMLButtonElement>) => {
     opener.current = event.currentTarget;
@@ -244,7 +250,7 @@ function CategoryItems({
       <Dialog
         open={formOpen}
         onOpenChange={(open) => {
-          if (!open && !saving) setFormOpen(false);
+          if (!open && !saving) guard(() => setFormOpen(false));
         }}
       >
         <DialogContent
@@ -261,38 +267,41 @@ function CategoryItems({
               {modal.kind === 'new' ? category.label : modal.item.title}
             </DialogDescription>
           </DialogHeader>
-          {modal.kind === 'detail' ? (
-            <ItemDetail
-              key={modal.item.id}
-              item={modal.item}
-              category={category}
-              tab={modal.tab}
-              onTabChange={(tab) => setModal({ ...modal, tab })}
-            />
-          ) : modal.kind === 'complete' ? (
-            <CompleteForm item={modal.item} pending={pending} save={save} />
-          ) : modal.kind === 'review' ? (
-            <ReviewForm key={modal.item.id} item={modal.item} pending={pending} save={save} />
-          ) : modal.kind === 'rate' ? (
-            <RatingForm
-              key={modal.item.id}
-              category={category}
-              item={modal.item}
-              pending={pending}
-              save={save}
-            />
-          ) : (
-            <ItemForm
-              key={modal.kind === 'edit' ? modal.item.id : 'new'}
-              category={category}
-              item={modal.kind === 'edit' ? modal.item : null}
-              pending={pending}
-              save={save}
-              suggestions={suggestions}
-            />
-          )}
+          <FormChangesContext value={report}>
+            {modal.kind === 'detail' ? (
+              <ItemDetail
+                key={modal.item.id}
+                item={modal.item}
+                category={category}
+                tab={modal.tab}
+                onTabChange={(tab) => guard(() => setModal({ ...modal, tab }))}
+              />
+            ) : modal.kind === 'complete' ? (
+              <CompleteForm item={modal.item} pending={pending} save={save} />
+            ) : modal.kind === 'review' ? (
+              <ReviewForm key={modal.item.id} item={modal.item} pending={pending} save={save} />
+            ) : modal.kind === 'rate' ? (
+              <RatingForm
+                key={modal.item.id}
+                category={category}
+                item={modal.item}
+                pending={pending}
+                save={save}
+              />
+            ) : (
+              <ItemForm
+                key={modal.kind === 'edit' ? modal.item.id : 'new'}
+                category={category}
+                item={modal.kind === 'edit' ? modal.item : null}
+                pending={pending}
+                save={save}
+                suggestions={suggestions}
+              />
+            )}
+          </FormChangesContext>
         </DialogContent>
       </Dialog>
+      <UnsavedChangesDialog {...dialogProps} />
     </>
   );
 }

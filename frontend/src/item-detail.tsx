@@ -87,7 +87,12 @@ export function ItemDetail({
   });
   const photos = useApiQuery<{ photos: unknown[] }>(photosKey(item.id), photosPath(item.id));
   return (
-    <Tabs.Root value={tab} onValueChange={(next) => onTabChange(next as DetailTab)}>
+    // Manual: a change can be refused over typed input (#444), and the focus that then returns to the tab must not ask again.
+    <Tabs.Root
+      value={tab}
+      onValueChange={(next) => onTabChange(next as DetailTab)}
+      activationMode="manual"
+    >
       <Tabs.List aria-label="About this item" className="mb-4 flex overflow-x-auto border-b">
         <Tabs.Trigger value="info" className={trigger}>
           Info
