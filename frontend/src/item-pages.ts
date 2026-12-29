@@ -15,6 +15,18 @@ const MAX_PAGE_SIZE = 500;
 export const allItemsKey = apiKey('/api/items', 'every page');
 /** Every table address: a change on the bucket list marks them stale, so the table asks again when it opens. */
 export const tablePagesKey = apiKey('/api/items', 'pages');
+/** The reading items the book report offers. */
+export const readingItemsKey = apiKey('/api/items', 'reading');
+/**
+ * Every cached view built from items (#434), except the bucket list, which takes a write's answer itself. An item write
+ * marks them stale; the week views use the calendar's key.
+ */
+export const itemViewKeys = [
+  tablePagesKey,
+  readingItemsKey,
+  apiKey('/api/calendar'),
+  apiKey('/api/stats'),
+];
 export const itemPagesKey = (search: string) => [...tablePagesKey, search];
 
 /**

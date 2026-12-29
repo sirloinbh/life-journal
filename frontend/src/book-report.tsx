@@ -19,11 +19,12 @@ import { Notice } from './components/ui/notice';
 import { Spinner } from './components/ui/spinner';
 import { Textarea } from './components/ui/textarea';
 import { useUnsavedChanges } from './components/unsaved-changes/use-unsaved-changes';
+import { readingItemsKey } from './item-pages';
 import { RequestError } from './lib/api';
 import { formatDate, serviceToday } from './lib/format';
 import { NextIcon, PreviousIcon } from './lib/icons';
 import { readDraft, removeDraft, writeDraft } from './lib/local-draft';
-import { apiKey, useApiMutation, useApiQuery } from './lib/query';
+import { useApiMutation, useApiQuery } from './lib/query';
 import { useNotice } from './lib/use-notice';
 import { useSyncedDraft } from './lib/use-synced-draft';
 import { LoadFailed } from './load-failed';
@@ -102,7 +103,7 @@ function Editor({ week, report }: { week: string; report: Report | null }) {
   const change = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }));
   const { notice, status, error, clear } = useNotice();
   const reading = useApiQuery<ReadingItems>(
-    apiKey('/api/items', 'reading'),
+    readingItemsKey,
     '/api/items?category=reading&sort=title&order=asc&limit=500',
   );
   const readingItems = reading.data?.items ?? [];
