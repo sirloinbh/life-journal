@@ -159,9 +159,13 @@ function Editor({ week, report }: { week: string; report: Report | null }) {
 
   return (
     <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-3">
-      {newer && !save.isPending ? (
-        <NewerVersion what="report" onTake={takeNewer} onKeep={keepDraft} />
-      ) : null}
+      <NewerVersion
+        open={newer !== null && !save.isPending}
+        what="report"
+        onTake={takeNewer}
+        onKeep={keepDraft}
+        returnFocusRef={field}
+      />
       <div className="flex flex-col gap-1">
         <Label htmlFor={itemFieldId}>Reading item (optional)</Label>
         <NativeSelect

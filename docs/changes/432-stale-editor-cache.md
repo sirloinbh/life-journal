@@ -20,6 +20,10 @@ The essay and book report editors copied the query data into state once. React Q
 - ESLint on the changed files: no findings. The full `npm run check` runs in CI, because the PC was short of memory.
 - Not done: the browser check at 390x844 and 1440x900, for the same reason.
 
+## Review
+
+- Round 1: two accessibility findings, both fixed. The alert region now stays mounted so its text is announced, and the focus goes to the text field after a choice.
+
 ## Limits
 
 - The server still accepts any write without a version check, so two devices that save in the same moment can overwrite each other.

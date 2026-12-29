@@ -345,6 +345,7 @@ test('loading the newer essay drops the typed text and saves nothing (#432)', as
   answer.open();
   fireEvent.click(await screen.findByRole('button', { name: 'Load the newer text' }));
   expect(text).toHaveValue('Newer text');
+  expect(text).toHaveFocus();
   expect(screen.queryByText(/changed somewhere else/)).toBeNull();
   fireEvent.click(screen.getByRole('link', { name: 'All essays' }));
   await screen.findByRole('list', { name: 'Essays' });

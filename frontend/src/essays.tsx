@@ -518,9 +518,13 @@ function Editor({ essay, path }: { essay: Essay; path: string }) {
               : 'No changes yet'}
         </span>
       </div>
-      {newer && status !== 'saving' ? (
-        <NewerVersion what="essay" onTake={takeNewer} onKeep={keepDraft} />
-      ) : null}
+      <NewerVersion
+        open={newer !== null && status !== 'saving'}
+        what="essay"
+        onTake={takeNewer}
+        onKeep={keepDraft}
+        returnFocusRef={field}
+      />
       <div className="flex flex-col gap-2">
         <Label htmlFor={ids.title}>Title</Label>
         <Input
