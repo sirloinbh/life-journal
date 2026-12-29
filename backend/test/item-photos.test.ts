@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict';
 import { createServer, request } from 'node:http';
+import { Readable } from 'node:stream';
 import { test } from 'node:test';
 
 import type { Pool } from 'pg';
 
 import { createApp } from '../src/app.js';
-import { deletePhotoObjects, MAX_PHOTO_BYTES, MAX_PHOTOS_PER_ITEM } from '../src/item-photos.js';
+import {
+  deletePhotoObjects,
+  MAX_PHOTO_BYTES,
+  MAX_PHOTOS_PER_ITEM,
+  MAX_THUMBNAIL_BYTES,
+} from '../src/item-photos.js';
 import { createS3PhotoStorage, type PhotoStorage } from '../src/photo-storage.js';
 import { assertErrorLines, captureErrors } from './helpers.js';
 import { listenLocally } from './standard/api.js';
@@ -104,7 +110,12 @@ function fakes(options: { failInsert?: boolean } = {}) {
       objects.set(key, { body, contentType });
       return Promise.resolve();
     },
-    get: (key) => Promise.resolve(objects.get(key) ?? null),
+    get: (key) => {
+      const found = objects.get(key);
+      return Promise.resolve(
+        found ? { body: Readable.from([found.body]), size: found.body.length } : null,
+      );
+    },
     delete: (key) => {
       objects.delete(key);
       return Promise.resolve();
@@ -137,7 +148,7 @@ async function withServer(
   run: (
     call: (
       path: string,
-      init?: { method?: string; type?: string | undefined; body?: Buffer },
+      init?: { method?: string; type?: string | undefined; body?: Buffer; etag?: string },
     ) => Promise<Answer>,
   ) => Promise<void>,
 ) {
@@ -154,7 +165,10 @@ async function withServer(
               path,
               method: init.method ?? 'GET',
               agent: false,
-              headers: init.type ? { 'content-type': init.type } : {},
+              headers: {
+                ...(init.type ? { 'content-type': init.type } : {}),
+                ...(init.etag ? { 'if-none-match': init.etag } : {}),
+              },
             },
             (res) => {
               const chunks: Buffer[] = [];
@@ -322,6 +336,104 @@ test('a photo is read back with its type, and only through its own item', async 
   });
 });
 
+const THUMBNAIL = Buffer.concat([JPEG, Buffer.from(' small')]);
+type Call = Parameters<Parameters<typeof withServer>[2]>[0];
+/** Adds a PNG to item 1, with a thumbnail when asked, and returns its address. */
+async function addPhoto(call: Call, thumbnail?: Buffer) {
+  const created = await call('/api/items/1/photos', {
+    method: 'POST',
+    type: 'image/png',
+    body: PNG,
+  });
+  const path = `/api/items/1/photos/${String(created.json['id'])}`;
+  if (thumbnail) {
+    const put = await call(`${path}/thumbnail`, {
+      method: 'PUT',
+      type: 'image/jpeg',
+      body: thumbnail,
+    });
+    assert.equal(put.status, 204);
+  }
+  return path;
+}
+
+test('the thumbnail is served for size=thumb, and the photo itself stays the original (#437)', async () => {
+  const { pool, storage, objects } = fakes();
+  await withServer(pool, storage, async (call) => {
+    const path = await addPhoto(call, THUMBNAIL);
+    assert.match(
+      [...objects.keys()].join(' '),
+      /^photos\/1\/(\S+)\.png photos\/1\/\1\.thumb\.jpg$/,
+    );
+    const small = await call(`${path}?size=thumb`);
+    assert.equal(small.status, 200);
+    assert.equal(small.headers['content-type'], 'image/jpeg');
+    assert.equal(small.headers['content-length'], String(THUMBNAIL.length));
+    assert.deepEqual(small.body, THUMBNAIL);
+    const large = await call(path);
+    assert.equal(large.headers['content-type'], 'image/png');
+    assert.deepEqual(large.body, PNG);
+    // A copy the browser still has is not sent again.
+    const again = await call(`${path}?size=thumb`, { etag: String(small.headers['etag']) });
+    assert.equal(again.status, 304);
+    assert.equal(again.body.length, 0);
+    assert.equal((await call(`${path}?size=huge`)).status, 400);
+    assert.equal((await call(`${path}?width=1`)).status, 400);
+  });
+});
+
+test('a photo without a readable thumbnail shows the original (#437)', async () => {
+  const { pool, storage } = fakes();
+  await withServer(pool, storage, async (call) => {
+    const path = await addPhoto(call);
+    const small = await call(`${path}?size=thumb`);
+    assert.equal(small.status, 200);
+    assert.equal(small.headers['content-type'], 'image/png');
+    assert.deepEqual(small.body, PNG);
+    // S3 answers 403, not 404, for a missing key when the access key may not list the bucket.
+    const { get } = storage;
+    storage.get = (key) =>
+      key.includes('.thumb.') ? Promise.reject(new Error('AccessDenied')) : get(key);
+    assert.deepEqual((await call(`${path}?size=thumb`)).body, PNG);
+  });
+});
+
+test('a thumbnail that is no JPEG, is too large or has no photo is refused and not stored (#437)', async () => {
+  const { pool, storage, objects, photos } = fakes();
+  await withServer(pool, storage, async (call) => {
+    const path = await addPhoto(call);
+    const put = (to: string, body: Buffer) =>
+      call(`${to}/thumbnail`, { method: 'PUT', type: 'image/jpeg', body });
+    assert.equal((await put(path, PNG)).status, 400);
+    assert.equal((await put(path, Buffer.alloc(0))).status, 400);
+    const large = Buffer.concat([JPEG, Buffer.alloc(MAX_THUMBNAIL_BYTES)]);
+    assert.equal((await put(path, large)).status, 413);
+    assert.equal((await put('/api/items/2/photos/1', THUMBNAIL)).status, 404);
+    assert.equal(objects.size, 1);
+    // The photo is deleted while its thumbnail is on the way to the bucket.
+    const { put: store } = storage;
+    storage.put = async (...stored) => {
+      await store(...stored);
+      photos.length = 0;
+    };
+    assert.equal((await put(path, THUMBNAIL)).status, 404);
+    assert.equal(objects.size, 1);
+  });
+});
+
+test('deleting a photo or its item removes the thumbnail too (#437)', async () => {
+  const { pool, storage, objects } = fakes();
+  await withServer(pool, storage, async (call) => {
+    const path = await addPhoto(call, THUMBNAIL);
+    await addPhoto(call, THUMBNAIL);
+    assert.equal(objects.size, 4);
+    assert.equal((await call(path, { method: 'DELETE' })).status, 204);
+    assert.equal(objects.size, 2);
+    assert.equal((await call('/api/items/1', { method: 'DELETE' })).status, 204);
+    assert.equal(objects.size, 0);
+  });
+});
+
 test('deleting a photo removes its row and its object', async () => {
   const { pool, storage, objects, photos } = fakes();
   await withServer(pool, storage, async (call) => {
@@ -370,6 +482,7 @@ test('a photo object that stays behind is an error line with its key (#448)', as
   await deletePhotoObjects(null, ['photos/1/a.jpg', 'photos/1/b.jpg']);
   assertErrorLines(errors.logged, [
     { event: 'photo_object_left', key: 'photos/1/a.jpg', message: 'AccessDenied' },
+    { event: 'photo_object_left', key: 'photos/1/a.thumb.jpg', message: 'AccessDenied' },
     { event: 'photo_objects_left', reason: 'storage not set up', count: 2 },
   ]);
 });
@@ -394,6 +507,7 @@ test('without a bucket the photo calls answer 503 and the list says photos are o
 
 test('the S3 storage sends put, get and delete for one bucket and treats a missing key as not found', async () => {
   const sent: { name: string; input: Record<string, unknown> }[] = [];
+  const stream = Readable.from([Buffer.from([1, 2, 3])]);
   const client = {
     send: (command: { constructor: { name: string }; input: Record<string, unknown> }) => {
       sent.push({ name: command.constructor.name, input: command.input });
@@ -402,8 +516,8 @@ test('the S3 storage sends put, get and delete for one bucket and treats a missi
           return Promise.reject(Object.assign(new Error('x'), { name: 'NoSuchKey' }));
         }
         return Promise.resolve({
-          Body: { transformToByteArray: () => Promise.resolve(new Uint8Array([1, 2, 3])) },
-          ContentType: 'image/jpeg',
+          Body: stream,
+          ContentLength: 3,
         });
       }
       return Promise.resolve({});
@@ -411,10 +525,10 @@ test('the S3 storage sends put, get and delete for one bucket and treats a missi
   };
   const storage = createS3PhotoStorage('bucket-x', 'ap-northeast-2', client as never);
   await storage.put('photos/1/a.jpg', JPEG, 'image/jpeg');
-  assert.deepEqual(await storage.get('photos/1/a.jpg'), {
-    body: Buffer.from([1, 2, 3]),
-    contentType: 'image/jpeg',
-  });
+  // The stream itself, not a copy in memory (#437).
+  const stored = await storage.get('photos/1/a.jpg');
+  assert.equal(stored?.body, stream);
+  assert.equal(stored?.size, 3);
   assert.equal(await storage.get('photos/1/missing.jpg'), null);
   await storage.delete('photos/1/a.jpg');
   assert.deepEqual(

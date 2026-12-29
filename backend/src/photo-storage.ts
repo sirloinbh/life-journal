@@ -1,5 +1,7 @@
 // Where item photos are kept (#29): a private S3 bucket (sirloinbh/shared-aws-infrastructure#145). The API
 // talks to it through this small interface, so tests use an in-memory copy and never reach AWS.
+import type { Readable } from 'node:stream';
+
 import {
   DeleteObjectCommand,
   GetObjectCommand,
@@ -7,7 +9,8 @@ import {
   S3Client,
 } from '@aws-sdk/client-s3';
 
-type StoredPhoto = { body: Buffer; contentType: string };
+/** The picture as a stream, so it is never held whole in memory (#437), and its size when the storage tells it. */
+type StoredPhoto = { body: Readable; size: number | undefined };
 
 export type PhotoStorage = {
   put(key: string, body: Buffer, contentType: string): Promise<void>;
@@ -41,10 +44,8 @@ export function createS3PhotoStorage(
       try {
         const answer = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
         if (!answer.Body) return null;
-        return {
-          body: Buffer.from(await answer.Body.transformToByteArray()),
-          contentType: answer.ContentType ?? 'application/octet-stream',
-        };
+        // In Node.js the SDK answers a Readable; its type also covers the browser's streams.
+        return { body: answer.Body as Readable, size: answer.ContentLength };
       } catch (cause) {
         if (isMissing(cause)) return null;
         throw cause;

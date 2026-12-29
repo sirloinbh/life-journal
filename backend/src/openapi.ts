@@ -7,6 +7,7 @@ import { reportInput, reportListQuery, reportWeek } from './book-reports.js';
 import { calendarQuery } from './calendar.js';
 import { essayInput, essayListQuery, essayPatch } from './essays.js';
 import { logFields, logPatch } from './item-logs.js';
+import { photoQuery } from './item-photos.js';
 import { quoteFields, quotePatch } from './item-quotes.js';
 import { itemFields, itemPatch, listQuery } from './items-schema.js';
 import { exportFile } from './restore.js';
@@ -234,12 +235,19 @@ export const operations: Record<string, Operation> = {
     status: [201, 400, 401, 404, 413, 500, 503],
   },
   'GET /api/items/:id/photos/:photoId': {
-    summary: 'Get the picture of one photo of the item (private cache for a day)',
+    summary:
+      'Get the picture of one photo of the item (private cache for a day); size=thumb gets the small picture, or the original when the photo has none',
+    query: photoQuery,
     status: [200, 400, 401, 404, 500, 503],
     produces: 'image/jpeg',
   },
+  'PUT /api/items/:id/photos/:photoId/thumbnail': {
+    summary:
+      'Store the small picture of a photo, sent as the raw request body: image/jpeg, up to 512 kB. The browser makes it at upload; a photo without one shows the original',
+    status: [204, 400, 401, 404, 413, 500, 503],
+  },
   'DELETE /api/items/:id/photos/:photoId': {
-    summary: 'Delete a photo of the item and its object in the bucket',
+    summary: 'Delete a photo of the item and its objects in the bucket',
     status: [204, 400, 401, 404, 500, 503],
   },
   'GET /api/calendar': {

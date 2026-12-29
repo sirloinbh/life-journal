@@ -23,11 +23,13 @@ import {
   PHOTO_TYPES,
   photosPath,
   photoUrl,
+  thumbnailUrl,
 } from './item-photos-data';
 import type { Item } from './items';
 import { useApiMutation, useApiQuery } from './lib/query';
 import { useNotice } from './lib/use-notice';
 import { LoadFailed } from './load-failed';
+import { makeThumbnail } from './photo-thumbnail';
 
 /** A photo of an item (#29). The picture is read from `photoUrl`; the list holds only its facts. */
 type Photo = { id: number; contentType: string; sizeBytes: number };
@@ -55,6 +57,19 @@ async function uploadPhoto(itemId: number, file: File): Promise<Photo> {
     );
   }
   return body as unknown as Photo;
+}
+
+/** Stores the small picture (#437). The photo is already saved, so a failure only means that the grid shows the original. */
+async function uploadThumbnail(itemId: number, photoId: number, file: File) {
+  const thumbnail = await makeThumbnail(file);
+  if (!thumbnail) return;
+  await fetch(`${photoUrl(itemId, photoId)}/thumbnail`, {
+    method: 'PUT',
+    headers: { 'content-type': 'image/jpeg' },
+    body: thumbnail,
+    credentials: 'same-origin',
+    signal: AbortSignal.timeout(20_000),
+  }).catch(() => undefined);
 }
 
 /** The photos of an item with thumbnails, a large view, upload, and delete; shown in the item's dialog. */
@@ -89,7 +104,9 @@ export function ItemPhotos({ item }: { item: Item }) {
   const upload = async (entry: UploadItem) => {
     patch(entry.id, { status: 'uploading', error: undefined });
     try {
-      await uploadPhoto(item.id, entry.file);
+      const photo = await uploadPhoto(item.id, entry.file);
+      // Before the list is asked again, so the grid does not load the original first.
+      await uploadThumbnail(item.id, photo.id, entry.file);
       await queryClient.invalidateQueries({ queryKey: key });
       update((current) => current.filter(({ id: queued }) => queued !== entry.id));
       status('Added the photo');
@@ -186,7 +203,7 @@ export function ItemPhotos({ item }: { item: Item }) {
                   >
                     {enabled ? (
                       <img
-                        src={photoUrl(item.id, photo.id)}
+                        src={thumbnailUrl(item.id, photo.id)}
                         alt={`${item.title}, ${index + 1} of ${photos.length}`}
                         loading="lazy"
                         className="aspect-square w-full rounded object-cover"
