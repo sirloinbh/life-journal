@@ -227,6 +227,7 @@ export const operations: Record<string, Operation> = {
     params: { week: reportWeek },
     body: ['BookReportInput', reportInput],
     response: ['BookReport', responses.bookReport],
+    responses: { 201: ['BookReport', responses.bookReport] },
     status: [200, 201, 400, 401, 413, 500, 503],
   },
   'DELETE /api/book-reports/:week': {
