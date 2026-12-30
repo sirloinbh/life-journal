@@ -111,12 +111,7 @@ export const withCheckedApi: typeof withApi = (pool, run, options) =>
       run(async (path, init) => {
         const answer = await call(path, init);
         const route = routeOf(init?.method ?? 'GET', path);
-        if (route) {
-          const [success = 200, ...others] = defined(operations[route]).status;
-          // A route may have a second success status (a book report is 201 when new, else 200) with the same body.
-          const second = others.includes(answer.status) && answer.status < 300;
-          expectResponse(operations, route, second ? { ...answer, status: success } : answer);
-        }
+        if (route) expectResponse(operations, route, answer);
         return answer;
       }),
     options,
