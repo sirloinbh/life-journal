@@ -48,13 +48,13 @@
   },
   "overrides": {
     "eslint": {
-      "minimatch": "11.0.4"
+      "minimatch": "11.0.13"
     },
     "typescript-eslint": {
-      "minimatch": "11.0.4"
+      "minimatch": "11.0.13"
     },
     "eslint-plugin-jsx-a11y-x": {
-      "minimatch": "11.0.4"
+      "minimatch": "11.0.13"
     },
     "playwright-core": "1.63.0"
   },
