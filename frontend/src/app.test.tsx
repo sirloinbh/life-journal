@@ -186,7 +186,8 @@ test('on a phone the bar holds the four most used pages and More opens the rest 
   );
   fireEvent.click(within(bar!).getByRole('button', { name: 'More' }));
   const sheet = await screen.findByRole('dialog', { name: 'Life Journal' });
-  expect(within(sheet).getAllByRole('link')).toHaveLength(10);
+  const pages = within(sheet).getByRole('navigation', { name: 'Main menu' });
+  expect(within(pages).getAllByRole('link')).toHaveLength(10);
 });
 
 test('the removed day-log address (/journal) opens the book report', async () => {
